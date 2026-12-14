@@ -10,7 +10,15 @@
  */
 const KEY = 'change-me-to-a-long-random-word';
 const FILE_NAME = 'family-planner-data.json';
-const SKIP_CALENDARS = [];           // calendar names to leave out, e.g. ['Holidays in Canada']
+// ---- What the TV never sees. Filtering happens here, inside Google, so hidden events never leave your account. ----
+// Whole calendars to leave out (exact names as shown in Google Calendar).
+const SKIP_CALENDARS = ['Wife'];
+// Events whose title, description or location contains any of these words are left out (not case sensitive).
+const PRIVATE_WORDS = ['surprise', 'secret', 'private', 'confidential', 'gift', 'present for', 'sex', 'sexual',
+  'intimate', 'romantic', 'date night', 'adult', 'therapy', 'counselling', 'counseling', 'lawyer', 'divorce',
+  'pregnan', 'fertility', 'ovulat', 'period', 'std', 'nsfw', '#private', '#hide', '🔒'];
+// Events set to "Private" visibility in Google Calendar are always left out.
+const HIDE_PRIVATE_VISIBILITY = true;
 
 function doGet(e) {
   if (!ok_(e)) return json_({ error: 'bad key' });
@@ -49,15 +57,28 @@ function events_(days) {
   const end = new Date(start.getTime() + (days + 8) * 864e5);
   const cals = CalendarApp.getAllCalendars().filter(c => !c.isHidden() && SKIP_CALENDARS.indexOf(c.getName()) < 0);
   const out = [];
-  cals.forEach(c => c.getEvents(start, end).forEach(ev => out.push({
+  cals.forEach(c => c.getEvents(start, end).forEach(ev => { if (hidden_(ev)) return; out.push({
     title: ev.getTitle(),
     start: ev.getStartTime().toISOString(),
     end: ev.getEndTime().toISOString(),
     allDay: ev.isAllDayEvent(),
     cal: c.getName(),
     loc: ev.getLocation()
-  })));
+  }); }));
   return { calendars: cals.map(c => c.getName()), events: out };
+}
+
+function hidden_(ev) {
+  if (HIDE_PRIVATE_VISIBILITY) {
+    const v = ev.getVisibility();
+    if (v === CalendarApp.Visibility.PRIVATE || v === CalendarApp.Visibility.CONFIDENTIAL) return true;
+  }
+  const text = [ev.getTitle(), ev.getDescription(), ev.getLocation()].join(' ').toLowerCase();
+  return PRIVATE_WORDS.some(w => {
+    w = w.toLowerCase();
+    // short words must match on their own ("std", "sex"), longer ones anywhere ("pregnan" -> pregnancy)
+    return w.length <= 4 && /^[a-z]+$/.test(w) ? new RegExp('\\b' + w + '\\b').test(text) : text.indexOf(w) >= 0;
+  });
 }
 
 function json_(o) {
