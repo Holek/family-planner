@@ -17,10 +17,10 @@ header{display:flex;align-items:center;gap:1.6rem;padding:1.1rem 2rem .6rem}
 #clock{font-size:3.2rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 #date{font-size:1.35rem;color:var(--mut)}
 #date b{display:block;color:var(--txt);font-size:1.6rem}
-nav{margin-left:auto;display:flex;gap:.5rem;flex-wrap:wrap;scrollbar-width:none}
+nav{margin-left:auto;display:flex;gap:.3rem;flex-wrap:wrap;scrollbar-width:none;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:.3rem}
 nav::-webkit-scrollbar{display:none}
 .tab{background:transparent;border:2px solid transparent;border-radius:999px;padding:.5rem 1.2rem;font-size:1.25rem;color:var(--mut);cursor:pointer}
-.tab.on{background:var(--panel2);color:var(--txt)}
+.tab.on{background:#2bb3c0;color:#06161a;font-weight:700}
 #sync{font-size:1rem;color:var(--mut);min-width:6rem;text-align:right}
 main{flex:1;min-height:0;padding:.6rem 2rem 1.4rem;overflow:auto}
 [data-f]{outline:none}
@@ -46,10 +46,30 @@ main{flex:1;min-height:0;padding:.6rem 2rem 1.4rem;overflow:auto}
 .empty{color:var(--mut);font-size:1.1rem;padding:.4rem .6rem}
 .add{display:block;width:100%;margin-top:.4rem;background:transparent;border:2px dashed var(--line);border-radius:.8rem;padding:.45rem;color:var(--mut);font-size:1.1rem;cursor:pointer}
 /* Week */
-.week{display:grid;grid-template-columns:repeat(7,1fr);gap:.8rem;height:100%}
+.wk2{display:flex;flex-direction:column;gap:.8rem;height:calc(100% - 4.4rem)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.8rem;flex:1;min-height:0}
+.bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:.8rem;row-gap:.35rem;background:var(--panel);border-radius:1.1rem;padding:.6rem .7rem;max-height:34%;overflow:auto;flex:none}
+.bar{display:flex;align-items:center;gap:.6rem;min-width:0;padding:.35rem .8rem;border-radius:.6rem;background:var(--c);color:#0e1622;font-size:1.1rem;font-weight:650}
+.bar span:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar.cut{border-top-left-radius:0;border-bottom-left-radius:0}.bar.more{border-top-right-radius:0;border-bottom-right-radius:0}
+.bar .badge{background:rgba(14,22,34,.18);color:#0e1622}
+.badge{flex:none;font-size:.78rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:.12rem .5rem;border-radius:999px;background:var(--panel);color:var(--c);border:1px solid var(--c)}
+.card2{border-radius:.8rem;padding:.5rem .65rem;margin-bottom:.5rem;background:var(--panel2);background:color-mix(in srgb,var(--c) 17%,var(--panel2));border:1px solid color-mix(in srgb,var(--c) 45%,transparent);border-left:.3rem solid var(--c)}
+.card2 .top{display:flex;align-items:center;gap:.4rem;justify-content:space-between}
+.card2 .t{color:var(--mut);font-size:.95rem;font-variant-numeric:tabular-nums}
+.card2 .ttl{font-size:1.12rem;font-weight:600;margin-top:.15rem}
+.card2 .loc{font-size:.92rem;color:var(--mut);margin-top:.1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card2.past{opacity:.45}
+.day h3 em{font-style:normal;font-size:.8rem;font-weight:800;text-transform:uppercase;background:var(--acc);color:#1a1300;border-radius:999px;padding:.15rem .55rem;margin-left:.4rem}
+.wkbar{flex-wrap:wrap}.who{display:flex;gap:.45rem;flex-wrap:wrap;margin-left:auto}
+.pchip{display:flex;align-items:center;gap:.4rem;border:1px solid color-mix(in srgb,var(--c) 60%,transparent);background:var(--panel);border-radius:.7rem;padding:.35rem .7rem;font-size:1.05rem;cursor:pointer;opacity:.55}
+.pchip.on{opacity:1;background:color-mix(in srgb,var(--c) 16%,var(--panel))}
+.pchip .box{width:1.1rem;height:1.1rem;border-radius:.3rem;border:2px solid var(--c);display:grid;place-items:center;font-size:.8rem;font-weight:900;color:#0e1622}
+.pchip.on .box{background:var(--c)}
 .day{background:var(--panel);border-radius:1.1rem;padding:.7rem;display:flex;flex-direction:column;min-height:0;border:2px solid transparent}
 .day.today{border-color:var(--acc)}
-.day h3{margin:0 0 .5rem;font-size:1.35rem;display:flex;justify-content:space-between}
+.day h3{margin:0 0 .5rem;font-size:1.35rem;display:flex;align-items:center}
+.day h3 span{margin-left:auto}
 .day h3 span{color:var(--mut);font-weight:500}
 .day .list{overflow:auto;flex:1}
 .day .ev{font-size:1.05rem;padding:.4rem .55rem;flex-direction:column;gap:.1rem}
@@ -114,6 +134,7 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
  main{padding:.4rem 1rem 2rem;overflow:visible}
  .cols{grid-auto-flow:row;grid-auto-columns:auto;height:auto}
  .week{grid-template-columns:1fr;height:auto}
+ .wk2{height:auto}.bars{grid-template-columns:1fr;max-height:none}.bar{grid-column:auto!important;grid-row:auto!important}
  .chart{font-size:1.05rem}
 }
 </style>
@@ -157,7 +178,8 @@ function sample(){
 }
 function sampleEvents(){
   const t=sod(new Date()),E=(d,h,m,dur,title,who)=>{const s=new Date(addD(t,d));s.setHours(h,m);return {title,start:s.toISOString(),end:new Date(+s+dur*6e4).toISOString(),allDay:false,cal:'sample',who}};
-  return [E(0,8,0,30,'School drop-off','m1'),E(0,15,30,60,'Soccer practice','m3'),E(0,18,0,60,'Family dinner',''),E(0,19,30,45,'Piano lesson','m4'),E(1,9,0,60,'Dentist','m2'),E(1,16,0,90,'Swim club','m4'),E(2,12,0,60,'Lunch with Pat','m1'),E(2,17,0,60,'Soccer practice','m3'),E(3,10,0,120,'Work offsite','m2'),E(4,18,30,120,'Movie night',''),E(5,9,30,90,'Soccer game','m3'),E(5,14,0,180,'Birthday party','m4'),E(6,11,0,60,'Brunch at Grandma’s',''),E(0,13,0,90,'Hockey','m5'),E(3,16,30,60,'Hockey','m5')];
+  const A=(d,n,title,who)=>({title,start:new Date(addD(t,d)).toISOString(),end:new Date(addD(t,d+n)).toISOString(),allDay:true,cal:'sample',who});
+  return [E(0,8,0,30,'School drop-off','m1'),E(0,15,30,60,'Soccer practice','m3'),E(0,18,0,60,'Family dinner',''),E(0,19,30,45,'Piano lesson','m4'),E(1,9,0,60,'Dentist','m2'),E(1,16,0,90,'Swim club','m4'),E(2,12,0,60,'Lunch with Pat','m1'),E(2,17,0,60,'Soccer practice','m3'),E(3,10,0,120,'Work offsite','m2'),E(4,18,30,120,'Movie night',''),E(5,9,30,90,'Soccer game','m3'),E(5,14,0,180,'Birthday party','m4'),E(6,11,0,60,'Brunch at Grandma’s',''),E(0,13,0,90,'Hockey','m5'),E(3,16,30,60,'Hockey','m5'),A(-1,4,'Grandparents visiting',''),A(2,5,'Ski trip','m1'),A(0,2,'Science fair week','m4'),E(0,22,0,180,'Late flight home','m2')];
 }
 let data=load(LS);if(!data||data.sample)data=sample();let cfg=Object.assign({backend:'',refreshMin:10,sampleEvents:true},load(LSC)||{});
 let events=[],calendars=[],view=(new URLSearchParams(location.search).get('view')||'today'),weekOff=0,dirty=false,lastSync='',syncErr='';
@@ -277,8 +299,13 @@ function evWho(e){
   const hits=data.members.filter(m=>new RegExp('\\b'+m.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(t));
   return hits.length===1?hits[0].id:'';
 }
-function evOn(d){const a=+sod(d),b=a+DAY;return events.filter(e=>{const s=+new Date(e.start),en=+new Date(e.end);return s<b&&(en>a||s>=a)}).sort((x,y)=>(y.allDay-x.allDay)||new Date(x.start)-new Date(y.start))}
+function evOn(d){const a=+sod(d),b=a+DAY;return events.filter(e=>{const s=+new Date(e.start),en=+new Date(e.end);if(!e.allDay&&s<a&&en<=a+6*36e5)return false;return s<b&&(en>a||s>=a)}).sort((x,y)=>(y.allDay-x.allDay)||new Date(x.start)-new Date(y.start))}
 function evTime(e,d){if(e.allDay)return 'All day';const s=new Date(e.start);return s<sod(d)?'cont.':hm(s)}
+/* spans more than one day (shown as a bar across the week) */
+function multiDay(e){const s=+new Date(e.start),en=+new Date(e.end);return e.allDay?en-s>DAY+36e5:(en-s>=DAY||(+sod(new Date(en-1))>+sod(new Date(s))&&new Date(en).getHours()>=6))}
+const shown=e=>!(cfg.hide||[]).includes(evWho(e));
+function card(e,d,k){const w=who(evWho(e)),past=!e.allDay&&new Date(e.end)<new Date();
+  return `<div class="card2${past?' past':''}" style="--c:${w.color}" data-f data-k="${k}" tabindex="-1"><div class="top"><span class="t">${evTime(e,d)}</span><span class="badge">${esc(w.name)}</span></div><div class="ttl">${esc(e.title)}</div>${e.loc?`<div class="loc">${esc(e.loc)}</div>`:''}</div>`}
 function evHtml(e,d,showWho){const w=who(evWho(e)),past=!e.allDay&&new Date(e.end)<new Date();
   return `<div class="ev${past?' past':''}" style="--c:${w.color}"><span class="t">${evTime(e,d)}</span><span>${showWho&&w.id?w.emoji+' ':''}${esc(e.title)}</span></div>`}
 
@@ -307,10 +334,20 @@ function render(){
       </div></section>`}).join('')}</div>`;
   }
   else if(view==='week'){
-    const ws=addD(weekStart(t),weekOff*7);
-    M.innerHTML=`<div class="wkbar"><button class="btn" data-f data-k="wprev" data-act="wk" data-d="-1">‹ Prev</button><b>${ws.toLocaleDateString(undefined,{month:'long',day:'numeric'})} – ${addD(ws,6).toLocaleDateString(undefined,{month:'long',day:'numeric'})}</b><button class="btn" data-f data-k="wnext" data-act="wk" data-d="1">Next ›</button>${weekOff?'<button class="btn" data-f data-k="wnow" data-act="wk" data-d="0">This week</button>':''}</div>
-    <div class="week" style="height:calc(100% - 4rem)">${[0,1,2,3,4,5,6].map(i=>{const d=addD(ws,i),evs=evOn(d);
-      return `<div class="day${dkey(d)===dkey(t)?' today':''}" data-f data-k="day-${i}" tabindex="-1"><h3>${DN[d.getDay()]} <span>${d.getDate()}</span></h3><div class="list">${evs.map(e=>evHtml(e,d,true)).join('')||'<div class="empty">Free</div>'}</div></div>`}).join('')}</div>`;
+    const ws=addD(weekStart(t),weekOff*7),we=+addD(ws,7),col=x=>Math.floor((+sod(x)-+ws)/DAY+.01);
+    const inWeek=events.filter(e=>+new Date(e.start)<we&&+new Date(e.end)>+ws&&shown(e));
+    /* bars: multi-day events packed into lanes */
+    const bars=inWeek.filter(multiDay).map(e=>({e,a:Math.max(0,col(new Date(e.start))),b:Math.min(6,col(new Date(+new Date(e.end)-1)))})).sort((x,y)=>x.a-y.a||(y.b-y.a)-(x.b-x.a));
+    const lanes=[];bars.forEach(x=>{let l=lanes.findIndex(end=>end<x.a);if(l<0){l=lanes.length;lanes.push(-1)}lanes[l]=x.b;x.l=l});
+    const people=[...data.members,FAMILY],hid=cfg.hide||[];
+    M.innerHTML=`<div class="wkbar"><button class="btn" data-f data-k="wprev" data-act="wk" data-d="-1">‹ Prev</button><b>${ws.toLocaleDateString(undefined,{month:'long',day:'numeric'})} – ${addD(ws,6).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})}</b><button class="btn" data-f data-k="wnext" data-act="wk" data-d="1">Next ›</button>${weekOff?'<button class="btn" data-f data-k="wnow" data-act="wk" data-d="0">This week</button>':''}
+      <span class="who">${people.map(p=>`<button class="pchip${hid.includes(p.id)?'':' on'}" style="--c:${p.color}" data-f data-k="pc-${p.id}" data-act="hideWho" data-m="${p.id}"><span class="box">${hid.includes(p.id)?'':'✓'}</span>${p.emoji} ${esc(p.name)}</button>`).join('')}</span></div>
+    <div class="wk2">
+      ${bars.length?`<div class="bars" style="grid-template-rows:repeat(${lanes.length},auto)">${bars.map((x,i)=>{const w=who(evWho(x.e)),s0=new Date(x.e.start),cut=+s0<+ws,more=+new Date(x.e.end)>we;
+        return `<div class="bar${cut?' cut':''}${more?' more':''}" style="--c:${w.color};grid-column:${x.a+1}/${x.b+2};grid-row:${x.l+1}" data-f data-k="bar-${i}" tabindex="-1"><span>${x.e.allDay?'':hm(s0)+' '}${esc(x.e.title)}</span><span class="badge">${esc(w.name)}</span></div>`}).join('')}</div>`:''}
+      <div class="week">${[0,1,2,3,4,5,6].map(i=>{const d=addD(ws,i),evs=evOn(d).filter(e=>!multiDay(e)&&shown(e));
+        return `<div class="day${dkey(d)===dkey(t)?' today':''}"><h3>${DN[d.getDay()]} <span>${d.getDate()}</span>${dkey(d)===dkey(t)?'<em>Today</em>':''}</h3><div class="list">${evs.map((e,j)=>card(e,d,'c-'+i+'-'+j)).join('')||'<div class="empty">Free</div>'}</div></div>`}).join('')}</div>
+    </div>`;
   }
   else if(view==='chores'){
     const ws=weekStart(t),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
@@ -401,6 +438,7 @@ const ACT={
   editNote(b){noteForm(data.notes.find(n=>n.id===b.dataset.id))},
   addMember(){memberForm({name:'',color:COLORS[data.members.length%COLORS.length],emoji:EMOJI[data.members.length%EMOJI.length]})},
   editMember(b){memberForm(mem(b.dataset.id))},
+  hideWho(b){const h=cfg.hide||(cfg.hide=[]),m=b.dataset.m,i=h.indexOf(m);if(i<0)h.push(m);else h.splice(i,1);saveLocal();render()},
   wk(b){const d=+b.dataset.d;weekOff=d?weekOff+d:0;render()},
   setBackend(){form('Connect Google script',[{name:'url',label:'Web app address from Apps Script (ends in /exec?k=…)',value:cfg.backend,ph:'https://script.google.com/macros/s/…/exec?k=…'}],v=>{
       if(v.url&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(v.url)){toast('That doesn’t look like an Apps Script address');return false}
