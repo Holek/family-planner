@@ -271,6 +271,8 @@ function showSync(){$('#sync').textContent=!store()?(data.sample?'Sample data':'
 function evWho(e){
   if(e.who!=null)return e.who;
   if(data.calMap&&data.calMap[e.cal]!=null)return data.calMap[e.cal];
+  const byName=t=>data.members.filter(m=>new RegExp('\\b'+m.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).test(t));
+  const c=byName((e.cal||'').toLowerCase());if(c.length===1)return c[0].id;   /* "Hayden Chisholm", "rebecca.chisholm@…" */
   const t=(e.title||'').toLowerCase();
   const hits=data.members.filter(m=>new RegExp('\\b'+m.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(t));
   return hits.length===1?hits[0].id:'';
