@@ -11,6 +11,8 @@
 const KEY = 'change-me-to-a-long-random-word';
 const FILE_NAME = 'family-planner-data.json';
 // ---- What the TV never sees. Filtering happens here, inside Google, so hidden events never leave your account. ----
+// Only show calendars that are ticked in Google Calendar's left-hand list (untick one there to take it off the TV).
+const ONLY_TICKED = true;
 // Whole calendars to leave out (exact names as shown in Google Calendar).
 const SKIP_CALENDARS = ['Wife'];
 // Events whose title, description or location contains any of these words are left out (not case sensitive).
@@ -55,7 +57,7 @@ function load_() {
 function events_(days) {
   const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - 7);
   const end = new Date(start.getTime() + (days + 8) * 864e5);
-  const cals = CalendarApp.getAllCalendars().filter(c => !c.isHidden() && SKIP_CALENDARS.indexOf(c.getName()) < 0);
+  const cals = CalendarApp.getAllCalendars().filter(c => !c.isHidden() && (!ONLY_TICKED || c.isSelected()) && SKIP_CALENDARS.indexOf(c.getName()) < 0);
   const out = [];
   cals.forEach(c => c.getEvents(start, end).forEach(ev => { if (hidden_(ev)) return; out.push({
     title: ev.getTitle(),
