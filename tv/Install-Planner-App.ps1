@@ -53,9 +53,16 @@ if ($bootOn) {
   A -s $S shell dumpsys deviceidle whitelist "+$Pkg" | Out-Null
 }
 
+# The Google script link (exec URL + ?k=KEY), kept on this PC only, so nobody has to type it on the TV.
+$LinkFile = Join-Path $Here 'planner-link.txt'
+$extra = @()
+if (Test-Path $LinkFile) {
+  $link = (Get-Content $LinkFile -Raw).Trim()
+  if ($link -match '^https://script\.google\.com/\S+$') { $extra = @('--es', 'link', "'$link'"); Say 'Connecting the planner to your Google script too.' Cyan }
+}
 Say 'Opening Family Planner...' Cyan
 A -s $S shell input keyevent KEYCODE_WAKEUP | Out-Null
-Say (A -s $S shell am start -n "$Pkg/.MainActivity" --ez boot $(if ($bootOn) { 'true' } else { 'false' })).Trim()
+Say (A -s $S shell am start -n "$Pkg/.MainActivity" --ez boot $(if ($bootOn) { 'true' } else { 'false' }) @extra).Trim()
 Say ''
 Say 'Done. Family Planner is in the TV''s apps row; pin it to the favourites for one-press access.' Green
 Say 'On the TV: arrows move, OK ticks, Back closes a window, Back on the Today tab goes to the TV home screen.' Yellow

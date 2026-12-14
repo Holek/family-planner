@@ -71,7 +71,7 @@ The `tv/` folder works like Snowglass's: it installs a small Family Planner app 
 1. On the TV: Settings > System > About > click *Android TV OS build* 7 times (Fire TV: Settings > My Fire TV > About, click the device name 7 times). Then in Developer options turn on *USB debugging* (and *Network debugging* or *Wireless debugging* if listed).
 2. Find the TV's IP: Settings > Network & Internet > your network > IP address.
 3. On the PC double-click `tv/Planner-TV.cmd`, type the IP, and accept *Always allow* on the TV. It downloads adb from Google, installs the app, and asks whether the planner should open by itself when the TV starts.
-4. On the TV, open ⚙ in the planner and connect the Google script (Option B above).
+4. Connect Google (Option B above). Easiest: put the full script link (`…/exec?k=YOUR_KEY`) on one line in `tv/planner-link.txt` before running the installer, and it hands the link to the TV for you (the file stays on your PC, git ignores it). Or open ⚙ in the planner on the TV and choose Connect Google script.
 
 Later:
 - `tv/Open-Planner-on-TV.cmd` reopens it from the PC in one click.

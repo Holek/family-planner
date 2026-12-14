@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
     private FrameLayout root;
     private WebView web;
     private boolean loaded;
+    private String pendingLink;   // Google script link handed over by the installer, given to the page once
     private final Handler handler = new Handler();
     private final Runnable retry = new Runnable() { public void run() { if (web != null) web.loadUrl(URL); } };
 
@@ -51,7 +52,14 @@ public class MainActivity extends Activity {
 
     /** The installer can switch "open when the TV starts" on or off: am start ... --ez boot true|false */
     private void takeOptions(Intent i) {
-        if (i == null || !i.hasExtra("boot")) return;
+        if (i == null) return;
+        String link = i.getStringExtra("link");
+        if (link != null && link.startsWith("https://script.google")) {
+            pendingLink = link;
+            if (web != null) web.loadUrl(start());
+            Toast.makeText(this, "Connecting Family Planner to Google...", Toast.LENGTH_LONG).show();
+        }
+        if (!i.hasExtra("boot")) return;
         boolean on = i.getBooleanExtra("boot", false);
         getSharedPreferences(PREFS, 0).edit().putBoolean("boot", on).apply();
         Toast.makeText(this, on ? "Family Planner will open when the TV starts" : "Family Planner won't open by itself", Toast.LENGTH_LONG).show();
@@ -101,8 +109,16 @@ public class MainActivity extends Activity {
             }
         });
         root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        web.loadUrl(URL);
+        web.loadUrl(start());
         web.requestFocus();
+    }
+
+    /** The planner's address; with a pending link, #b=... once (the page saves it and tidies the address). */
+    private String start() {
+        if (pendingLink == null) return URL;
+        String u = URL + "#b=" + android.net.Uri.encode(pendingLink);
+        pendingLink = null;
+        return u;
     }
 
     @Override
