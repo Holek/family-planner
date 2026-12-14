@@ -52,7 +52,7 @@ A small Google Apps Script, running in your own Google account, reads your calen
 3. Change `KEY` at the top to a long random word (letters and numbers only).
 4. Choose the `authorize` function in the toolbar and press **Run**. Allow access to Calendar and Drive.
 5. **Deploy > New deployment**, type **Web app**, Execute as **Me**, Who has access **Anyone**. Press Deploy and copy the Web app URL.
-6. On the TV planner open ⚙ > **Use a Google script instead** and paste the URL with `?k=YOUR_KEY` added to the end, for example
+6. On the TV planner open ⚙ > **Connect Google script** and paste the URL with `?k=YOUR_KEY` added to the end, for example
    `https://script.google.com/macros/s/AKfy…/exec?k=YOUR_KEY`
 7. In ⚙ > **Edit from your phone**, scan the QR code with each phone. The phone gets the same connection.
 
