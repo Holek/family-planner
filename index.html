@@ -293,14 +293,17 @@ async function pullEvents(){
 function showSync(){$('#sync').textContent=!store()?(data.sample?'Sample data':'Saved on this screen'):syncErr?'⚠ '+syncErr:lastSync?'Synced '+hm(lastSync):'Syncing…'}
 
 /* which family member an event belongs to */
+/* whose event: your ⚙ choice, then a name in the title (kids' events on a parent's calendar), then the calendar's name, else Family */
+const COMMON=['walk','nice','dale','hay','reb'];
+function nameHits(text,prefix){const words=(text||'').toLowerCase().match(/[a-z]+/g)||[];
+  return data.members.filter(m=>{const names=[m.name,...String(m.aka||'').split(',')].map(x=>x.trim().toLowerCase()).filter(Boolean);
+    return words.some(w=>names.some(n=>w===n||(w.length>=4&&n.startsWith(w)&&!COMMON.includes(w))||(prefix&&w.startsWith(n))))})}
 function evWho(e){
   if(e.who!=null)return e.who;
   if(data.calMap&&data.calMap[e.cal]!=null)return data.calMap[e.cal];
-  const byName=t=>data.members.filter(m=>new RegExp('\\b'+m.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).test(t));
-  const c=byName((e.cal||'').toLowerCase());if(c.length===1)return c[0].id;   /* "Hayden Chisholm", "rebecca.chisholm@…" */
-  const t=(e.title||'').toLowerCase();
-  const hits=data.members.filter(m=>new RegExp('\\b'+m.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(t));
-  return hits.length===1?hits[0].id:'';
+  const t=nameHits(e.title);if(t.length===1)return t[0].id;               /* "Walker practice", "Hayd game" */
+  const c=nameHits(e.cal,true);if(c.length===1)return c[0].id;             /* "Hayden Chisholm", "rebecca.chisholm@…" */
+  return '';
 }
 function evOn(d){const a=+sod(d),b=a+DAY;return events.filter(e=>{const s=+new Date(e.start),en=+new Date(e.end);if(!e.allDay&&s<a&&en<=a+6*36e5)return false;return s<b&&(en>a||s>=a)}).sort((x,y)=>(y.allDay-x.allDay)||new Date(x.start)-new Date(y.start))}
 function evTime(e,d){if(e.allDay)return 'All day';const s=new Date(e.start);return s<sod(d)?'cont.':hm(s)}
@@ -462,7 +465,7 @@ function choreForm(c){form(c.id?'Edit chore':'New chore',[{name:'title',label:'C
   v=>{if(!v.title||!v.member)return false;v.pts=+v.pts;if(c.id)Object.assign(c,v);else data.chores.push(Object.assign({id:uid()},v));change()},c.id&&(()=>{data.chores=data.chores.filter(x=>x!==c);change()}))}
 function noteForm(n){form(n.id?'Edit note':'New note',[{name:'text',type:'textarea',label:'Note',value:n.text},{name:'member',type:'member',label:'From',value:n.member,family:true},{name:'color',type:'pick',label:'Colour',value:n.color,options:NOTE_COLORS.map(c=>({v:c,c,sw:1}))}],
   v=>{if(!v.text)return false;if(n.id)Object.assign(n,v);else data.notes.unshift(Object.assign({id:uid()},v));change()},n.id&&(()=>{data.notes=data.notes.filter(x=>x!==n);change()}))}
-function memberForm(m){form(m.id?'Edit '+m.name:'Add person',[{name:'name',label:'Name',value:m.name},{name:'emoji',type:'pick',label:'Picture',value:m.emoji,options:EMOJI.map(e=>({v:e,l:e}))},{name:'color',type:'pick',label:'Colour',value:m.color,options:COLORS.map(c=>({v:c,c,sw:1}))}],
+function memberForm(m){form(m.id?'Edit '+m.name:'Add person',[{name:'name',label:'Name',value:m.name},{name:'aka',label:'Nicknames in event titles (comma separated, e.g. Hayd, Nic)',value:m.aka||''},{name:'emoji',type:'pick',label:'Picture',value:m.emoji,options:EMOJI.map(e=>({v:e,l:e}))},{name:'color',type:'pick',label:'Colour',value:m.color,options:COLORS.map(c=>({v:c,c,sw:1}))}],
   v=>{if(!v.name)return false;if(m.id)Object.assign(m,v);else data.members.push(Object.assign({id:uid()},v));change()},
   m.id&&(()=>{const id=m.id;data.members=data.members.filter(x=>x!==m);data.chores=data.chores.filter(c=>c.member!==id);data.tasks.forEach(t=>{if(t.member===id)t.member=''});data.notes.forEach(n=>{if(n.member===id)n.member=''});change()}))}
 
