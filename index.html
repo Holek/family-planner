@@ -95,6 +95,11 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 .cell.na{background:transparent;cursor:default}
 .score{display:flex;gap:1rem;margin-bottom:1rem;flex-wrap:wrap}
 .score div{background:var(--panel);border-radius:1rem;padding:.6rem 1.1rem;font-size:1.3rem;border-top:.3rem solid var(--c)}
+.score div{display:grid;grid-template-columns:auto auto;align-items:baseline;column-gap:.6rem;min-width:13rem}
+.score .pc{color:var(--mut);font-size:1.1rem}
+.score .al{grid-column:1/-1;color:#8be38b;font-weight:700;font-size:1.25rem}
+.score .meter{grid-column:1/-1;display:block;height:.45rem;border-radius:999px;background:var(--panel2);margin-top:.4rem;overflow:hidden}
+.score .meter i{display:block;height:100%;background:var(--c)}
 .score b{color:var(--acc);font-size:1.6rem}
 /* Notes */
 .notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));gap:1rem}
@@ -173,7 +178,7 @@ const EMOJI=['🙂','😎','🦄','🐶','🐱','⚽','🎨','🎮','🌸','🚀
 /* ---------- state ---------- */
 const LS='fp-data-v1',LSC='fp-config-v1';
 function sample(){
-  const m=[{id:'m1',name:'Dallas',color:COLORS[0],emoji:'😎'},{id:'m2',name:'Rebecca',color:COLORS[1],emoji:'🌸'},{id:'m3',name:'Nicole',color:COLORS[2],emoji:'🎨'},{id:'m4',name:'Hayden',color:COLORS[3],emoji:'🚀'},{id:'m5',name:'Walker',color:COLORS[4],emoji:'⚽'}];
+  const m=[{id:'m1',name:'Dallas',color:COLORS[0],emoji:'😎'},{id:'m2',name:'Rebecca',color:COLORS[1],emoji:'🌸'},{id:'m3',name:'Nicole',color:COLORS[2],emoji:'🎨',allowance:10},{id:'m4',name:'Hayden',color:COLORS[3],emoji:'🚀',allowance:10},{id:'m5',name:'Walker',color:COLORS[4],emoji:'⚽',allowance:5}];
   const all=[0,1,2,3,4,5,6];
   return {rev:0,sample:true,members:m,calMap:{},
     chores:[{id:uid(),title:'Make bed',member:'m3',days:all,pts:1},{id:uid(),title:'Make bed',member:'m4',days:all,pts:1},{id:uid(),title:'Feed the dog',member:'m3',days:[1,3,5],pts:2},{id:uid(),title:'Feed the dog',member:'m4',days:[0,2,4,6],pts:2},{id:uid(),title:'Empty dishwasher',member:'m4',days:[1,2,3,4,5],pts:2},{id:uid(),title:'Take out bins',member:'m1',days:[2],pts:1},{id:uid(),title:'Water plants',member:'m2',days:[0,3],pts:1},{id:uid(),title:'Tidy room',member:'m5',days:[0,3,6],pts:2},{id:uid(),title:'Set the table',member:'m5',days:[1,2,3,4,5],pts:1}],
@@ -325,6 +330,10 @@ function evHtml(e,d,showWho){const w=who(evWho(e)),past=!e.allDay&&new Date(e.en
 /* chores */
 const choreKey=(d,c)=>dkey(d)+'|'+c.id;
 const choresOn=(d,mid)=>data.chores.filter(c=>c.member===mid&&c.days.includes(d.getDay()));
+/* stars possible this week, % earned, and the allowance that buys */
+function possible(mid,ws){let s=0;for(let i=0;i<7;i++){const d=addD(ws,i);data.chores.forEach(c=>{if(c.member===mid&&c.days.includes(d.getDay()))s+=c.pts||1})}return s}
+const money=n=>'$'+(Math.round(n*100)/100).toFixed(n%1?2:0);
+function earned(m,ws){const p=possible(m.id,ws),st=stars(m.id,ws),pc=p?Math.round(st/p*100):0,a=+m.allowance||0;return {st,p,pc,a,amt:a*pc/100}}
 function stars(mid,ws){let s=0;for(let i=0;i<7;i++){const d=addD(ws,i);data.chores.forEach(c=>{if(c.member===mid&&data.choreDone[choreKey(d,c)])s+=c.pts||1})}return s}
 
 /* ---------- views ---------- */
@@ -339,7 +348,7 @@ function render(){
     M.innerHTML=`<div class="cols">${people.map(p=>{
       const evs=evOn(t).filter(e=>evWho(e)===p.id),ch=p.id?choresOn(t,p.id):[],tk=data.tasks.filter(x=>x.member===p.id&&(!x.done||x.doneAt===dkey(t)));
       const left=ch.filter(c=>!data.choreDone[choreKey(t,c)]).length;
-      return `<section class="col" style="--c:${p.color}"><h2><span class="em">${p.emoji}</span>${esc(p.name)}${p.id?`<span class="st">⭐ ${stars(p.id,weekStart(t))}</span>`:''}</h2><div class="body">
+      return `<section class="col" style="--c:${p.color}"><h2><span class="em">${p.emoji}</span>${esc(p.name)}${p.id?(()=>{const e=earned(p,weekStart(t));return `<span class="st">⭐ ${e.st}${e.p?` · ${e.pc}%`:''}${e.a?` · ${money(e.amt)}`:''}</span>`})():''}</h2><div class="body">
         ${!p.id&&mealsOn(t).length?`<div class="sec">🍽 Meals</div>${mealsOn(t).map(e=>`<div class="ev" style="--c:#ffd166"><span>${esc(e.title)}</span></div>`).join('')}`:''}
         <div class="sec">Today</div>${evs.map(e=>evHtml(e,t)).join('')||'<div class="empty">Nothing scheduled</div>'}
         ${p.id?`<div class="sec">Chores${ch.length?` · ${left?left+' left':'all done 🎉'}`:''}</div>${ch.map(c=>choreItem(c,t)).join('')||'<div class="empty">No chores today</div>'}`:''}
@@ -366,7 +375,7 @@ function render(){
   else if(view==='chores'){
     const ws=weekStart(t),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
     const rows=data.members.flatMap(m=>data.chores.filter(c=>c.member===m.id).map(c=>({c,m})));
-    M.innerHTML=`<div class="score">${data.members.map(m=>`<div style="--c:${m.color}">${m.emoji} ${esc(m.name)} <b>⭐ ${stars(m.id,ws)}</b></div>`).join('')}</div>
+    M.innerHTML=`<div class="score">${data.members.map(m=>{const e=earned(m,ws);return `<div style="--c:${m.color}">${m.emoji} ${esc(m.name)} <b>⭐ ${e.st}</b>${e.p?`<span class="pc"> / ${e.p} · ${e.pc}%</span>`:''}${e.a?`<span class="al">${money(e.amt)} of ${money(e.a)}</span>`:''}<i class="meter"><i style="width:${e.pc}%"></i></i></div>`}).join('')}</div>
     <table class="chart"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}">${DN[d.getDay()]} ${d.getDate()}</th>`).join('')}</tr>
     ${rows.map(({c,m})=>`<tr style="--c:${m.color}"><td class="name"><button class="item" style="padding:0" data-f data-k="ec-${c.id}" data-act="editChore" data-id="${c.id}">${esc(c.title)}</button><small>${m.emoji} ${esc(m.name)} · ${c.pts||1}⭐</small></td>${days.map(d=>c.days.includes(d.getDay())?`<td><button class="cell${data.choreDone[choreKey(d,c)]?' on':''}" data-f data-k="cc-${c.id}-${d.getDay()}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}">${data.choreDone[choreKey(d,c)]?'✓':''}</button></td>`:'<td><div class="cell na"></div></td>').join('')}</tr>`).join('')}
     </table><button class="btn pri" style="margin-top:1rem" data-f data-k="addc" data-act="addChore">+ Add chore</button>`;
@@ -479,7 +488,7 @@ function choreForm(c){form(c.id?'Edit chore':'New chore',[{name:'title',label:'C
   v=>{if(!v.title||!v.member)return false;v.pts=+v.pts;if(c.id)Object.assign(c,v);else data.chores.push(Object.assign({id:uid()},v));change()},c.id&&(()=>{data.chores=data.chores.filter(x=>x!==c);change()}))}
 function noteForm(n){form(n.id?'Edit note':'New note',[{name:'text',type:'textarea',label:'Note',value:n.text},{name:'member',type:'member',label:'From',value:n.member,family:true},{name:'color',type:'pick',label:'Colour',value:n.color,options:NOTE_COLORS.map(c=>({v:c,c,sw:1}))}],
   v=>{if(!v.text)return false;if(n.id)Object.assign(n,v);else data.notes.unshift(Object.assign({id:uid()},v));change()},n.id&&(()=>{data.notes=data.notes.filter(x=>x!==n);change()}))}
-function memberForm(m){form(m.id?'Edit '+m.name:'Add person',[{name:'name',label:'Name',value:m.name},{name:'aka',label:'Nicknames in event titles (comma separated, e.g. Hayd, Nic)',value:m.aka||''},{name:'emoji',type:'pick',label:'Picture',value:m.emoji,options:EMOJI.map(e=>({v:e,l:e}))},{name:'color',type:'pick',label:'Colour',value:m.color,options:COLORS.map(c=>({v:c,c,sw:1}))}],
+function memberForm(m){form(m.id?'Edit '+m.name:'Add person',[{name:'name',label:'Name',value:m.name},{name:'aka',label:'Nicknames in event titles (comma separated, e.g. Hayd, Nic)',value:m.aka||''},{name:'allowance',type:'number',label:'Weekly allowance in dollars (earned by % of chore stars; leave empty for none)',value:m.allowance||''},{name:'emoji',type:'pick',label:'Picture',value:m.emoji,options:EMOJI.map(e=>({v:e,l:e}))},{name:'color',type:'pick',label:'Colour',value:m.color,options:COLORS.map(c=>({v:c,c,sw:1}))}],
   v=>{if(!v.name)return false;if(m.id)Object.assign(m,v);else data.members.push(Object.assign({id:uid()},v));change()},
   m.id&&(()=>{const id=m.id;data.members=data.members.filter(x=>x!==m);data.chores=data.chores.filter(c=>c.member!==id);data.tasks.forEach(t=>{if(t.member===id)t.member=''});data.notes.forEach(n=>{if(n.member===id)n.member=''});change()}))}
 
