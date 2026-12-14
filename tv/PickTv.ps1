@@ -2,6 +2,8 @@
 # Known TVs live in tvs.txt next to the scripts (stays on this PC), one per line:  Name = IP address
 function Get-Tvs($Here) {
   $file = Join-Path $Here 'tvs.txt'
+  # No list here yet: use the Snowglass TV list next to this repo, if there is one.
+  if (-not (Test-Path $file)) { $file = Join-Path $Here '..\..\Snowglass\tv\tvs.txt' }
   if (-not (Test-Path $file)) { return @() }
   @(Get-Content $file | Where-Object { $_ -match '=' -and $_ -notmatch '^\s*#' } | ForEach-Object {
     $n, $ip = $_ -split '=', 2

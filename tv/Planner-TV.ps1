@@ -28,6 +28,12 @@ function Fail($msg) { Say ''; Say "PROBLEM: $msg" Red; Say ''; exit 1 }
 function AdbRun { & $Adb @args 2>&1 | ForEach-Object { "$_" } | Out-String }
 
 # ---------- 1. adb ----------
+# Reuse the adb that Snowglass already downloaded next to this repo, if there is one.
+$SgTools = Join-Path $Here '..\..\Snowglass\tv\platform-tools'
+if (-not (Test-Path $Adb) -and (Test-Path (Join-Path $SgTools 'adb.exe'))) {
+  Say 'Copying adb from the Snowglass folder...' Cyan
+  Copy-Item $SgTools $Tools -Recurse -Force
+}
 if (-not (Test-Path $Adb)) {
   Say 'Downloading Android platform-tools (adb) from Google...' Cyan
   $zip = Join-Path $env:TEMP 'platform-tools-windows.zip'
