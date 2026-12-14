@@ -447,6 +447,10 @@ function move(dir){
   if(best){best.focus();best.scrollIntoView({block:'nearest',inline:'nearest'})}
   else if(dir==='up'&&$('#modal').hidden){const t=document.querySelector('.tab.on');t&&t.focus()}
 }
+/* the TV app's Back button: returns false when there is nothing to go back from (the app then shows the TV home) */
+window.fpBack=function(){if(!$('#modal').hidden){close();return true}
+  if(!document.activeElement.classList.contains('tab')){const t=document.querySelector('.tab.on');if(t){t.focus();return true}}
+  if(view!=='today'){go('today');return true}return false};
 const BACK=new Set(['Escape','GoBack','BrowserBack','Back']),BACKC=new Set([4,8,27,461,10009]);
 document.addEventListener('keydown',e=>{
   const typing=e.target.matches&&e.target.matches('input,textarea,select');

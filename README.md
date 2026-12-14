@@ -64,7 +64,26 @@ If you change `Code.gs` later: Deploy > Manage deployments > Edit > Version: New
 
 ## Putting it on a TV
 
-Same options as Snowglass:
+### Family Planner TV app, from a Windows PC (Android TV, Google TV, Fire TV with Fire OS)
+
+The `tv/` folder works like Snowglass's: it installs a small Family Planner app that shows the planner full screen, keeps the screen on, and passes the remote's buttons to the planner.
+
+1. On the TV: Settings > System > About > click *Android TV OS build* 7 times (Fire TV: Settings > My Fire TV > About, click the device name 7 times). Then in Developer options turn on *USB debugging* (and *Network debugging* or *Wireless debugging* if listed).
+2. Find the TV's IP: Settings > Network & Internet > your network > IP address.
+3. On the PC double-click `tv/Planner-TV.cmd`, type the IP, and accept *Always allow* on the TV. It downloads adb from Google, installs the app, and asks whether the planner should open by itself when the TV starts.
+4. On the TV, open ⚙ in the planner and connect the Google script (Option B above).
+
+Later:
+- `tv/Open-Planner-on-TV.cmd` reopens it from the PC in one click.
+- `tv/Install-Planner-App.cmd` installs the newest app from GitHub (also to change the open-on-start choice).
+- `tv/Remove-Planner-App.cmd` removes it. `tv/TV-Diagnose.cmd` saves a screenshot and log from the TV.
+- Several TVs: list them in `tv/tvs.txt`, one per line, as `Living room = 192.168.1.50`.
+
+On the TV: arrows move, OK ticks, Back closes a window and then returns to the tabs, and Back on the Today tab goes to the TV's home screen. Google sign-in (Option A) doesn't work inside the TV app, because Google blocks sign-in in embedded browsers. Use the Google script there.
+
+The app's source is in `tv/app` (build with `tv/app/build.sh`, same method as Snowglass). Its signing key is kept outside the repo; every update must be signed with the same key.
+
+### Other ways
 
 - **Smart TV browser** (LG, Samsung, Android/Google TV): open the planner address and bookmark it.
 - **Fire TV / Google TV:** a kiosk browser such as *Fully Kiosk Browser* or *TV Bro*, with the planner address as the start page.
@@ -76,3 +95,4 @@ Same options as Snowglass:
 - `index.html`: the whole app
 - `js/qrcode.js`: QR code generator (MIT, Kazuhiko Arase), same file as Snowglass
 - `google/Code.gs`: the Google Apps Script backend
+- `tv/`: Windows scripts and the Android TV app (`FamilyPlannerTV.apk`, source in `tv/app`)
