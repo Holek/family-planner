@@ -13,14 +13,39 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family
 body{display:flex;flex-direction:column;overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 [hidden]{display:none!important}
-header{display:flex;align-items:center;gap:1.6rem;padding:1.1rem 2rem .6rem}
-#clock{font-size:3.2rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-#date{font-size:1.35rem;color:var(--mut)}
-#date b{display:block;color:var(--txt);font-size:1.6rem}
-#wx{font-size:1.2rem;color:var(--mut);line-height:1.45;border-left:1px solid var(--line);padding-left:1.4rem}
-#wx b{color:var(--txt);font-size:1.5rem;font-weight:700}
+header{display:flex;align-items:center;gap:1.6rem;padding:1.1rem 2rem .7rem}
+#clock{font-size:3.2rem;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.05}
+#date{font-size:1.15rem;color:var(--mut);margin-top:.2rem;white-space:nowrap}
+#wx{font-size:1.1rem;color:var(--mut);line-height:1.5;border-left:1px solid var(--line);padding-left:1.4rem}
+#wx b{color:var(--txt);font-size:1.45rem;font-weight:700}
 #wx span{white-space:nowrap}
-nav{margin-left:auto;display:flex;gap:.3rem;flex-wrap:wrap;scrollbar-width:none;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:.3rem}
+.hr{margin-left:auto;display:flex;align-items:center;gap:1rem}
+#sync{display:flex;align-items:center;gap:.45rem;white-space:nowrap}
+#sync::before{content:'';width:.6rem;height:.6rem;border-radius:50%;background:#ffb020}
+#sync.ok::before{background:#36e06a;box-shadow:0 0 .4rem #36e06a}
+#sync.bad::before{background:#ff6b6b}
+.addi{border:1px solid var(--line);font-weight:650;white-space:nowrap}
+/* weather strip (Today): next 24 hours of rain like the Snowglass snow chart, then the next days */
+#wxs{display:flex;gap:1rem;padding:0 2rem .6rem;align-items:stretch}
+.hrs{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.5rem .8rem .35rem;display:flex;flex-direction:column}
+.hrs .lg{display:flex;justify-content:space-between;font-size:.85rem;color:var(--mut);letter-spacing:.08em;text-transform:uppercase}
+.hrs .lg i{font-style:normal;letter-spacing:0;text-transform:none}
+.hp,.hl{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));font-size:.8rem;text-align:center}
+.hp{color:#8fd8ff;font-weight:700;margin-top:.15rem}
+.hp span,.hl span{white-space:nowrap;overflow:visible}
+.hs{display:block;width:100%;height:3.4rem;margin:.1rem 0}
+.hl{color:var(--mut);margin-top:.1rem}
+.hl .now,.hp .now{color:var(--txt)}
+.dys{display:grid;grid-template-columns:repeat(8,5.6rem);gap:.4rem}
+.dy{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.45rem .3rem;display:flex;flex-direction:column;align-items:center;gap:.1rem;font-size:.95rem}
+.dy.on{background:color-mix(in srgb,var(--focus) 16%,var(--panel));border-color:color-mix(in srgb,var(--focus) 55%,transparent)}
+.dy b{font-size:1rem}
+.dy .ic{font-size:1.7rem;line-height:1.2}
+.dy .tp{font-weight:700;white-space:nowrap}.dy .tp span{color:var(--mut);font-weight:500}
+.dy .rn{color:#9fdcff;font-size:.85rem;white-space:nowrap}
+.dwx{font-size:.95rem;color:var(--mut);margin:-.25rem 0 .45rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dwx i{font-style:normal;color:#9fdcff}
+nav{margin:0 auto;display:flex;gap:.3rem;flex-wrap:wrap;scrollbar-width:none;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:.3rem}
 nav::-webkit-scrollbar{display:none}
 .tab{background:transparent;border:2px solid transparent;border-radius:999px;padding:.5rem 1.2rem;font-size:1.25rem;color:var(--mut);cursor:pointer}
 .tab.on{background:#2bb3c0;color:#06161a;font-weight:700}
@@ -31,23 +56,32 @@ main{flex:1;min-height:0;padding:.6rem 2rem 1.4rem;overflow:auto}
 .tab:focus{box-shadow:0 0 0 .22rem var(--focus)}
 /* Today */
 .cols{display:grid;gap:1rem;height:100%;grid-auto-columns:minmax(16rem,1fr);grid-auto-flow:column}
-.col{background:var(--panel);border-radius:1.2rem;display:flex;flex-direction:column;min-height:0;border-top:.45rem solid var(--c)}
-.col h2{margin:0;padding:.9rem 1.1rem .5rem;font-size:1.7rem;display:flex;align-items:center;gap:.6rem}
+.col{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 24%,var(--panel)) 0,var(--panel) 6.5rem);border:1px solid var(--line);border-radius:1.2rem;display:flex;flex-direction:column;min-height:0;border-top:.35rem solid var(--c);box-shadow:0 .6rem 1.6rem rgba(0,0,0,.35)}
+.col h2{min-width:0;margin:0;padding:1rem 1.1rem .9rem;font-size:1.6rem;display:flex;align-items:center;gap:.6rem;border-bottom:1px solid var(--line)}
 .col h2 .em{font-size:2rem}
-.col h2 .st{margin-left:auto;font-size:1.1rem;color:var(--acc);font-weight:600}
-.col .body{overflow:auto;padding:0 .8rem .8rem;flex:1}
-.sec{font-size:.95rem;text-transform:uppercase;letter-spacing:.12em;color:var(--mut);margin:.9rem .3rem .35rem}
+.col h2 .st{margin-left:auto;font-size:.95rem;color:var(--acc);font-weight:650;background:rgba(255,209,102,.12);border:1px solid rgba(255,209,102,.35);border-radius:999px;padding:.2rem .65rem;white-space:nowrap}
+.col .body{overflow:auto;padding:0 .9rem .9rem;flex:1}
+.sec{display:flex;align-items:center;gap:.5rem;font-size:.9rem;text-transform:uppercase;letter-spacing:.1em;color:var(--mut);margin:1rem .2rem .5rem;font-weight:600}
+.ring{margin-left:auto;width:1.15rem;height:1.15rem;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),rgba(255,255,255,.16) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - .2rem),#000 0);mask:radial-gradient(farthest-side,transparent calc(100% - .2rem),#000 0)}
+.tev{display:flex;align-items:center;gap:.6rem;padding:.65rem .75rem;border-radius:.8rem;background:rgba(255,255,255,.045);border:1px solid var(--line);border-left:.3rem solid var(--c);margin-bottom:.5rem;font-size:1.2rem;font-weight:600}
+.tev .tm{flex:none;font-size:.82rem;font-weight:650;padding:.18rem .5rem;border-radius:.45rem;background:color-mix(in srgb,var(--c) 26%,transparent);color:color-mix(in srgb,var(--c) 55%,#fff);white-space:nowrap}
+.tev.past{opacity:.45}
+.emptyc{border-radius:.8rem;background:rgba(255,255,255,.045);border:1px solid var(--line);padding:.9rem .8rem;color:var(--mut);font-size:1.1rem;text-align:center;margin-bottom:.5rem}
+.emptyc .ic{display:block;font-size:1.5rem;margin-bottom:.3rem}
 .ev{display:flex;gap:.7rem;padding:.55rem .7rem;border-radius:.8rem;background:var(--panel2);margin-bottom:.45rem;font-size:1.25rem;border-left:.3rem solid var(--c)}
 .ev .t{color:var(--mut);min-width:4.6rem;font-variant-numeric:tabular-nums;font-size:1.1rem;padding-top:.08rem}
 .ev.past{opacity:.45}
 .item{display:flex;align-items:center;gap:.7rem;width:100%;text-align:left;background:transparent;border:0;padding:.5rem .6rem;font-size:1.25rem;border-radius:.8rem;cursor:pointer}
 .item:hover{background:var(--panel2)}
+.col .item{background:rgba(255,255,255,.045);border:1px solid var(--line);padding:.65rem .75rem;margin-bottom:.5rem;font-size:1.2rem;font-weight:600}
+.item .lbl small{display:block;font-size:.88rem;color:var(--mut);font-weight:500;margin-top:.15rem}
+.item .lbl small.late{color:#ff8f8f}
 .box{flex:none;width:1.6rem;height:1.6rem;border-radius:.45rem;border:.16rem solid var(--c);display:grid;place-items:center;font-size:1.1rem;font-weight:800}
 .done .box{background:var(--c);color:#0e1622}
 .done .lbl{text-decoration:line-through;opacity:.55}
-.item .sub{margin-left:auto;font-size:.95rem;color:var(--mut)}
+.item .sub{white-space:nowrap;margin-left:auto;font-size:.95rem;color:var(--mut)}
 .empty{color:var(--mut);font-size:1.1rem;padding:.4rem .6rem}
-.add{display:block;width:100%;margin-top:.4rem;background:transparent;border:2px dashed var(--line);border-radius:.8rem;padding:.45rem;color:var(--mut);font-size:1.1rem;cursor:pointer}
+.add{display:block;width:100%;margin-top:.4rem;background:transparent;border:2px dashed rgba(255,255,255,.16);border-radius:.8rem;padding:.6rem;color:var(--mut);font-size:1.1rem;cursor:pointer}
 /* Week */
 .wk2{display:flex;flex-direction:column;gap:.8rem;height:calc(100% - 4.4rem)}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.8rem;flex:1;min-height:0}
@@ -138,6 +172,9 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
  body{overflow:auto}
  header{flex-wrap:wrap;padding:.8rem 1rem .4rem;gap:.8rem}
  #clock{font-size:2.4rem}
+ .hr{margin-left:0}
+ #wxs{flex-direction:column;padding:0 1rem .6rem}
+ .hp{display:none}.dys{grid-template-columns:repeat(4,minmax(0,1fr))}
  nav{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap}
  .tab{font-size:1.15rem;white-space:nowrap}
  main{padding:.4rem 1rem 2rem;overflow:visible}
@@ -150,12 +187,12 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
 </head>
 <body>
 <header>
-  <div id="clock">--:--</div>
-  <div id="date"></div>
+  <div class="clk"><div id="clock">--:--</div><div id="date"></div></div>
   <div id="wx" hidden></div>
   <nav id="tabs"></nav>
-  <div id="sync"></div>
+  <div class="hr"><div id="sync"></div><button class="btn addi" data-f data-k="additem" data-act="addItem">+ Add item</button></div>
 </header>
+<div id="wxs" hidden></div>
 <main id="main"></main>
 <div id="modal" hidden></div>
 <div id="toast" hidden></div>
@@ -300,7 +337,7 @@ async function pullEvents(){
   catch(e){syncErr=errMsg(e,'Can’t reach Google Calendar')}
   showSync();
 }
-function showSync(){$('#sync').textContent=!store()?(data.sample?'Sample data':'Saved on this screen'):syncErr?'⚠ '+syncErr:lastSync?'Synced '+hm(lastSync):'Syncing…'}
+function showSync(){const el=$('#sync');el.className=!store()?'':syncErr?'bad':lastSync?'ok':'';el.textContent=!store()?(data.sample?'Sample data':'Saved on this screen'):syncErr?'⚠ '+syncErr:lastSync?'Synced '+hm(lastSync):'Syncing…'}
 
 /* which family member an event belongs to */
 /* whose event: your ⚙ choice, then a name in the title (kids' events on a parent's calendar), then the calendar's name, else Family */
@@ -325,7 +362,7 @@ const shown=e=>!(cfg.hide||[]).includes(evWho(e));
 function card(e,d,k){const w=who(evWho(e)),past=!e.allDay&&new Date(e.end)<new Date();
   return `<div class="card2${past?' past':''}" style="--c:${w.color}" data-f data-k="${k}" tabindex="-1"><div class="top"><span class="t">${evTime(e,d)}</span><span class="badge">${esc(w.name)}</span></div><div class="ttl">${esc(e.title)}</div>${e.loc?`<div class="loc">${esc(e.loc)}</div>`:''}</div>`}
 function evHtml(e,d,showWho){const w=who(evWho(e)),past=!e.allDay&&new Date(e.end)<new Date();
-  return `<div class="ev${past?' past':''}" style="--c:${w.color}"><span class="t">${evTime(e,d)}</span><span>${showWho&&w.id?w.emoji+' ':''}${esc(e.title)}</span></div>`}
+  return `<div class="tev${past?' past':''}" style="--c:${w.color}"><span class="tm">${evTime(e,d)}</span><span>${showWho&&w.id?w.emoji+' ':''}${esc(e.title)}</span></div>`}
 
 /* chores */
 const choreKey=(d,c)=>dkey(d)+'|'+c.id;
@@ -344,19 +381,21 @@ const VIEWS=[['today','Today'],['week','Week'],['chores','Chores'],['tasks','Tas
 function tabs(){$('#tabs').innerHTML=VIEWS.map(([k,l])=>`<button class="tab${view===k?' on':''}" data-f data-k="tab-${k}" data-tab="${k}">${l}</button>`).join('')}
 function render(){
   const ae=document.activeElement,fk=ae&&ae.dataset&&ae.dataset.k;
-  tabs();
+  try{rSoon()}catch(e){}
+  tabs();$('#wxs').hidden=view!=='today'||!$('#wxs').innerHTML;
   const t=new Date(),M=$('#main');
   if(view==='today'){
     const people=[...data.members,FAMILY];
     M.innerHTML=`<div class="cols">${people.map(p=>{
       const evs=evOn(t).filter(e=>evWho(e)===p.id),ch=p.id?choresOn(t,p.id):[],tk=data.tasks.filter(x=>x.member===p.id&&(!x.done||x.doneAt===dkey(t)));
       const left=ch.filter(c=>!data.choreDone[choreKey(t,c)]).length;
-      return `<section class="col" style="--c:${p.color}"><h2><span class="em">${p.emoji}</span>${esc(p.name)}${p.id?(()=>{const e=earned(p,weekStart(t));return `<span class="st">⭐ ${e.st}${e.p?` · ${e.pc}%`:''}${e.a?` · ${money(e.amt)}`:''}</span>`})():''}</h2><div class="body">
-        ${!p.id&&mealsOn(t).length?`<div class="sec">🍽 Meals</div>${mealsOn(t).map(e=>`<div class="ev" style="--c:#ffd166"><span>${esc(e.title)}</span></div>`).join('')}`:''}
-        <div class="sec">Today</div>${evs.map(e=>evHtml(e,t)).join('')||'<div class="empty">Nothing scheduled</div>'}
-        ${p.id?`<div class="sec">Chores${ch.length?` · ${left?left+' left':'all done 🎉'}`:''}</div>${ch.map(c=>choreItem(c,t)).join('')||'<div class="empty">No chores today</div>'}`:''}
+      const dn=ch.length-left;
+      return `<section class="col" style="--c:${p.color}"><h2><span class="em">${p.emoji}</span>${esc(p.name)}${p.id?(()=>{const e=earned(p,weekStart(t));return `<span class="st" title="Stars this week">⭐ ${e.st}${e.a?` · ${money(e.amt)}`:' pts'}</span>`})():''}</h2><div class="body">
+        ${!p.id&&mealsOn(t).length?`<div class="sec">🍽 Meals</div>${mealsOn(t).map(e=>`<div class="tev" style="--c:#ffd166"><span>${esc(e.title)}</span></div>`).join('')}`:''}
+        <div class="sec">Today</div>${evs.map(e=>evHtml(e,t)).join('')||'<div class="emptyc"><span class="ic">📅</span>✨ Nothing scheduled today</div>'}
+        ${p.id?`<div class="sec">Chores · ${dn}/${ch.length} done${ch.length?`<i class="ring" style="--p:${Math.round(dn/ch.length*100)}"></i>`:''}</div>${ch.map(c=>choreItem(c,t)).join('')||'<div class="emptyc">✅ No chores today</div>'}`:''}
         <div class="sec">To do</div>${tk.map(taskItem).join('')||''}
-        <button class="add" data-f data-k="addt-${p.id}" data-act="addTask" data-m="${p.id}">+ Add to do</button>
+        <button class="add" data-f data-k="addt-${p.id}" data-act="addTask" data-m="${p.id}">+ Add to-do</button>
       </div></section>`}).join('')}</div>`;
   }
   else if(view==='week'){
@@ -372,7 +411,7 @@ function render(){
       ${bars.length?`<div class="bars" style="grid-template-rows:repeat(${lanes.length},auto)">${bars.map((x,i)=>{const w=who(evWho(x.e)),s0=new Date(x.e.start),cut=+s0<+ws,more=+new Date(x.e.end)>we;
         return `<div class="bar${cut?' cut':''}${more?' more':''}" style="--c:${w.color};grid-column:${x.a+1}/${x.b+2};grid-row:${x.l+1}" data-f data-k="bar-${i}" tabindex="-1"><span>${x.e.allDay?'':hm(s0)+' '}${esc(x.e.title)}</span><span class="badge">${esc(w.name)}</span></div>`}).join('')}</div>`:''}
       <div class="week">${[0,1,2,3,4,5,6].map(i=>{const d=addD(ws,i),evs=evOn(d).filter(e=>!multiDay(e)&&shown(e));
-        return `<div class="day${dkey(d)===dkey(t)?' today':''}"><h3>${DN[d.getDay()]} <span>${d.getDate()}</span>${dkey(d)===dkey(t)?'<em>Today</em>':''}</h3>${mealsOn(d).length?`<div class="meal">🍽 ${mealsOn(d).map(e=>esc(e.title)).join(' · ')}</div>`:''}<div class="list">${evs.map((e,j)=>card(e,d,'c-'+i+'-'+j)).join('')||'<div class="empty">Free</div>'}</div></div>`}).join('')}</div>
+        return `<div class="day${dkey(d)===dkey(t)?' today':''}"><h3>${DN[d.getDay()]} <span>${d.getDate()}</span>${dkey(d)===dkey(t)?'<em>Today</em>':''}</h3>${dayWx(d)}${mealsOn(d).length?`<div class="meal">🍽 ${mealsOn(d).map(e=>esc(e.title)).join(' · ')}</div>`:''}<div class="list">${evs.map((e,j)=>card(e,d,'c-'+i+'-'+j)).join('')||'<div class="empty">Free</div>'}</div></div>`}).join('')}</div>
     </div>`;
   }
   else if(view==='chores'){
@@ -397,10 +436,10 @@ function render(){
   const back=fk&&M.parentNode.querySelector(`[data-k="${CSS.escape(fk)}"]`);
   if(back)back.focus({preventScroll:false});else if(!ae||ae===document.body||!document.contains(ae))focusFirst();
 }
-function choreItem(c,d){const on=!!data.choreDone[choreKey(d,c)];return `<button class="item${on?' done':''}" data-f data-k="ci-${c.id}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}"><span class="box">${on?'✓':''}</span><span class="lbl">${esc(c.title)}</span><span class="sub">${c.pts||1}⭐</span></button>`}
+function choreItem(c,d){const on=!!data.choreDone[choreKey(d,c)];return `<button class="item${on?' done':''}" data-f data-k="ci-${c.id}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}"><span class="box">${on?'✓':''}</span><span class="lbl">${esc(c.title)}</span><span class="sub">${c.pts||1} ⭐</span></button>`}
 function taskItem(x){const due=x.due?new Date(x.due+'T00:00'):null,today=sod(new Date());let s='';
-  if(due&&!x.done){const n=Math.round((due-today)/DAY);s=n<0?'⚠ overdue':n===0?'today':n===1?'tomorrow':n<7?DN[due.getDay()]:due.toLocaleDateString(undefined,{month:'short',day:'numeric'})}
-  const c=who(x.member).color;return `<button class="item${x.done?' done':''}" style="--c:${c}" data-f data-k="t-${x.id}" data-act="task" data-id="${x.id}"><span class="box">${x.done?'✓':''}</span><span class="lbl">${esc(x.title)}</span><span class="sub">${s}</span></button>`}
+  let late=false;if(due&&!x.done){const n=Math.round((due-today)/DAY);late=n<0;s=n<0?'⚠ Overdue':n===0?'Today':n===1?'Tomorrow':n<7?DN[due.getDay()]:due.toLocaleDateString(undefined,{month:'short',day:'numeric'})}
+  const c=who(x.member).color;return `<button class="item${x.done?' done':''}" style="--c:${c}" data-f data-k="t-${x.id}" data-act="task" data-id="${x.id}"><span class="box">${x.done?'✓':''}</span><span class="lbl">${esc(x.title)}${s?`<small class="${late?'late':''}">📅 ${s}</small>`:''}</span></button>`}
 
 function renderSettings(M){
   const phoneUrl=location.origin+location.pathname+(gOn()?(GOOGLE_CLIENT_ID?'':'#g='+encodeURIComponent(clientId())):cfg.backend?'#b='+encodeURIComponent(cfg.backend):'');
@@ -418,10 +457,12 @@ function renderSettings(M){
   ${calendars.length?`<div class="card"><h3>Whose calendar is whose</h3><p>Events from a calendar show in that person’s column. Otherwise a name in the event title decides, and the rest go to Family.</p>${calendars.map((c,i)=>{const w=data.calMap[c]!=null?who(data.calMap[c]):null;return `<div class="mrow" style="--c:${w?w.color:'#555'}"><span class="dot"></span><span class="grow">${esc(c)}</span><button class="btn" data-f data-k="cal-${i}" data-act="mapCal" data-i="${i}">${w?w.emoji+' '+esc(w.name):'Automatic'}</button></div>`}).join('')}</div>`:''}
   <div class="card"><h3>Weather, sunrise and sunset</h3><p>${(data.place===undefined?HOME:data.place)?'Showing '+esc((data.place||HOME).name)+'.':'Pick a town to show the weather, sunrise and sunset at the top.'}</p><button class="btn" data-f data-k="setplace" data-act="setPlace">${data.place?'Change':'Choose'} town</button></div>
   <div class="card"><h3>Edit from your phone</h3><p>Scan to open the planner on a phone. ${gOn()?'Sign in on the phone with the same Google account. Changes show up here within a minute.':cfg.backend?'Changes on the phone show up here within a minute.':'Connect Google first so the phone and TV share the same lists.'}</p><div id="qr"></div><p><code>${esc(phoneUrl.replace(/k%3D[^&]+/,'k%3D•••'))}</code></p></div>
+  <div class="card"><h3>Phone remote</h3><p>Scan with a phone to use it as a remote: move, OK, Back, switch screens and weeks, pick people, and type into a box on the TV.</p><div id="rqr"></div></div>
   <div class="card"><h3>Remote control</h3><p>Arrow keys move, OK selects, Back closes a window or returns to the tabs. Number keys 1 to 6 jump to a tab.</p>
     ${data.sample?'<button class="btn red" data-f data-k="clearall" data-act="clearSample">Remove sample chores, to dos and notes</button>':''}</div>
   </div>`;
   try{const q=qrcode(0,'M');q.addData(phoneUrl);q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}
+  try{const q=qrcode(0,'M');q.addData(remoteUrl());q.make();$('#rqr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}
 }
 
 /* ---------- modal forms ---------- */
@@ -456,6 +497,8 @@ const ACT={
   chore(b){const k=b.dataset.d+'|'+b.dataset.id;if(data.choreDone[k])delete data.choreDone[k];else{data.choreDone[k]=1;const c=data.chores.find(x=>x.id===b.dataset.id);toast(`Nice! +${c&&c.pts||1} ⭐`)}change()},
   task(b){const x=data.tasks.find(t=>t.id===b.dataset.id);if(!x)return;
     x.done=!x.done;x.doneAt=x.done?dkey(new Date()):'';change()},
+  addItem(){form('Add',[{name:'kind',type:'pick',label:'What would you like to add?',value:'task',options:[{v:'task',l:'✅ To do'},{v:'chore',l:'⭐ Chore'},{v:'note',l:'📝 Note'},{v:'person',l:'🙂 Person'}]}],
+    v=>{setTimeout(()=>{if(v.kind==='chore')ACT.addChore();else if(v.kind==='note')ACT.addNote();else if(v.kind==='person')ACT.addMember();else ACT.addTask({dataset:{m:''}})},0)})},
   addTask(b){taskForm({member:b.dataset.m,title:'',due:''})},
   clearDone(b){data.tasks=data.tasks.filter(x=>!(x.member===b.dataset.m&&x.done));change()},
   addChore(){choreForm({title:'',member:(data.members[0]||{}).id,days:[0,1,2,3,4,5,6],pts:1})},
@@ -504,7 +547,7 @@ function go(v){view=v;weekOff=0;render();const t=document.querySelector(`[data-t
 /* ---------- remote control (d-pad spatial navigation) ---------- */
 function focusables(){const scope=$('#modal').hidden?document:$('#modal');return [...scope.querySelectorAll('[data-f]')].filter(el=>{const r=el.getBoundingClientRect();return r.width&&r.height})}
 const TOUCH=matchMedia('(hover:none) and (pointer:coarse)').matches;
-function focusFirst(){if(TOUCH&&$('#modal').hidden)return;const el=focusables().find(x=>!x.classList.contains('tab'))||focusables()[0];el&&el.focus()}
+function focusFirst(){if(TOUCH&&$('#modal').hidden)return;const f=focusables(),el=f.find(x=>x.closest('#main'))||f.find(x=>!x.classList.contains('tab'))||f[0];el&&el.focus()}
 function move(dir){
   const cur=document.activeElement,list=focusables();
   if(!cur||!list.includes(cur)){focusFirst();return}
@@ -539,21 +582,68 @@ document.addEventListener('keydown',e=>{
   if(!typing&&/^[1-6]$/.test(k)&&$('#modal').hidden){go(VIEWS[+k-1][0]);return}
   if(!typing&&(k==='Enter'||e.keyCode===23)){const el=document.activeElement;if(el&&el.matches('[data-f]')&&!el.matches('button')){e.preventDefault()}}
 });
+/* ---------- phone remote (same idea as Snowglass: messages go through ntfy.sh) ---------- */
+const RELAY='https://ntfy.sh/';
+let rTopic=localStorage.getItem('fp-remote-topic');
+if(!/^fp-[a-z0-9]{20}$/.test(rTopic||'')){rTopic='fp-'+Array.from(crypto.getRandomValues(new Uint8Array(20)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');try{localStorage.setItem('fp-remote-topic',rTopic)}catch(e){}}
+function remoteUrl(){return location.origin+location.pathname.replace(/[^/]*$/,'')+'remote.html#'+rTopic}
+let rLast=0;
+function rState(){if(!rLast||Date.now()-rLast>10*60e3)return;
+  const ws=addD(weekStart(new Date()),weekOff*7),hid=cfg.hide||[];
+  const s={view,weekTxt:ws.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' – '+addD(ws,6).toLocaleDateString(undefined,{month:'short',day:'numeric'}),
+    people:[...data.members,FAMILY].map(p=>({id:p.id,name:p.name,emoji:p.emoji,color:p.color,hidden:hid.includes(p.id)}))};
+  fetch(RELAY+rTopic,{method:'POST',body:'s:'+JSON.stringify(s)}).catch(()=>{})}
+let rTimer=0;const rSoon=()=>{clearTimeout(rTimer);rTimer=setTimeout(rState,400)};
+function rCmd(c){
+  if(c==='hello'){rLast=Date.now();rState();return}
+  rLast=Date.now();
+  const modal=!$('#modal').hidden,el=document.activeElement;
+  if(['up','down','left','right'].includes(c)){
+    if(!modal&&el&&el.classList.contains('tab')&&(c==='left'||c==='right')){const i=VIEWS.findIndex(v=>v[0]===view);go(VIEWS[(i+(c==='right'?1:VIEWS.length-1))%VIEWS.length][0])}
+    else move(c)}
+  else if(c==='ok'){if(el&&el.matches('[data-f]')){if(el.matches('input,textarea'))el.focus();else el.click()}else focusFirst()}
+  else if(c==='back')window.fpBack();
+  else if(c.startsWith('v:')){if(modal)close();if(VIEWS.some(v=>v[0]===c.slice(2)))go(c.slice(2))}
+  else if(c.startsWith('wk:')){if(modal)close();if(view!=='week')go('week');const d=+c.slice(3);weekOff=d?weekOff+d:0;render()}
+  else if(c.startsWith('p:')){if(view!=='week')go('week');ACT.hideWho({dataset:{m:c.slice(2)}})}
+  else if(c.startsWith('t:')){if(el&&el.matches('input,textarea')){el.value=c.slice(2);el.dispatchEvent(new Event('input',{bubbles:true}))}else toast('Pick a text box on the TV first')}
+  rSoon()}
+function rListen(){try{const es=new EventSource(RELAY+rTopic+'/sse');
+  es.onmessage=e=>{try{const m=JSON.parse(e.data).message||'';if(m.startsWith('c:'))rCmd(m.slice(2))}catch(x){}}}catch(e){}}
+rListen();
+
 /* ---------- sunrise, sunset and weather (Open-Meteo, no key needed) ---------- */
 const WX={0:'☀️',1:'🌤️',2:'⛅',3:'☁️',45:'🌫️',48:'🌫️',51:'🌦️',53:'🌦️',55:'🌧️',56:'🌧️',57:'🌧️',61:'🌧️',63:'🌧️',65:'🌧️',66:'🌧️',67:'🌧️',71:'🌨️',73:'🌨️',75:'❄️',77:'🌨️',80:'🌦️',81:'🌧️',82:'🌧️',85:'🌨️',86:'❄️',95:'⛈️',96:'⛈️',99:'⛈️'};
 const hm24=x=>{const [h,m]=x.slice(11,16).split(':').map(Number);return (h%12||12)+':'+pad(m)+(h<12?'am':'pm')};
 const HOME={name:'Tsawwassen, British Columbia, CA',lat:49.0166,lon:-123.0827};
-async function weather(){const p=data.place===undefined?HOME:data.place,el=$('#wx');if(!p||p.lat==null){el.hidden=true;return}
-  try{const j=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,weather_code&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`)).json();
-    const c=j.current||{},d=j.daily||{};
-    el.innerHTML=`<b>${WX[c.weather_code]||''} ${Math.round(c.temperature_2m)}°</b> <span>${Math.round(d.temperature_2m_max[0])}° / ${Math.round(d.temperature_2m_min[0])}°</span><br><span>🌅 ${hm24(d.sunrise[0])}</span> &nbsp; <span>🌇 ${hm24(d.sunset[0])}</span>`;el.hidden=false}
+let WXD={},WXH=[];
+const wxIcon=c=>WX[c]||'';
+const hh=x=>{const h=+x.slice(11,13);return (h%12||12)+(h<12?'a':'p')};
+function dayWx(d){const w=WXD[dkey(d)];if(!w)return '';return `<div class="dwx">${wxIcon(w.code)} ${w.hi}°/${w.lo}° <i>💧${w.pop!=null?w.pop+'%':''}${w.mm>=.2?' · '+w.mm+' mm':''}</i></div>`}
+async function weather(){const p=data.place===undefined?HOME:data.place,el=$('#wx');if(!p||p.lat==null){el.hidden=true;$('#wxs').innerHTML='';$('#wxs').hidden=true;return}
+  try{const j=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,weather_code,relative_humidity_2m,wind_speed_10m,wind_gusts_10m&hourly=temperature_2m,precipitation,precipitation_probability,weather_code&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min,weather_code,precipitation_sum,precipitation_probability_max&timezone=auto&forecast_days=8`)).json();
+    const c=j.current||{},d=j.daily||{},h=j.hourly||{},r1=n=>Math.round(n*10)/10;
+    WXD={};(d.time||[]).forEach((k,i)=>WXD[k]={code:d.weather_code[i],hi:Math.round(d.temperature_2m_max[i]),lo:Math.round(d.temperature_2m_min[i]),mm:r1(d.precipitation_sum[i]||0),pop:d.precipitation_probability_max[i]});
+    const nowH=(c.time||'').slice(0,13),start=Math.max(0,(h.time||[]).findIndex(x=>x.slice(0,13)===nowH));
+    WXH=(h.time||[]).slice(start,start+24).map((x,i)=>({t:x,temp:Math.round(h.temperature_2m[start+i]),mm:r1(h.precipitation[start+i]||0),pop:h.precipitation_probability[start+i]||0,code:h.weather_code[start+i]}));
+    const t0=WXD[(d.time||[])[0]]||{};
+    el.innerHTML=`<b>${wxIcon(c.weather_code)} ${Math.round(c.temperature_2m)}°C</b> · High ${t0.hi}° / Low ${t0.lo}°<br><span>🌅 ${hm24(d.sunrise[0])}</span> · <span>🌇 ${hm24(d.sunset[0])}</span> · <span style="color:#9fdcff">💧 ${t0.pop!=null?t0.pop+'%':''}${t0.mm>=.2?' · '+t0.mm+' mm':''}</span><br><span>💨 ${Math.round(c.wind_speed_10m)} km/h${c.wind_gusts_10m>=40?', gusts '+Math.round(c.wind_gusts_10m):''}</span> · <span>Humidity ${c.relative_humidity_2m}%</span>`;el.hidden=false;
+    const tot=r1(WXH.reduce((a,x)=>a+x.mm,0)),Y=v=>(58-v*.52).toFixed(1);
+    let path='M0 60';WXH.forEach((x,i)=>{path+=` L${i*10} ${Y(x.pop)} L${i*10+10} ${Y(x.pop)}`});path+=` L${WXH.length*10} 60 Z`;
+    const line=path.replace(/^M0 60 L/,'M').replace(/ L[\d.]+ 60 Z$/,'');
+    $('#wxs').innerHTML=`<div class="hrs"><div class="lg"><span>Chance of rain · next 24 hours</span><i>${tot?'about '+tot+' mm expected':'Dry for the next 24 hours'}</i></div>
+      <div class="hp">${WXH.map((x,i)=>`<span class="${i?'':'now'}">${i%3===0?x.pop+'%':''}</span>`).join('')}</div>
+      <svg class="hs" viewBox="0 0 ${WXH.length*10} 60" preserveAspectRatio="none"><path d="${path}" fill="rgba(143,216,255,.2)"/><path d="${line}" fill="none" stroke="#5cc8ff" stroke-width="1.6" vector-effect="non-scaling-stroke"/><line x1="0" y1="59.5" x2="${WXH.length*10}" y2="59.5" stroke="#5cc8ff" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>
+      <div class="hl">${WXH.map((x,i)=>`<span class="${i?'':'now'}">${i%3===0?(i?hh(x.t):'Now')+'<br>'+wxIcon(x.code)+' '+x.temp+'°':''}</span>`).join('')}</div></div>
+      <div class="dys">${(d.time||[]).slice(0,8).map((k,i)=>{const w=WXD[k],dd=new Date(k+'T12:00');return `<div class="dy${i?'':' on'}"><b>${DN[dd.getDay()]}</b><span class="ic">${wxIcon(w.code)}</span><span class="tp">${w.hi}° <span>${w.lo}°</span></span><span class="rn">💧${w.pop!=null?w.pop+'%':''}${w.mm>=1?' '+Math.round(w.mm)+'mm':''}</span></div>`}).join('')}</div>`;
+    $('#wxs').hidden=view!=='today';if(view==='week')render()}
   catch(e){}}
 setInterval(weather,30*60e3);
 
 /* ---------- clock & refresh ---------- */
 let lastDay=dkey(new Date());
 function tick(){const d=new Date();$('#clock').textContent=hm(d).replace(/(am|pm)$/,' $1');
-  $('#date').innerHTML=`<b>${DNL[d.getDay()]}</b>${d.toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})}`;
+  $('#date').textContent=DNL[d.getDay()]+', '+d.toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'});
   if(dkey(d)!==lastDay){lastDay=dkey(d);render()}}
 tick();setInterval(tick,10e3);
 setInterval(()=>{if(view==='today'&&$('#modal').hidden)render()},5*60e3);

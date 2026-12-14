@@ -8,8 +8,8 @@ Built the same way as Snowglass: one static web page (`index.html`), no build st
 
 | Tab | What it shows |
 |---|---|
-| Today | A column per person (plus Family): today's events, today's chores with stars, open to dos |
-| Week | Seven days of calendar events, coloured by person |
+| Today | Weather strip (chance of rain hour by hour for 24 hours, 8-day forecast), then a column per person (plus Family): today's events, today's chores with stars and a done ring, open to dos |
+| Week | Seven days of calendar events, coloured by person, with each day's forecast |
 | Chores | Weekly chore chart with a tick per day and a star score per person |
 | Tasks | Every to do, per person, with due dates |
 | Notes | Sticky notes for the whole family |
@@ -20,6 +20,12 @@ Add `?view=week` (or `chores`, `tasks`, `notes`) to the address to start on anot
 ## Remote control
 
 Arrow keys move between items, OK ticks a chore or to do, Back closes a window and then returns to the tabs. On the tab row, Left/Right switch tabs. Number keys 1 to 6 jump straight to a tab. On the Tasks tab, ✎ edits a to do.
+
+### Phone remote
+
+⚙ → Phone remote shows a QR code. Scan it and the phone becomes a remote (`remote.html`): arrows, OK, Back, jump to a screen, change the week, show or hide people, and type into the selected text box on the TV. Like Snowglass, the TV and phone talk through a private random channel on ntfy.sh, so nothing needs to be set up and it works on any network. The channel name is made once per screen and kept on it.
+
+Weather comes from Open-Meteo (free, no key). The town is set in ⚙ (Tsawwassen by default).
 
 ## Connect Google: two ways
 
@@ -95,6 +101,7 @@ The app's source is in `tv/app` (build with `tv/app/build.sh`, same method as Sn
 ## Files
 
 - `index.html`: the whole app
+- `remote.html`: the phone remote
 - `js/qrcode.js`: QR code generator (MIT, Kazuhiko Arase), same file as Snowglass
 - `google/Code.gs`: the Google Apps Script backend
 - `tv/`: Windows scripts and the Android TV app (`FamilyPlannerTV.apk`, source in `tv/app`)
