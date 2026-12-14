@@ -239,9 +239,12 @@ const GOOGLE_CLIENT_ID='';
 const clientId=()=>GOOGLE_CLIENT_ID||cfg.clientId||'';
 
 /* config passed in the address, e.g. from the QR code: #b=<script url> or #g=<client id> */
-(function(){const h=location.hash;let m=h.match(/[#&]b=([^&]+)/);if(m)cfg.backend=decodeURIComponent(m[1]);
+function readHash(){const h=location.hash;let m=h.match(/[#&]b=([^&]+)/);if(m)cfg.backend=decodeURIComponent(m[1]);
   m=h.match(/[#&]g=([^&]+)/);if(m){cfg.clientId=decodeURIComponent(m[1]);cfg.useGoogle=true}
-  if(/[#&][bg]=/.test(h)){saveLocal();history.replaceState(null,'',location.pathname+location.search)}})();
+  if(/[#&][bg]=/.test(h)){saveLocal();history.replaceState(null,'',location.pathname+location.search);return true}return false}
+readHash();
+/* the TV app can hand over the link while the page is already open */
+addEventListener('hashchange',()=>{if(readHash()){render();showSync();pull().then(pullEvents)}});
 
 const mem=id=>data.members.find(m=>m.id===id);
 const FAMILY={id:'',name:'Family',color:'#ffd166',emoji:'🏠'};
