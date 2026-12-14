@@ -331,9 +331,12 @@ function evHtml(e,d,showWho){const w=who(evWho(e)),past=!e.allDay&&new Date(e.en
 const choreKey=(d,c)=>dkey(d)+'|'+c.id;
 const choresOn=(d,mid)=>data.chores.filter(c=>c.member===mid&&c.days.includes(d.getDay()));
 /* stars possible this week, % earned, and the allowance that buys */
-function possible(mid,ws){let s=0;for(let i=0;i<7;i++){const d=addD(ws,i);data.chores.forEach(c=>{if(c.member===mid&&c.days.includes(d.getDay()))s+=c.pts||1})}return s}
+function possible(mid,ws,upTo){let s=0;for(let i=0;i<7;i++){if(upTo!=null&&i>upTo)break;const d=addD(ws,i);data.chores.forEach(c=>{if(c.member===mid&&c.days.includes(d.getDay()))s+=c.pts||1})}return s}
 const money=n=>'$'+(Math.round(n*100)/100).toFixed(n%1?2:0);
-function earned(m,ws){const p=possible(m.id,ws),st=stars(m.id,ws),pc=p?Math.round(st/p*100):0,a=+m.allowance||0;return {st,p,pc,a,amt:a*pc/100}}
+/* % counts only chores due up to today (a kid who is caught up sees 100%); the dollars count against the whole week */
+function earned(m,ws){const today=Math.floor((+sod(new Date())-+ws)/DAY+.01),upTo=today>6?null:today<0?-1:today;
+  const full=possible(m.id,ws),p=possible(m.id,ws,upTo),st=stars(m.id,ws),pc=p?Math.min(100,Math.round(st/p*100)):(st?100:0),a=+m.allowance||0;
+  return {st,p,pc,a,amt:full?a*Math.min(1,st/full):0}}
 function stars(mid,ws){let s=0;for(let i=0;i<7;i++){const d=addD(ws,i);data.chores.forEach(c=>{if(c.member===mid&&data.choreDone[choreKey(d,c)])s+=c.pts||1})}return s}
 
 /* ---------- views ---------- */
@@ -375,7 +378,7 @@ function render(){
   else if(view==='chores'){
     const ws=weekStart(t),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
     const rows=data.members.flatMap(m=>data.chores.filter(c=>c.member===m.id).map(c=>({c,m})));
-    M.innerHTML=`<div class="score">${data.members.map(m=>{const e=earned(m,ws);return `<div style="--c:${m.color}">${m.emoji} ${esc(m.name)} <b>⭐ ${e.st}</b>${e.p?`<span class="pc"> / ${e.p} · ${e.pc}%</span>`:''}${e.a?`<span class="al">${money(e.amt)} of ${money(e.a)}</span>`:''}<i class="meter"><i style="width:${e.pc}%"></i></i></div>`}).join('')}</div>
+    M.innerHTML=`<div class="score">${data.members.map(m=>{const e=earned(m,ws);return `<div style="--c:${m.color}">${m.emoji} ${esc(m.name)} <b>⭐ ${e.st}</b>${e.p?`<span class="pc"> / ${e.p} so far · ${e.pc}%</span>`:''}${e.a?`<span class="al">${money(e.amt)} of ${money(e.a)}</span>`:''}<i class="meter"><i style="width:${e.pc}%"></i></i></div>`}).join('')}</div>
     <table class="chart"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}">${DN[d.getDay()]} ${d.getDate()}</th>`).join('')}</tr>
     ${rows.map(({c,m})=>`<tr style="--c:${m.color}"><td class="name"><button class="item" style="padding:0" data-f data-k="ec-${c.id}" data-act="editChore" data-id="${c.id}">${esc(c.title)}</button><small>${m.emoji} ${esc(m.name)} · ${c.pts||1}⭐</small></td>${days.map(d=>c.days.includes(d.getDay())?`<td><button class="cell${data.choreDone[choreKey(d,c)]?' on':''}" data-f data-k="cc-${c.id}-${d.getDay()}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}">${data.choreDone[choreKey(d,c)]?'✓':''}</button></td>`:'<td><div class="cell na"></div></td>').join('')}</tr>`).join('')}
     </table><button class="btn pri" style="margin-top:1rem" data-f data-k="addc" data-act="addChore">+ Add chore</button>`;
