@@ -142,6 +142,12 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 .note.addn{background:transparent;border:2px dashed var(--line);color:var(--mut);align-items:center;justify-content:center}
 /* Settings */
 .set{max-width:62rem;display:grid;gap:1rem}
+.shop{display:grid;grid-template-columns:1fr 17rem;gap:1.2rem;align-items:start}
+.shop .glist{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:.6rem;align-content:start}
+.shop .item{background:rgba(255,255,255,.045);border:1px solid var(--line);font-size:1.3rem;font-weight:600;padding:.7rem .8rem}
+.shop .item.done .lbl{text-decoration:line-through;opacity:.5}
+.shop .side{text-align:center}.shop .side p{font-size:1rem}
+#gqr svg{background:#fff;padding:.6rem;border-radius:.6rem;width:12rem;height:12rem}
 .card{background:var(--panel);border-radius:1.1rem;padding:1rem 1.2rem}
 .card h3{margin:0 0 .7rem;font-size:1.35rem}
 .card p{color:var(--mut);margin:.3rem 0 .7rem;font-size:1.05rem}
@@ -377,7 +383,7 @@ function earned(m,ws){const today=Math.floor((+sod(new Date())-+ws)/DAY+.01),upT
 function stars(mid,ws){let s=0;for(let i=0;i<7;i++){const d=addD(ws,i);data.chores.forEach(c=>{if(c.member===mid&&data.choreDone[choreKey(d,c)])s+=c.pts||1})}return s}
 
 /* ---------- views ---------- */
-const VIEWS=[['today','Today'],['week','Week'],['chores','Chores'],['tasks','Tasks'],['notes','Notes'],['settings','⚙']];
+const VIEWS=[['today','Today'],['week','Week'],['chores','Chores'],['tasks','Tasks'],['notes','Notes'],['shop','🛒 Groceries'],['settings','⚙']];
 function tabs(){$('#tabs').innerHTML=VIEWS.map(([k,l])=>`<button class="tab${view===k?' on':''}" data-f data-k="tab-${k}" data-tab="${k}">${l}</button>`).join('')}
 function render(){
   const ae=document.activeElement,fk=ae&&ae.dataset&&ae.dataset.k;
@@ -432,6 +438,7 @@ function render(){
     M.innerHTML=`<div class="notes">${data.notes.map(n=>{const w=who(n.member);return `<button class="note" style="background:${n.color}" data-f data-k="n-${n.id}" data-act="editNote" data-id="${n.id}">${esc(n.text)}<small>${w.emoji} ${esc(w.name)}</small></button>`}).join('')}
     <button class="note addn" data-f data-k="addn" data-act="addNote">+ New note</button></div>`;
   }
+  else if(view==='shop') renderShop(M);
   else if(view==='settings') renderSettings(M);
   const back=fk&&M.parentNode.querySelector(`[data-k="${CSS.escape(fk)}"]`);
   if(back)back.focus({preventScroll:false});else if(!ae||ae===document.body||!document.contains(ae))focusFirst();
@@ -542,6 +549,38 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab]');if(t){go(t.dataset.tab);return}
   const a=e.target.closest('[data-act]');if(a&&!a.closest('#modal')&&ACT[a.dataset.act])ACT[a.dataset.act](a);
 });
+/* ---------- groceries (Microsoft To Do through the Google script; see google/Groceries.gs) ---------- */
+const groc={items:[],err:'',list:'Groceries',at:0,pend:new Set()};
+async function loadGroc(){
+  if(!cfg.backend)return;
+  try{const r=await fetch(S.url('g_list'));const j=await r.json();
+    if(j.error)throw new Error(j.error);groc.items=j.items||[];groc.list=j.list||'Groceries';groc.err='';groc.at=Date.now()}
+  catch(e){groc.err=/bad key|unknown action/.test(String(e.message))?'Update the Google script (add Groceries.gs) to show the grocery list.':String(e.message||e)}
+  if(view==='shop')render();
+}
+function grocUrl(){return location.origin+location.pathname.replace(/[^/]*$/,'')+'groceries.html'+(cfg.backend?'#b='+encodeURIComponent(cfg.backend):'')}
+function renderShop(M){
+  if(!cfg.backend){M.innerHTML='<div class="set"><div class="card"><h3>🛒 Groceries</h3><p>Connect the Google script in ⚙ Settings first. The grocery list comes from Microsoft To Do through it.</p></div></div>';return}
+  if(!groc.at&&!groc.err)loadGroc();
+  M.innerHTML=`<div class="shop"><div><h2 style="margin:.2rem 0 .8rem">🛒 ${esc(groc.list)}${groc.items.length?` · ${groc.items.length}`:''}</h2>
+    ${groc.err?`<div class="card"><p>${esc(groc.err)}</p></div>`:''}
+    <div class="glist">${groc.items.map(x=>`<button class="item${groc.pend.has(x.id)?' done':''}" data-f data-k="g-${esc(x.id)}" data-act="grocDone" data-id="${esc(x.id)}"><span class="box">${groc.pend.has(x.id)?'✓':''}</span><span class="lbl">${esc(x.title)}${x.note?`<small>${esc(x.note.split('\n')[0])}</small>`:''}</span></button>`).join('')||(groc.at?'<div class="emptyc">🎉 The list is empty</div>':'<div class="emptyc">Loading…</div>')}
+    <button class="add" data-f data-k="gadd" data-act="grocAdd">+ Add item</button></div></div>
+    <div class="card side"><h3>📸 Dinner ideas</h3><p>Scan to photograph the fridge, pick Paprika recipes and add what's missing.</p><div id="gqr"></div></div></div>`;
+  try{const q=qrcode(0,'M');q.addData(grocUrl());q.make();$('#gqr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}
+}
+async function grocPost(body){const r=await fetch(cfg.backend,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const j=await r.json();if(j.error)throw new Error(j.error);return j}
+Object.assign(ACT,{
+  // OK ticks an item; it's sent to To Do after 4 seconds, so pressing OK again undoes a slip.
+  grocDone(b){const id=b.dataset.id;if(groc.pend.has(id)){groc.pend.delete(id);render();return}
+    groc.pend.add(id);render();toast('Ticked off. Press OK again to undo.');
+    setTimeout(async()=>{if(!groc.pend.has(id))return;
+      try{await grocPost({a:'g_done',id});groc.items=groc.items.filter(x=>x.id!==id)}catch(e){toast('Could not update To Do')}
+      groc.pend.delete(id);if(view==='shop')render()},4000)},
+  grocAdd(){form('Add to '+groc.list,[{name:'t',label:'Item',value:'',ph:'e.g. milk'}],v=>{if(!v.t)return false;
+    grocPost({a:'g_add',items:[{title:v.t}]}).then(j=>{toast(j.added.length?'Added':'Already on the list');loadGroc()}).catch(()=>toast('Could not add to To Do'))})}
+});
+setTimeout(loadGroc,3000);setInterval(()=>{if(!document.hidden)loadGroc()},5*60e3);
 function go(v){view=v;weekOff=0;render();const t=document.querySelector(`[data-tab="${v}"]`);t&&t.focus()}
 
 /* ---------- remote control (d-pad spatial navigation) ---------- */
@@ -579,7 +618,7 @@ document.addEventListener('keydown',e=>{
     e.preventDefault();
     if(document.activeElement.classList.contains('tab')&&(dir==='left'||dir==='right')){const i=VIEWS.findIndex(v=>v[0]===view),n=VIEWS[(i+(dir==='right'?1:VIEWS.length-1))%VIEWS.length][0];go(n);return}
     move(dir);return}
-  if(!typing&&/^[1-6]$/.test(k)&&$('#modal').hidden){go(VIEWS[+k-1][0]);return}
+  if(!typing&&/^[1-7]$/.test(k)&&$('#modal').hidden){go(VIEWS[+k-1][0]);return}
   if(!typing&&(k==='Enter'||e.keyCode===23)){const el=document.activeElement;if(el&&el.matches('[data-f]')&&!el.matches('button')){e.preventDefault()}}
 });
 /* ---------- phone remote (same idea as Snowglass: messages go through ntfy.sh) ---------- */

@@ -13,6 +13,7 @@ Built the same way as Snowglass: one static web page (`index.html`), no build st
 | Chores | Weekly chore chart with a tick per day and a star score per person |
 | Tasks | Every to do, per person, with due dates |
 | Notes | Sticky notes for the whole family |
+| 🛒 Groceries | Your Microsoft To Do grocery list (OK ticks an item off), plus a QR code for dinner ideas from a fridge photo |
 | ⚙ | Family members, Google connection, which calendar belongs to whom, phone QR code |
 
 Add `?view=week` (or `chores`, `tasks`, `notes`) to the address to start on another tab.
@@ -70,6 +71,42 @@ Keep the URL with the key private: anyone with it can read the calendar events a
 
 If you change `Code.gs` later: Deploy > Manage deployments > Edit > Version: New version, so the same URL keeps working.
 
+## Groceries: To Do list, fridge photo, Paprika recipes
+
+The 🛒 Groceries tab shows your Microsoft To Do grocery list on the TV. On a phone, `groceries.html` (scan the QR code on that tab) lets you photograph the fridge, see what's there, pick recipes from Paprika that use it, and add what's missing to the To Do list, with the recipe name on each item.
+
+Everything goes through your Google script, so passwords and keys stay in your Google account. None of them are in this repo or on the TV.
+
+**1. Add the code (5 minutes)**
+1. Open your Family Planner script at [script.google.com](https://script.google.com). Replace `Code.gs` with the new version from this repo (keep your own `KEY` line).
+2. Click **+** next to Files, choose **Script**, name it `Groceries`, and paste in `google/Groceries.gs`.
+3. Choose `authorizeGroceries` in the function menu, click **Run**, and allow the new permissions.
+
+**2. Microsoft To Do (about 15 minutes, once)**
+1. Go to [portal.azure.com](https://portal.azure.com) and sign in with your Microsoft account. If it asks, create a free Azure account (it asks for a card to check you're a person; this costs nothing).
+2. Search for **App registrations**, then **New registration**. Name: `Family Planner`. Supported account types: **Accounts in any organizational directory and personal Microsoft accounts**. Redirect URI: choose **Web** and paste the address you get by running `connectMicrosoft` in the script now (it looks like `https://script.google.com/macros/d/…/usercallback`). Click **Register**.
+3. Copy the **Application (client) ID**.
+4. Go to **Certificates & secrets**, then **New client secret**, choose the longest expiry, and copy the **Value** (not the ID). It is only shown once.
+5. Back in the script, click ⚙ **Project Settings**, then **Add script property** for each: `MS_CLIENT_ID` (step 3), `MS_CLIENT_SECRET` (step 4), and `TODO_LIST` (your list's exact name, e.g. `Groceries`). Run `connectMicrosoft`, open the link in the log, sign in with the account that has the grocery list, and click **Accept**. You should see "Microsoft To Do is connected" with your lists.
+
+If you add the Redirect URI after registering: **Authentication**, then **Add a platform**, then **Web**. The client secret expires (up to 2 years); when it does, make a new one and update `MS_CLIENT_SECRET`.
+
+**3. Paprika (2 minutes)**
+1. In Paprika, make sure cloud sync is on.
+2. Add script properties `PAPRIKA_EMAIL` and `PAPRIKA_PASSWORD`.
+3. Run `syncRecipes`. It copies recipe names and ingredients into `family-planner-recipes.json` in your Drive, a few at a time. If the log says some are still left, run it again. Then run `installRecipeSync` so it refreshes every night.
+
+Paprika has no official way in, so this uses the same sync its apps use, read only. If Paprika ever changes that and it stops working: in Paprika, export all recipes, put the `.paprikarecipes` file in Google Drive, and run `importPaprikaExport`.
+
+**4. Claude, for reading photos and picking recipes (5 minutes)**
+1. Sign up at [console.anthropic.com](https://console.anthropic.com), add a little credit under Billing (a few dollars to start), and set a monthly limit there if you like.
+2. Create an API key and add it as script property `ANTHROPIC_API_KEY`.
+3. Optional: `CLAUDE_MODEL` = `claude-haiku-5-5` is much cheaper (the default is `claude-opus-5-5`, the most accurate). `STAPLES` = things you always have, comma separated, so they never land on the list.
+
+**5. Redeploy**: **Deploy**, then **Manage deployments**, edit (pencil), **Version: New version**, **Deploy**. The address stays the same.
+
+Photos are sent to Claude to be read and are not saved anywhere.
+
 ## Putting it on a TV
 
 ### Family Planner TV app, from a Windows PC (Android TV, Google TV, Fire TV with Fire OS)
@@ -104,4 +141,6 @@ The app's source is in `tv/app` (build with `tv/app/build.sh`, same method as Sn
 - `remote.html`: the phone remote
 - `js/qrcode.js`: QR code generator (MIT, Kazuhiko Arase), same file as Snowglass
 - `google/Code.gs`: the Google Apps Script backend
+- `google/Groceries.gs`: the groceries part of the backend (Microsoft To Do, Paprika, Claude)
+- `groceries.html`: the phone page for the grocery list and fridge-photo dinner ideas
 - `tv/`: Windows scripts and the Android TV app (`FamilyPlannerTV.apk`, source in `tv/app`)
