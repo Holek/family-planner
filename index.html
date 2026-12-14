@@ -280,10 +280,13 @@ async function pull(){
   catch(e){syncErr=errMsg(e,'Can’t reach Google')}
   showSync();
 }
+/* all-day events arrive as instants in the script's time zone; snap them to this screen's midnights */
+function snapMid(x){const d=new Date(x);d.setHours(d.getHours()+12,0,0,0);d.setHours(0);return d.toISOString()}
+function fixAllDay(e){if(e.allDay){e.start=snapMid(e.start);e.end=snapMid(e.end)}return e}
 async function pullEvents(){
   const st=store();
   if(!st){events=cfg.sampleEvents?sampleEvents():[];render();return}
-  try{const j=await st.events();events=j.events||[];calendars=j.calendars||[];syncErr='';lastSync=new Date();render()}
+  try{const j=await st.events();events=(j.events||[]).map(fixAllDay);calendars=j.calendars||[];syncErr='';lastSync=new Date();render()}
   catch(e){syncErr=errMsg(e,'Can’t reach Google Calendar')}
   showSync();
 }
