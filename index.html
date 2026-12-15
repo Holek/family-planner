@@ -141,7 +141,7 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 #hqr{display:flex;gap:.5rem}
 #hqr div{display:flex;flex-direction:column;align-items:center;gap:.15rem;font-size:.8rem;color:var(--mut)}
 #hqr i{display:block;background:#fff;padding:.35rem;border-radius:.35rem;line-height:0}
-#hqr svg{width:6.6rem;height:6.6rem;display:block}
+#hqr svg{width:8.4rem;height:8.4rem;display:block}
 /* Webcam screensaver */
 #cams{position:fixed;inset:0;z-index:20;background:#000;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:.4rem;padding:.4rem}
 #cams figure{margin:0;position:relative;overflow:hidden;border-radius:.6rem;background:#0b1119}
@@ -263,8 +263,10 @@ const clientId=()=>GOOGLE_CLIENT_ID||cfg.clientId||'';
 
 /* config passed in the address, e.g. from the QR code: #b=<script url> or #g=<client id> */
 function readHash(){const h=location.hash;let m=h.match(/[#&]b=([^&]+)/);if(m)cfg.backend=decodeURIComponent(m[1]);
+  /* short form from the QR code: #s=<script id>&k=<key> */
+  m=h.match(/[#&]s=([\w-]+)&k=([^&]+)/);if(m)cfg.backend='https://script.google.com/macros/s/'+m[1]+'/exec?k='+m[2];
   m=h.match(/[#&]g=([^&]+)/);if(m){cfg.clientId=decodeURIComponent(m[1]);cfg.useGoogle=true}
-  if(/[#&][bg]=/.test(h)){saveLocal();history.replaceState(null,'',location.pathname+location.search);return true}return false}
+  if(/[#&]([bg]|s)=/.test(h)){saveLocal();history.replaceState(null,'',location.pathname+location.search);return true}return false}
 readHash();
 /* the TV app can hand over the link while the page is already open */
 addEventListener('hashchange',()=>{if(readHash()){render();showSync();pull().then(pullEvents)}});
@@ -676,7 +678,8 @@ setInterval(()=>{if(camsOn()&&$('#cams').hidden&&$('#modal').hidden&&!TOUCH&&Dat
 const RELAY='https://ntfy.sh/';
 let rTopic=localStorage.getItem('fp-remote-topic');
 if(!/^fp-[a-z0-9]{20}$/.test(rTopic||'')){rTopic='fp-'+Array.from(crypto.getRandomValues(new Uint8Array(20)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');try{localStorage.setItem('fp-remote-topic',rTopic)}catch(e){}}
-function remoteUrl(){const e=editUrl(),h=e.indexOf('#');return location.origin+location.pathname.replace(/[^/]*$/,'')+'remote.html#'+rTopic+(h>0?'&'+e.slice(h+1):'')}
+function remoteUrl(){const e=editUrl(),h=e.indexOf('#'),m=!gOn()&&(cfg.backend||'').match(/^https:\/\/script\.google\.com\/macros\/s\/([\w-]+)\/exec\?k=([\w-]+)$/);
+  return location.origin+location.pathname.replace(/[^/]*$/,'')+'remote.html#'+rTopic+(m?'&s='+m[1]+'&k='+m[2]:h>0?'&'+e.slice(h+1):'')}
 let rLast=0;
 function rState(){if(!rLast||Date.now()-rLast>10*60e3)return;
   const ws=addD(weekStart(new Date()),weekOff*7),hid=cfg.hide||[];
