@@ -139,11 +139,11 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 .score b{color:var(--acc);font-size:1.6rem}
 /* header QR codes */
 #hqr{display:flex;gap:.5rem}
-#hqr{margin:-.8rem 0 -.5rem}
+#hqr{margin:-1rem 0 -.8rem}
 #hqr div{display:flex;flex-direction:row-reverse;align-items:center;gap:.4rem;font-size:.85rem;color:var(--mut)}
 #hqr span{writing-mode:vertical-rl;transform:rotate(180deg)}
-#hqr i{display:block;background:#fff;padding:.35rem;border-radius:.35rem;line-height:0}
-#hqr svg{width:8.4rem;height:8.4rem;display:block}
+#hqr i{display:block;background:#fff;padding:0;border-radius:.35rem;line-height:0}
+#hqr svg{width:9.4rem;height:9.4rem;display:block}
 /* Webcam screensaver */
 #cams{position:fixed;inset:0;z-index:20;background:#000;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:.4rem;padding:.4rem}
 #cams figure{margin:0;position:relative;overflow:hidden;border-radius:.6rem;background:#0b1119}
@@ -488,7 +488,7 @@ function editUrl(){return location.origin+location.pathname+(gOn()?(GOOGLE_CLIEN
 let hqrKey='';
 function headerQr(){const el=$('#hqr');if(!el)return;if(TOUCH){el.hidden=true;return}
   const k=remoteUrl();if(k===hqrKey)return;hqrKey=k;
-  const svg=u=>{try{const q=qrcode(0,'L');q.addData(u);q.make();return q.createSvgTag({cellSize:2,margin:0})}catch(e){return ''}};
+  const svg=u=>{try{const q=qrcode(0,'L');q.addData(u);q.make();return q.createSvgTag({cellSize:2,margin:8})}catch(e){return ''}};
   el.innerHTML=`<div><i>${svg(remoteUrl())}</i><span>📱 Scan me</span></div>`}
 function renderSettings(M){
   const phoneUrl=editUrl();
