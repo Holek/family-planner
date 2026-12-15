@@ -27,12 +27,14 @@ function doGet(e) {
   const a = e.parameter.a || 'load';
   if (a === 'events') return json_(events_(Math.min(+e.parameter.days || 14, 60)));
   if (a === 'load') return json_(load_());
+  if (a.indexOf('g_') === 0) return json_(groceryGet_(a, e.parameter)); // Groceries.gs
   return json_({ error: 'unknown action' });
 }
 
 function doPost(e) {
   if (!ok_(e)) return json_({ error: 'bad key' });
   const body = JSON.parse(e.postData.contents || '{}');
+  if (body.a && String(body.a).indexOf('g_') === 0) return json_(groceryPost_(body)); // Groceries.gs
   if (!body.data || !body.data.members) return json_({ error: 'nothing to save' });
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
