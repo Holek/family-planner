@@ -564,6 +564,8 @@ function move(dir){
     else if(dir==='down'){if(q.top<r.bottom-2)continue;along=dy;side=Math.abs(dx)}
     else{if(q.bottom>r.top+2)continue;along=-dy;side=Math.abs(dx)}
     if(along<=0)continue;const s=along+side*2.2;if(s<bs){bs=s;best=el}}
+  /* the week bar can wrap onto two lines: Left from the first person goes back to the week arrows, Right from the arrows to the people */
+  if((dir==='left'||dir==='right')&&cur.closest('.wkbar')){const row=list.filter(x=>x.closest('.wkbar')),i=row.indexOf(cur),n=row[i+(dir==='left'?-1:1)];if(n)best=n}
   if(best){best.focus();best.scrollIntoView({block:'nearest',inline:'nearest'})}
   else if(dir==='up'&&$('#modal').hidden){const t=document.querySelector('.tab.on');t&&t.focus()}
 }
