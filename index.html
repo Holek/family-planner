@@ -45,9 +45,9 @@ header{display:flex;align-items:center;gap:1.6rem;padding:1.1rem 2rem .7rem}
 .dy .rn{color:#9fdcff;font-size:.85rem;white-space:nowrap}
 .dwx{font-size:.95rem;color:var(--mut);margin:-.25rem 0 .45rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dwx i{font-style:normal;color:#9fdcff}
-nav{margin:0 auto;display:flex;gap:.3rem;flex-wrap:wrap;scrollbar-width:none;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:.3rem}
+nav{margin:0 auto;display:flex;gap:.2rem;flex-wrap:nowrap;flex:none;scrollbar-width:none;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:.3rem}
 nav::-webkit-scrollbar{display:none}
-.tab{background:transparent;border:2px solid transparent;border-radius:999px;padding:.5rem 1.2rem;font-size:1.25rem;color:var(--mut);cursor:pointer}
+.tab{background:transparent;border:2px solid transparent;border-radius:999px;padding:.5rem .95rem;white-space:nowrap;font-size:1.25rem;color:var(--mut);cursor:pointer}
 .tab.on{background:#2bb3c0;color:#06161a;font-weight:700}
 #sync{font-size:1rem;color:var(--mut);min-width:6rem;text-align:right}
 main{flex:1;min-height:0;padding:.6rem 2rem 1.4rem;overflow:auto}
@@ -135,6 +135,14 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 .score .meter{grid-column:1/-1;display:block;height:.45rem;border-radius:999px;background:var(--panel2);margin-top:.4rem;overflow:hidden}
 .score .meter i{display:block;height:100%;background:var(--c)}
 .score b{color:var(--acc);font-size:1.6rem}
+/* Webcam screensaver */
+#cams{position:fixed;inset:0;z-index:20;background:#000;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:.4rem;padding:.4rem}
+#cams figure{margin:0;position:relative;overflow:hidden;border-radius:.6rem;background:#0b1119}
+#cams img{width:100%;height:100%;object-fit:cover;display:block}
+#cams figcaption{position:absolute;left:.6rem;bottom:.6rem;background:rgba(0,0,0,.55);padding:.3rem .7rem;border-radius:.5rem;font-size:1.2rem;font-weight:650}
+#cams figcaption small{font-weight:400;opacity:.75;margin-left:.5rem}
+#cams .clk{position:absolute;right:.6rem;top:.6rem;background:rgba(0,0,0,.55);padding:.25rem .7rem;border-radius:.5rem;font-size:1.4rem;font-weight:700}
+#cams figure.bad img{opacity:0}#cams figure.bad::after{content:'Camera not available';position:absolute;inset:0;display:grid;place-items:center;color:var(--mut)}
 /* Meals */
 .mcell{width:100%;min-height:3.6rem;border-radius:.7rem;border:2px dashed var(--line);background:transparent;color:var(--mut);cursor:pointer;font-size:1.1rem;padding:.4rem .5rem;line-height:1.2}
 .mcell.on{border:1px solid rgba(255,209,102,.35);background:rgba(255,209,102,.1);color:var(--txt);font-weight:600}
@@ -200,6 +208,7 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
 </header>
 <div id="wxs" hidden></div>
 <main id="main"></main>
+<div id="cams" hidden></div>
 <div id="modal" hidden></div>
 <div id="toast" hidden></div>
 <script src="js/qrcode.js"></script>
@@ -481,6 +490,8 @@ function renderSettings(M){
   <div class="card"><h3>Phone remote</h3><p>Scan with a phone to use it as a remote: move, OK, Back, switch screens and weeks, pick people, and type into a box on the TV.</p><div id="rqr"></div></div>
   <div class="card"><h3>Remote control</h3><p>Arrow keys move, OK selects, Back closes a window or returns to the tabs. Number keys 1 to 6 jump to a tab.</p>
     ${data.sample?'<button class="btn red" data-f data-k="clearall" data-act="clearSample">Remove sample chores, to dos and notes</button>':''}</div>
+  <div class="card"><h3>Webcams when idle</h3><p>${camsOn()?`When nobody has used the planner for ${camCfg().idle} minutes, 4 local webcams show for ${camCfg().show} seconds, then the planner comes back. It repeats while idle. Any button returns to the planner.`:'Off.'} ${camList().length} cameras.</p>
+    <div class="chips"><button class="btn" data-f data-k="camon" data-act="camToggle">${camsOn()?'Turn off':'Turn on'}</button><button class="btn" data-f data-k="camshow" data-act="camShow">Show now</button><button class="btn" data-f data-k="camedit" data-act="camEdit">Edit cameras</button></div></div>
   <div class="card"><h3>Start fresh</h3><p>Delete everything in one list, for example the examples the planner started with. This changes every screen.</p><div class="chips"><button class="btn red" data-f data-k="clrc" data-act="clearKind" data-kind="chores">Delete all chores</button><button class="btn red" data-f data-k="clrt" data-act="clearKind" data-kind="tasks">Delete all to dos</button><button class="btn red" data-f data-k="clrn" data-act="clearKind" data-kind="notes">Delete all notes</button></div></div>
   ${window.FPApp?'<div class="card"><h3>Exit</h3><p>Close the planner and go back to the TV’s home screen. Open it again from the TV’s apps.</p><button class="btn red" data-f data-k="exitapp" data-act="exitApp">Exit Family Planner</button></div>':''}
   </div>`;
@@ -530,6 +541,10 @@ const ACT={
       (mealDay(dd)[k])&&(()=>{delete data.meals[day][k];change()}))},
   clearKind(b){const k=b.dataset.kind;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Press again to delete them all';return}
     if(k==='chores'){data.chores=[];data.choreDone={}}else data[k]=[];change();toast('Deleted')},
+  camToggle(){data.camsOff=!data.camsOff;change()},
+  camShow(){camsOpen()},
+  camEdit(){const c=camCfg();form('Webcams',[{name:'list',type:'textarea',label:'One camera per line: Name | image address (a .jpg that updates)',value:camList().map(x=>x.name+' | '+x.url).join('\n')},{name:'idle',type:'number',label:'Minutes idle before showing',value:c.idle},{name:'show',type:'number',label:'Seconds to show each time',value:c.show}],
+    v=>{data.cams=v.list.split('\n').map(l=>l.split('|')).filter(x=>x.length>1&&/^https:\/\//.test(x[1].trim())).map(x=>({name:x[0].trim(),url:x[1].trim()}));data.camIdle=Math.max(1,+v.idle||10);data.camShow=Math.max(10,+v.show||60);change()})},
   exitApp(){try{window.FPApp.exit()}catch(e){}},
   addTask(b){taskForm({member:b.dataset.m,title:'',due:''})},
   clearDone(b){data.tasks=data.tasks.filter(x=>!(x.member===b.dataset.m&&x.done));change()},
@@ -597,7 +612,7 @@ function move(dir){
   else if(dir==='up'&&$('#modal').hidden){const t=document.querySelector('.tab.on');t&&t.focus()}
 }
 /* the TV app's Back button: returns false when there is nothing to go back from (the app then shows the TV home) */
-window.fpBack=function(){if(!$('#modal').hidden){close();return true}
+window.fpBack=function(){if(activity())return true;if(!$('#modal').hidden){close();return true}
   if(!document.activeElement.classList.contains('tab')){const t=document.querySelector('.tab.on');if(t){t.focus();return true}}
   if(view!=='today'){go('today');return true}return false};
 const BACK=new Set(['Escape','GoBack','BrowserBack','Back']),BACKC=new Set([4,8,27,461,10009]);
@@ -616,6 +631,29 @@ document.addEventListener('keydown',e=>{
   if(!typing&&/^[1-7]$/.test(k)&&$('#modal').hidden){go(VIEWS[+k-1][0]);return}
   if(!typing&&(k==='Enter'||e.keyCode===23)){const el=document.activeElement;if(el&&el.matches('[data-f]')&&!el.matches('button')){e.preventDefault()}}
 });
+/* ---------- webcam screensaver: after a while with nobody using it, 4 local cameras show for a bit, then the planner returns ---------- */
+const CAMS_DEFAULT=[
+  {name:'Massey Tunnel',url:'https://images.drivebc.ca/bchighwaycam/pub/cameras/32.jpg'},
+  {name:'Massey Tunnel north',url:'https://images.drivebc.ca/bchighwaycam/pub/cameras/29.jpg'},
+  {name:'Massey Tunnel south',url:'https://images.drivebc.ca/bchighwaycam/pub/cameras/30.jpg'},
+  {name:'Highway 99',url:'https://images.drivebc.ca/bchighwaycam/pub/cameras/31.jpg'}];
+const camList=()=>data.cams&&data.cams.length?data.cams:CAMS_DEFAULT;
+const camsOn=()=>!data.camsOff&&camList().length>0;
+const camCfg=()=>({idle:data.camIdle||10,show:data.camShow||60});
+let idleSince=Date.now(),camPage=0,camTimer=0,camRefresh=0;
+function camsOpen(){const el=$('#cams'),L=camList(),n=Math.max(1,Math.ceil(L.length/4)),set=L.slice((camPage%n)*4,(camPage%n)*4+4);camPage++;
+  const src=u=>u+(u.includes('?')?'&':'?')+'t='+Math.floor(Date.now()/3e4);
+  el.innerHTML=set.map(c=>`<figure><img src="${esc(src(c.url))}" data-u="${esc(c.url)}" alt="" onerror="this.parentNode.classList.add('bad')" onload="this.parentNode.classList.remove('bad')"><figcaption>${esc(c.name)}<small>live</small></figcaption></figure>`).join('')+`<div class="clk">${hm(new Date())}</div>`;
+  el.style.gridTemplateRows=set.length>2?'1fr 1fr':'1fr';el.style.gridTemplateColumns=set.length>1?'1fr 1fr':'1fr';
+  el.hidden=false;clearInterval(camRefresh);camRefresh=setInterval(()=>{el.querySelectorAll('img').forEach(i=>i.src=src(i.dataset.u));const k=el.querySelector('.clk');if(k)k.textContent=hm(new Date())},30e3);
+  clearTimeout(camTimer);camTimer=setTimeout(camsClose,camCfg().show*1000)}
+function camsClose(){const el=$('#cams');if(el.hidden)return;el.hidden=true;el.innerHTML='';clearInterval(camRefresh);clearTimeout(camTimer);idleSince=Date.now()}
+function activity(){idleSince=Date.now();if(!$('#cams').hidden){camsClose();return true}return false}
+/* a key while the cameras show only brings the planner back */
+addEventListener('keydown',e=>{if(activity()){e.preventDefault();e.stopImmediatePropagation()}},true);
+['pointerdown','touchstart'].forEach(t=>addEventListener(t,()=>activity(),true));
+setInterval(()=>{if(camsOn()&&$('#cams').hidden&&$('#modal').hidden&&!TOUCH&&Date.now()-idleSince>camCfg().idle*60e3)camsOpen()},15e3);
+
 /* ---------- phone remote (same idea as Snowglass: messages go through ntfy.sh) ---------- */
 const RELAY='https://ntfy.sh/';
 let rTopic=localStorage.getItem('fp-remote-topic');
@@ -629,7 +667,7 @@ function rState(){if(!rLast||Date.now()-rLast>10*60e3)return;
   fetch(RELAY+rTopic,{method:'POST',body:'s:'+JSON.stringify(s)}).catch(()=>{})}
 let rTimer=0;const rSoon=()=>{clearTimeout(rTimer);rTimer=setTimeout(rState,400)};
 function rCmd(c){
-  if(c!=='hello')lastKey=performance.now();
+  if(c!=='hello'){lastKey=performance.now();if(activity())return}
   if(c==='hello'){rLast=Date.now();rState();return}
   rLast=Date.now();
   const modal=!$('#modal').hidden,el=document.activeElement;
