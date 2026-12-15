@@ -135,6 +135,12 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 .score .meter{grid-column:1/-1;display:block;height:.45rem;border-radius:999px;background:var(--panel2);margin-top:.4rem;overflow:hidden}
 .score .meter i{display:block;height:100%;background:var(--c)}
 .score b{color:var(--acc);font-size:1.6rem}
+/* Meals */
+.mcell{width:100%;min-height:3.6rem;border-radius:.7rem;border:2px dashed var(--line);background:transparent;color:var(--mut);cursor:pointer;font-size:1.1rem;padding:.4rem .5rem;line-height:1.2}
+.mcell.on{border:1px solid rgba(255,209,102,.35);background:rgba(255,209,102,.1);color:var(--txt);font-weight:600}
+.mcell.today{border-color:var(--acc)}
+.meals th:first-child{width:13%}
+.hint{color:var(--mut);font-size:1rem;margin-top:.8rem}
 /* Notes */
 .notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));gap:1rem}
 .note{min-height:10rem;border-radius:1rem;padding:1rem 1.1rem;text-align:left;border:0;color:#1d1a10;font-size:1.35rem;cursor:pointer;white-space:pre-wrap;display:flex;flex-direction:column;gap:.6rem;box-shadow:0 .4rem 1rem rgba(0,0,0,.3)}
@@ -357,6 +363,11 @@ function evWho(e){
 }
 const isMeal=e=>/meal/i.test(e.cal||'');
 const mealsOn=d=>evOn(d,true).filter(isMeal);
+/* planned meals (Meals tab), kept in the shared file: data.meals['2026-12-15']={b:'Oatmeal',l:'',d:'Tacos'} */
+const MEALS=[['b','Breakfast','🥣'],['l','Lunch','🥪'],['d','Dinner','🍝']];
+const mealDay=d=>(data.meals||{})[dkey(d)]||{};
+/* the day's meals as lines: planned ones first, then any from a Meals calendar */
+function mealLines(d,dinnerOnly){const m=mealDay(d);return MEALS.filter(([k])=>m[k]&&(!dinnerOnly||k==='d')).map(([k,l,e])=>({e,l,t:m[k]})).concat(mealsOn(d).map(x=>({e:'🍽',l:'',t:x.title})))}
 function evOn(d,all){const a=+sod(d),b=a+DAY;return events.filter(e=>{const s=+new Date(e.start),en=+new Date(e.end);if(!e.allDay&&s<a&&en<=a+6*36e5)return false;return s<b&&(en>a||s>=a)&&(all||!isMeal(e))}).sort((x,y)=>(y.allDay-x.allDay)||new Date(x.start)-new Date(y.start))}
 function evTime(e,d){if(e.allDay)return 'All day';const s=new Date(e.start);return s<sod(d)?'cont.':hm(s)}
 /* spans more than one day (shown as a bar across the week) */
@@ -380,7 +391,7 @@ function earned(m,ws){const today=Math.floor((+sod(new Date())-+ws)/DAY+.01),upT
 function stars(mid,ws){let s=0;for(let i=0;i<7;i++){const d=addD(ws,i);data.chores.forEach(c=>{if(c.member===mid&&data.choreDone[choreKey(d,c)])s+=c.pts||1})}return s}
 
 /* ---------- views ---------- */
-const VIEWS=[['today','Today'],['week','Week'],['chores','Chores'],['tasks','Tasks'],['notes','Notes'],['settings','⚙']];
+const VIEWS=[['today','Today'],['week','Week'],['meals','Meals'],['chores','Chores'],['tasks','Tasks'],['notes','Notes'],['settings','⚙']];
 function tabs(){$('#tabs').innerHTML=VIEWS.map(([k,l])=>`<button class="tab${view===k?' on':''}" data-f data-k="tab-${k}" data-tab="${k}">${l}</button>`).join('')}
 function render(){
   const ae=document.activeElement,fk=ae&&ae.dataset&&ae.dataset.k;
@@ -394,7 +405,7 @@ function render(){
       const left=ch.filter(c=>!data.choreDone[choreKey(t,c)]).length;
       const dn=ch.length-left;
       return `<section class="col" style="--c:${p.color}"><h2><span class="em">${p.emoji}</span>${esc(p.name)}${p.id?(()=>{const e=earned(p,weekStart(t));return `<span class="st" title="Stars this week">⭐ ${e.st}${e.a?` · ${money(e.amt)}`:' pts'}</span>`})():''}</h2><div class="body">
-        ${!p.id&&mealsOn(t).length?`<div class="sec">🍽 Meals</div>${mealsOn(t).map(e=>`<div class="tev" style="--c:#ffd166"><span>${esc(e.title)}</span></div>`).join('')}`:''}
+        ${!p.id?`<div class="sec">🍽 Meals</div>${mealLines(t).map(x=>`<div class="tev" style="--c:#ffd166"><span class="tm">${x.e} ${x.l}</span><span>${esc(x.t)}</span></div>`).join('')||`<button class="add" data-f data-k="addmeal" data-act="go" data-v="meals">+ Plan today’s meals</button>`}`:''}
         <div class="sec">Today</div>${evs.map(e=>evHtml(e,t)).join('')||'<div class="emptyc"><span class="ic">📅</span>✨ Nothing scheduled today</div>'}
         ${p.id?`<div class="sec">Chores · ${dn}/${ch.length} done${ch.length?`<i class="ring" style="--p:${Math.round(dn/ch.length*100)}"></i>`:''}</div>${ch.map(c=>choreItem(c,t)).join('')||'<div class="emptyc">✅ No chores today</div>'}`:''}
         <div class="sec">To do</div>${tk.map(taskItem).join('')||''}
@@ -414,8 +425,15 @@ function render(){
       ${bars.length?`<div class="bars" style="grid-template-rows:repeat(${lanes.length},auto)">${bars.map((x,i)=>{const w=who(evWho(x.e)),s0=new Date(x.e.start),cut=+s0<+ws,more=+new Date(x.e.end)>we;
         return `<div class="bar${cut?' cut':''}${more?' more':''}" style="--c:${w.color};grid-column:${x.a+1}/${x.b+2};grid-row:${x.l+1}" data-f data-k="bar-${i}" tabindex="-1"><span>${x.e.allDay?'':hm(s0)+' '}${esc(x.e.title)}</span><span class="badge">${esc(w.name)}</span></div>`}).join('')}</div>`:''}
       <div class="week">${[0,1,2,3,4,5,6].map(i=>{const d=addD(ws,i),evs=evOn(d).filter(e=>!multiDay(e)&&shown(e));
-        return `<div class="day${dkey(d)===dkey(t)?' today':''}"><h3>${DN[d.getDay()]} <span>${d.getDate()}</span>${dkey(d)===dkey(t)?'<em>Today</em>':''}</h3>${dayWx(d)}${mealsOn(d).length?`<div class="meal">🍽 ${mealsOn(d).map(e=>esc(e.title)).join(' · ')}</div>`:''}<div class="list">${evs.map((e,j)=>card(e,d,'c-'+i+'-'+j)).join('')||'<div class="empty">Free</div>'}</div></div>`}).join('')}</div>
+        return `<div class="day${dkey(d)===dkey(t)?' today':''}"><h3>${DN[d.getDay()]} <span>${d.getDate()}</span>${dkey(d)===dkey(t)?'<em>Today</em>':''}</h3>${dayWx(d)}${mealLines(d,true).length?`<div class="meal">${mealLines(d,true).map(x=>x.e+' '+esc(x.t)).join(' · ')}</div>`:''}<div class="list">${evs.map((e,j)=>card(e,d,'c-'+i+'-'+j)).join('')||'<div class="empty">Free</div>'}</div></div>`}).join('')}</div>
     </div>`;
+  }
+  else if(view==='meals'){
+    const ws=addD(weekStart(t),weekOff*7),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
+    M.innerHTML=`<div class="wkbar"><button class="btn" data-f data-k="mprev" data-act="wk" data-d="-1">‹ Prev</button><b>Meals · ${ws.toLocaleDateString(undefined,{month:'long',day:'numeric'})} – ${addD(ws,6).toLocaleDateString(undefined,{month:'long',day:'numeric'})}</b><button class="btn" data-f data-k="mnext" data-act="wk" data-d="1">Next ›</button>${weekOff?'<button class="btn" data-f data-k="mnow" data-act="wk" data-d="0">This week</button>':''}</div>
+    <table class="chart meals"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}">${DN[d.getDay()]} ${d.getDate()}</th>`).join('')}</tr>
+    ${MEALS.map(([k,l,e])=>`<tr><td class="name" style="--c:#ffd166">${e} ${l}</td>${days.map(d=>{const v=mealDay(d)[k]||'';return `<td><button class="mcell${v?' on':''}${dkey(d)===dkey(t)?' today':''}" data-f data-k="ml-${k}-${dkey(d)}" data-act="editMeal" data-day="${dkey(d)}" data-m="${k}">${v?esc(v):'+'}</button></td>`}).join('')}</tr>`).join('')}
+    </table><p class="hint">Press OK on a box to type the meal. Dinner also shows on each day of the Week screen, and today’s meals show in the Family column on Today.</p>`;
   }
   else if(view==='chores'){
     const ws=weekStart(t),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
@@ -463,6 +481,7 @@ function renderSettings(M){
   <div class="card"><h3>Phone remote</h3><p>Scan with a phone to use it as a remote: move, OK, Back, switch screens and weeks, pick people, and type into a box on the TV.</p><div id="rqr"></div></div>
   <div class="card"><h3>Remote control</h3><p>Arrow keys move, OK selects, Back closes a window or returns to the tabs. Number keys 1 to 6 jump to a tab.</p>
     ${data.sample?'<button class="btn red" data-f data-k="clearall" data-act="clearSample">Remove sample chores, to dos and notes</button>':''}</div>
+  <div class="card"><h3>Start fresh</h3><p>Delete everything in one list, for example the examples the planner started with. This changes every screen.</p><div class="chips"><button class="btn red" data-f data-k="clrc" data-act="clearKind" data-kind="chores">Delete all chores</button><button class="btn red" data-f data-k="clrt" data-act="clearKind" data-kind="tasks">Delete all to dos</button><button class="btn red" data-f data-k="clrn" data-act="clearKind" data-kind="notes">Delete all notes</button></div></div>
   ${window.FPApp?'<div class="card"><h3>Exit</h3><p>Close the planner and go back to the TV’s home screen. Open it again from the TV’s apps.</p><button class="btn red" data-f data-k="exitapp" data-act="exitApp">Exit Family Planner</button></div>':''}
   </div>`;
   try{const q=qrcode(0,'M');q.addData(phoneUrl);q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}
@@ -501,8 +520,16 @@ const ACT={
   chore(b){const k=b.dataset.d+'|'+b.dataset.id;if(data.choreDone[k])delete data.choreDone[k];else{data.choreDone[k]=1;const c=data.chores.find(x=>x.id===b.dataset.id);toast(`Nice! +${c&&c.pts||1} ⭐`)}change()},
   task(b){const x=data.tasks.find(t=>t.id===b.dataset.id);if(!x)return;
     x.done=!x.done;x.doneAt=x.done?dkey(new Date()):'';change()},
-  addItem(){form('Add',[{name:'kind',type:'pick',label:'What would you like to add?',value:'task',options:[{v:'task',l:'✅ To do'},{v:'chore',l:'⭐ Chore'},{v:'note',l:'📝 Note'},{v:'person',l:'🙂 Person'}]}],
-    v=>{setTimeout(()=>{if(v.kind==='chore')ACT.addChore();else if(v.kind==='note')ACT.addNote();else if(v.kind==='person')ACT.addMember();else ACT.addTask({dataset:{m:''}})},0)})},
+  addItem(){form('Add',[{name:'kind',type:'pick',label:'What would you like to add?',value:'task',options:[{v:'task',l:'✅ To do'},{v:'chore',l:'⭐ Chore'},{v:'note',l:'📝 Note'},{v:'meal',l:'🍽 Meal'},{v:'person',l:'🙂 Person'}]}],
+    v=>{setTimeout(()=>{if(v.kind==='meal')go('meals');else if(v.kind==='chore')ACT.addChore();else if(v.kind==='note')ACT.addNote();else if(v.kind==='person')ACT.addMember();else ACT.addTask({dataset:{m:''}})},0)})},
+  go(b){go(b.dataset.v)},
+  editMeal(b){const day=b.dataset.day,k=b.dataset.m,lab=MEALS.find(x=>x[0]===k),dd=new Date(day+'T12:00');
+    form(lab[1]+' · '+DNL[dd.getDay()]+' '+dd.getDate(),[{name:'t',label:'What’s for '+lab[1].toLowerCase()+'?',value:(mealDay(dd)[k]||''),ph:'e.g. Tacos'}],
+      v=>{const ms=data.meals||(data.meals={}),m=ms[day]||(ms[day]={});if(v.t)m[k]=v.t;else delete m[k];if(!Object.keys(m).length)delete ms[day];
+        /* tidy: forget meals more than 8 weeks old */const old=dkey(addD(new Date(),-56));Object.keys(ms).forEach(x=>{if(x<old)delete ms[x]});change()},
+      (mealDay(dd)[k])&&(()=>{delete data.meals[day][k];change()}))},
+  clearKind(b){const k=b.dataset.kind;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Press again to delete them all';return}
+    if(k==='chores'){data.chores=[];data.choreDone={}}else data[k]=[];change();toast('Deleted')},
   exitApp(){try{window.FPApp.exit()}catch(e){}},
   addTask(b){taskForm({member:b.dataset.m,title:'',due:''})},
   clearDone(b){data.tasks=data.tasks.filter(x=>!(x.member===b.dataset.m&&x.done));change()},
@@ -586,7 +613,7 @@ document.addEventListener('keydown',e=>{
     e.preventDefault();
     if(document.activeElement.classList.contains('tab')&&(dir==='left'||dir==='right')){const i=VIEWS.findIndex(v=>v[0]===view),n=VIEWS[(i+(dir==='right'?1:VIEWS.length-1))%VIEWS.length][0];go(n);return}
     move(dir);return}
-  if(!typing&&/^[1-6]$/.test(k)&&$('#modal').hidden){go(VIEWS[+k-1][0]);return}
+  if(!typing&&/^[1-7]$/.test(k)&&$('#modal').hidden){go(VIEWS[+k-1][0]);return}
   if(!typing&&(k==='Enter'||e.keyCode===23)){const el=document.activeElement;if(el&&el.matches('[data-f]')&&!el.matches('button')){e.preventDefault()}}
 });
 /* ---------- phone remote (same idea as Snowglass: messages go through ntfy.sh) ---------- */
@@ -612,7 +639,7 @@ function rCmd(c){
   else if(c==='ok'){if(el&&el.matches('[data-f]')){if(el.matches('input,textarea'))el.focus();else el.click()}else focusFirst()}
   else if(c==='back')window.fpBack();
   else if(c.startsWith('v:')){if(modal)close();if(VIEWS.some(v=>v[0]===c.slice(2)))go(c.slice(2))}
-  else if(c.startsWith('wk:')){if(modal)close();if(view!=='week')go('week');const d=+c.slice(3);weekOff=d?weekOff+d:0;render()}
+  else if(c.startsWith('wk:')){if(modal)close();if(view!=='week'&&view!=='meals')go('week');const d=+c.slice(3);weekOff=d?weekOff+d:0;render()}
   else if(c.startsWith('p:')){if(view!=='week')go('week');ACT.hideWho({dataset:{m:c.slice(2)}})}
   else if(c.startsWith('t:')){if(el&&el.matches('input,textarea')){el.value=c.slice(2);el.dispatchEvent(new Event('input',{bubbles:true}))}else toast('Pick a text box on the TV first')}
   rSoon()}
