@@ -141,7 +141,7 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 #hqr{display:flex;gap:.5rem}
 #hqr div{display:flex;flex-direction:column;align-items:center;gap:.15rem;font-size:.8rem;color:var(--mut)}
 #hqr i{display:block;background:#fff;padding:.35rem;border-radius:.35rem;line-height:0}
-#hqr svg{width:5.8rem;height:5.8rem;display:block}
+#hqr svg{width:6.6rem;height:6.6rem;display:block}
 /* Webcam screensaver */
 #cams{position:fixed;inset:0;z-index:20;background:#000;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:.4rem;padding:.4rem}
 #cams figure{margin:0;position:relative;overflow:hidden;border-radius:.6rem;background:#0b1119}
@@ -483,9 +483,9 @@ function editUrl(){return location.origin+location.pathname+(gOn()?(GOOGLE_CLIEN
 /* small QR codes in the header on every screen: edit on your phone, and the phone remote */
 let hqrKey='';
 function headerQr(){const el=$('#hqr');if(!el)return;if(TOUCH){el.hidden=true;return}
-  const k=editUrl()+'|'+remoteUrl();if(k===hqrKey)return;hqrKey=k;
+  const k=remoteUrl();if(k===hqrKey)return;hqrKey=k;
   const svg=u=>{try{const q=qrcode(0,'L');q.addData(u);q.make();return q.createSvgTag({cellSize:2,margin:0})}catch(e){return ''}};
-  el.innerHTML=`<div><i>${svg(editUrl())}</i><span>Edit</span></div><div><i>${svg(remoteUrl())}</i><span>Remote</span></div>`}
+  el.innerHTML=`<div><i>${svg(remoteUrl())}</i><span>📱 Scan me</span></div>`}
 function renderSettings(M){
   const phoneUrl=editUrl();
   M.innerHTML=`<div class="set">
@@ -501,8 +501,7 @@ function renderSettings(M){
   </div>
   ${calendars.length?`<div class="card"><h3>Whose calendar is whose</h3><p>Events from a calendar show in that person’s column. Otherwise a name in the event title decides, and the rest go to Family.</p>${calendars.map((c,i)=>{const w=data.calMap[c]!=null?who(data.calMap[c]):null;return `<div class="mrow" style="--c:${w?w.color:'#555'}"><span class="dot"></span><span class="grow">${esc(c)}</span><button class="btn" data-f data-k="cal-${i}" data-act="mapCal" data-i="${i}">${w?w.emoji+' '+esc(w.name):'Automatic'}</button></div>`}).join('')}</div>`:''}
   <div class="card"><h3>Weather, sunrise and sunset</h3><p>${(data.place===undefined?HOME:data.place)?'Showing '+esc((data.place||HOME).name)+'.':'Pick a town to show the weather, sunrise and sunset at the top.'}</p><button class="btn" data-f data-k="setplace" data-act="setPlace">${data.place?'Change':'Choose'} town</button></div>
-  <div class="card"><h3>Edit from your phone</h3><p>Scan to open the planner on a phone. ${gOn()?'Sign in on the phone with the same Google account. Changes show up here within a minute.':cfg.backend?'Changes on the phone show up here within a minute.':'Connect Google first so the phone and TV share the same lists.'}</p><div id="qr"></div><p><code>${esc(phoneUrl.replace(/k%3D[^&]+/,'k%3D•••'))}</code></p></div>
-  <div class="card"><h3>Phone remote</h3><p>Scan with a phone to use it as a remote: move, OK, Back, switch screens and weeks, pick people, and type into a box on the TV.</p><div id="rqr"></div></div>
+  <div class="card"><h3>Your phone</h3><p>Scan this (it is also at the top of every screen). Your phone opens the remote: arrows, OK and Back to move around the TV, plus buttons for each screen. Tap “Edit on my phone” there to add and change things right on the phone. ${cfg.backend||gOn()?'Changes show up on the TV within a minute.':'Connect Google first so the phone and TV share the same lists.'}</p><div id="qr"></div></div>
   <div class="card"><h3>Remote control</h3><p>Arrow keys move, OK selects, Back closes a window or returns to the tabs. Number keys 1 to 6 jump to a tab.</p>
     ${data.sample?'<button class="btn red" data-f data-k="clearall" data-act="clearSample">Remove sample chores, to dos and notes</button>':''}</div>
   <div class="card"><h3>Webcams when idle</h3><p>${camsOn()?`When nobody has used the planner for ${camCfg().idle} minutes, 4 local webcams show for ${camCfg().show} seconds, then the planner comes back. It repeats while idle. Any button returns to the planner.`:'Off.'} ${camList().length} cameras.</p>
@@ -510,8 +509,7 @@ function renderSettings(M){
   <div class="card"><h3>Start fresh</h3><p>Delete everything in one list, for example the examples the planner started with. This changes every screen.</p><div class="chips"><button class="btn red" data-f data-k="clrc" data-act="clearKind" data-kind="chores">Delete all chores</button><button class="btn red" data-f data-k="clrt" data-act="clearKind" data-kind="tasks">Delete all to dos</button><button class="btn red" data-f data-k="clrn" data-act="clearKind" data-kind="notes">Delete all notes</button></div></div>
   ${window.FPApp?'<div class="card"><h3>Exit</h3><p>Close the planner and go back to the TV’s home screen. Open it again from the TV’s apps.</p><button class="btn red" data-f data-k="exitapp" data-act="exitApp">Exit Family Planner</button></div>':''}
   </div>`;
-  try{const q=qrcode(0,'M');q.addData(phoneUrl);q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}
-  try{const q=qrcode(0,'M');q.addData(remoteUrl());q.make();$('#rqr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}
+  try{const q=qrcode(0,'L');q.addData(remoteUrl());q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}
 }
 
 /* ---------- modal forms ---------- */
@@ -678,7 +676,7 @@ setInterval(()=>{if(camsOn()&&$('#cams').hidden&&$('#modal').hidden&&!TOUCH&&Dat
 const RELAY='https://ntfy.sh/';
 let rTopic=localStorage.getItem('fp-remote-topic');
 if(!/^fp-[a-z0-9]{20}$/.test(rTopic||'')){rTopic='fp-'+Array.from(crypto.getRandomValues(new Uint8Array(20)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');try{localStorage.setItem('fp-remote-topic',rTopic)}catch(e){}}
-function remoteUrl(){return location.origin+location.pathname.replace(/[^/]*$/,'')+'remote.html#'+rTopic}
+function remoteUrl(){const e=editUrl(),h=e.indexOf('#');return location.origin+location.pathname.replace(/[^/]*$/,'')+'remote.html#'+rTopic+(h>0?'&'+e.slice(h+1):'')}
 let rLast=0;
 function rState(){if(!rLast||Date.now()-rLast>10*60e3)return;
   const ws=addD(weekStart(new Date()),weekOff*7),hid=cfg.hide||[];
