@@ -385,7 +385,7 @@ function evWho(e){
   if(e.who!=null)return e.who;
   if(data.calMap&&data.calMap[e.cal]!=null)return data.calMap[e.cal];
   const t=nameHits(e.title);if(t.length===1)return t[0].id;               /* "Walker practice", "Hayd game" */
-  const c=nameHits(e.cal,true);if(c.length===1)return c[0].id;             /* "Hayden Chisholm", "rebecca.chisholm@…" */
+  const c=nameHits(e.cal,true);if(c.length===1)return c[0].id;             /* a calendar named after a person, e.g. "Hayden Smith" or "hayden.smith@…" */
   return '';
 }
 const isMeal=e=>/meal/i.test(e.cal||'');
