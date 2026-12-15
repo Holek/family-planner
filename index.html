@@ -13,13 +13,15 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family
 body{display:flex;flex-direction:column;overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 [hidden]{display:none!important}
-header{display:flex;align-items:center;gap:1.6rem;padding:1.1rem 2rem .7rem}
+header{display:flex;align-items:center;gap:1.2rem;padding:1.1rem 2rem .7rem}
 #clock{font-size:3.2rem;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.05}
 #date{font-size:1.15rem;color:var(--mut);margin-top:.2rem;white-space:nowrap}
 #wx{font-size:1.1rem;color:var(--mut);line-height:1.5;border-left:1px solid var(--line);padding-left:1.4rem}
 #wx b{color:var(--txt);font-size:1.45rem;font-weight:700}
 #wx span{white-space:nowrap}
 .hr{margin-left:auto;display:flex;align-items:center;gap:1rem}
+.hs2{display:flex;flex-direction:column;align-items:flex-end;gap:.45rem}
+#wx{flex:none}#wx span,#wx{white-space:nowrap}
 #sync{display:flex;align-items:center;gap:.45rem;white-space:nowrap}
 #sync::before{content:'';width:.6rem;height:.6rem;border-radius:50%;background:#ffb020}
 #sync.ok::before{background:#36e06a;box-shadow:0 0 .4rem #36e06a}
@@ -135,6 +137,11 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 .score .meter{grid-column:1/-1;display:block;height:.45rem;border-radius:999px;background:var(--panel2);margin-top:.4rem;overflow:hidden}
 .score .meter i{display:block;height:100%;background:var(--c)}
 .score b{color:var(--acc);font-size:1.6rem}
+/* header QR codes */
+#hqr{display:flex;gap:.5rem}
+#hqr div{display:flex;flex-direction:column;align-items:center;gap:.15rem;font-size:.8rem;color:var(--mut)}
+#hqr i{display:block;background:#fff;padding:.25rem;border-radius:.35rem;line-height:0}
+#hqr svg{width:4.2rem;height:4.2rem;display:block}
 /* Webcam screensaver */
 #cams{position:fixed;inset:0;z-index:20;background:#000;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:.4rem;padding:.4rem}
 #cams figure{margin:0;position:relative;overflow:hidden;border-radius:.6rem;background:#0b1119}
@@ -187,6 +194,7 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
  header{flex-wrap:wrap;padding:.8rem 1rem .4rem;gap:.8rem}
  #clock{font-size:2.4rem}
  .hr{margin-left:0}
+ #hqr{display:none}
  #wxs{flex-direction:column;padding:0 1rem .6rem}
  .hp{display:none}.dys{grid-template-columns:repeat(4,minmax(0,1fr))}
  nav{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap}
@@ -204,7 +212,7 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
   <div class="clk"><div id="clock">--:--</div><div id="date"></div></div>
   <div id="wx" hidden></div>
   <nav id="tabs"></nav>
-  <div class="hr"><div id="sync"></div><button class="btn addi" data-f data-k="additem" data-act="addItem">+ Add item</button></div>
+  <div class="hr"><div id="hqr"></div><div class="hs2"><button class="btn addi" data-f data-k="additem" data-act="addItem">+ Add item</button><div id="sync"></div></div></div>
 </header>
 <div id="wxs" hidden></div>
 <main id="main"></main>
@@ -355,7 +363,7 @@ async function pullEvents(){
   catch(e){syncErr=errMsg(e,'Can’t reach Google Calendar')}
   showSync();
 }
-function showSync(){const el=$('#sync');el.className=!store()?'':syncErr?'bad':lastSync?'ok':'';el.textContent=!store()?(data.sample?'Sample data':'Saved on this screen'):syncErr?'⚠ '+syncErr:lastSync?'Synced '+hm(lastSync):'Syncing…'}
+function showSync(){try{headerQr()}catch(e){}const el=$('#sync');el.className=!store()?'':syncErr?'bad':lastSync?'ok':'';el.textContent=!store()?(data.sample?'Sample data':'Saved on this screen'):syncErr?'⚠ '+syncErr:lastSync?'Synced '+hm(lastSync):'Syncing…'}
 
 /* which family member an event belongs to */
 /* whose event: your ⚙ choice, then a name in the title (kids' events on a parent's calendar), then the calendar's name, else Family */
@@ -471,8 +479,15 @@ function taskItem(x){const due=x.due?new Date(x.due+'T00:00'):null,today=sod(new
   let late=false;if(due&&!x.done){const n=Math.round((due-today)/DAY);late=n<0;s=n<0?'⚠ Overdue':n===0?'Today':n===1?'Tomorrow':n<7?DN[due.getDay()]:due.toLocaleDateString(undefined,{month:'short',day:'numeric'})}
   const c=who(x.member).color;return `<button class="item${x.done?' done':''}" style="--c:${c}" data-f data-k="t-${x.id}" data-act="task" data-id="${x.id}"><span class="box">${x.done?'✓':''}</span><span class="lbl">${esc(x.title)}${s?`<small class="${late?'late':''}">📅 ${s}</small>`:''}</span></button>`}
 
+function editUrl(){return location.origin+location.pathname+(gOn()?(GOOGLE_CLIENT_ID?'':'#g='+encodeURIComponent(clientId())):cfg.backend?'#b='+encodeURIComponent(cfg.backend):'')}
+/* small QR codes in the header on every screen: edit on your phone, and the phone remote */
+let hqrKey='';
+function headerQr(){const el=$('#hqr');if(!el)return;if(TOUCH){el.hidden=true;return}
+  const k=editUrl()+'|'+remoteUrl();if(k===hqrKey)return;hqrKey=k;
+  const svg=u=>{try{const q=qrcode(0,'L');q.addData(u);q.make();return q.createSvgTag({cellSize:2,margin:0})}catch(e){return ''}};
+  el.innerHTML=`<div><i>${svg(editUrl())}</i><span>Edit</span></div><div><i>${svg(remoteUrl())}</i><span>Remote</span></div>`}
 function renderSettings(M){
-  const phoneUrl=location.origin+location.pathname+(gOn()?(GOOGLE_CLIENT_ID?'':'#g='+encodeURIComponent(clientId())):cfg.backend?'#b='+encodeURIComponent(cfg.backend):'');
+  const phoneUrl=editUrl();
   M.innerHTML=`<div class="set">
   <div class="card"><h3>Family members</h3>${data.members.map(m=>`<div class="mrow" style="--c:${m.color}"><span class="dot"></span><span class="grow">${m.emoji} ${esc(m.name)}</span><button class="btn" data-f data-k="em-${m.id}" data-act="editMember" data-id="${m.id}">Edit</button></div>`).join('')}
     <button class="btn pri" style="margin-top:.6rem" data-f data-k="addm" data-act="addMember">+ Add person</button></div>
@@ -745,7 +760,7 @@ setInterval(pullEvents,Math.max(2,cfg.refreshMin)*60e3);
 /* keep the TV from treating the page as idle where the browser supports it */
 if(navigator.wakeLock){const wl=()=>navigator.wakeLock.request('screen').catch(()=>{});wl();document.addEventListener('visibilitychange',()=>{if(!document.hidden)wl()})}
 
-render();showSync();weather();pull().then(()=>{weather();pullEvents()});
+render();showSync();weather();try{headerQr()}catch(e){}pull().then(()=>{weather();pullEvents()});
 })();
 </script>
 </body>
