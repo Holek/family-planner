@@ -10,6 +10,7 @@ Built the same way as Snowglass: one static web page (`index.html`), no build st
 |---|---|
 | Today | Weather strip (chance of rain hour by hour for 24 hours, 8-day forecast), then a column per person (plus Family): today's events, today's chores with stars and a done ring, open to dos |
 | Week | Seven days of calendar events, coloured by person, with each day's forecast |
+| Meals | Breakfast, lunch and dinner for each day of the week. Dinner also shows on Week, and today's meals in the Family column |
 | Chores | Weekly chore chart with a tick per day and a star score per person |
 | Tasks | Every to do, per person, with due dates |
 | Notes | Sticky notes for the whole family |

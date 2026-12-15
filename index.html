@@ -45,9 +45,9 @@ header{display:flex;align-items:center;gap:1.6rem;padding:1.1rem 2rem .7rem}
 .dy .rn{color:#9fdcff;font-size:.85rem;white-space:nowrap}
 .dwx{font-size:.95rem;color:var(--mut);margin:-.25rem 0 .45rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dwx i{font-style:normal;color:#9fdcff}
-nav{margin:0 auto;display:flex;gap:.3rem;flex-wrap:wrap;scrollbar-width:none;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:.3rem}
+nav{margin:0 auto;display:flex;gap:.2rem;flex-wrap:nowrap;flex:none;scrollbar-width:none;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:.3rem}
 nav::-webkit-scrollbar{display:none}
-.tab{background:transparent;border:2px solid transparent;border-radius:999px;padding:.5rem 1.2rem;font-size:1.25rem;color:var(--mut);cursor:pointer}
+.tab{background:transparent;border:2px solid transparent;border-radius:999px;padding:.5rem .95rem;white-space:nowrap;font-size:1.25rem;color:var(--mut);cursor:pointer}
 .tab.on{background:#2bb3c0;color:#06161a;font-weight:700}
 #sync{font-size:1rem;color:var(--mut);min-width:6rem;text-align:right}
 main{flex:1;min-height:0;padding:.6rem 2rem 1.4rem;overflow:auto}
@@ -55,7 +55,7 @@ main{flex:1;min-height:0;padding:.6rem 2rem 1.4rem;overflow:auto}
 [data-f]:focus{box-shadow:0 0 0 .22rem var(--focus);border-radius:.8rem}
 .tab:focus{box-shadow:0 0 0 .22rem var(--focus)}
 /* Today */
-.cols{display:grid;gap:1rem;height:100%;grid-auto-columns:minmax(16rem,1fr);grid-auto-flow:column}
+.cols{display:grid;gap:1rem;height:100%;grid-template-rows:minmax(0,1fr);grid-auto-columns:minmax(16rem,1fr);grid-auto-flow:column}
 .col{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 24%,var(--panel)) 0,var(--panel) 6.5rem);border:1px solid var(--line);border-radius:1.2rem;display:flex;flex-direction:column;min-height:0;border-top:.35rem solid var(--c);box-shadow:0 .6rem 1.6rem rgba(0,0,0,.35)}
 .col h2{min-width:0;margin:0;padding:1rem 1.1rem .9rem;font-size:1.6rem;display:flex;align-items:center;gap:.6rem;border-bottom:1px solid var(--line)}
 .col h2 .em{font-size:2rem}
@@ -84,7 +84,7 @@ main{flex:1;min-height:0;padding:.6rem 2rem 1.4rem;overflow:auto}
 .add{display:block;width:100%;margin-top:.4rem;background:transparent;border:2px dashed rgba(255,255,255,.16);border-radius:.8rem;padding:.6rem;color:var(--mut);font-size:1.1rem;cursor:pointer}
 /* Week */
 .wk2{display:flex;flex-direction:column;gap:.8rem;height:calc(100% - 4.4rem)}
-.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.8rem;flex:1;min-height:0}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:.8rem;flex:1;min-height:0}
 .bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:.8rem;row-gap:.35rem;background:var(--panel);border-radius:1.1rem;padding:.6rem .7rem;max-height:34%;overflow:auto;flex:none}
 .bar{display:flex;align-items:center;gap:.6rem;min-width:0;padding:.35rem .8rem;border-radius:.6rem;background:var(--c);color:#0e1622;font-size:1.1rem;font-weight:650}
 .bar span:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -135,6 +135,20 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 .score .meter{grid-column:1/-1;display:block;height:.45rem;border-radius:999px;background:var(--panel2);margin-top:.4rem;overflow:hidden}
 .score .meter i{display:block;height:100%;background:var(--c)}
 .score b{color:var(--acc);font-size:1.6rem}
+/* Webcam screensaver */
+#cams{position:fixed;inset:0;z-index:20;background:#000;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:.4rem;padding:.4rem}
+#cams figure{margin:0;position:relative;overflow:hidden;border-radius:.6rem;background:#0b1119}
+#cams img{width:100%;height:100%;object-fit:cover;display:block}
+#cams figcaption{position:absolute;left:.6rem;bottom:.6rem;background:rgba(0,0,0,.55);padding:.3rem .7rem;border-radius:.5rem;font-size:1.2rem;font-weight:650}
+#cams figcaption small{font-weight:400;opacity:.75;margin-left:.5rem}
+#cams .clk{position:absolute;right:.6rem;top:.6rem;background:rgba(0,0,0,.55);padding:.25rem .7rem;border-radius:.5rem;font-size:1.4rem;font-weight:700}
+#cams figure.bad img{opacity:0}#cams figure.bad::after{content:'Camera not available';position:absolute;inset:0;display:grid;place-items:center;color:var(--mut)}
+/* Meals */
+.mcell{width:100%;min-height:3.6rem;border-radius:.7rem;border:2px dashed var(--line);background:transparent;color:var(--mut);cursor:pointer;font-size:1.1rem;padding:.4rem .5rem;line-height:1.2}
+.mcell.on{border:1px solid rgba(255,209,102,.35);background:rgba(255,209,102,.1);color:var(--txt);font-weight:600}
+.mcell.today{border-color:var(--acc)}
+.meals th:first-child{width:13%}
+.hint{color:var(--mut);font-size:1rem;margin-top:.8rem}
 /* Notes */
 .notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));gap:1rem}
 .note{min-height:10rem;border-radius:1rem;padding:1rem 1.1rem;text-align:left;border:0;color:#1d1a10;font-size:1.35rem;cursor:pointer;white-space:pre-wrap;display:flex;flex-direction:column;gap:.6rem;box-shadow:0 .4rem 1rem rgba(0,0,0,.3)}
@@ -184,8 +198,8 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
  nav{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap}
  .tab{font-size:1.15rem;white-space:nowrap}
  main{padding:.4rem 1rem 2rem;overflow:visible}
- .cols{grid-auto-flow:row;grid-auto-columns:auto;height:auto}
- .week{grid-template-columns:1fr;height:auto}
+ .cols{grid-auto-flow:row;grid-auto-columns:auto;height:auto;grid-template-rows:none}
+ .week{grid-template-columns:1fr;height:auto;grid-template-rows:none}
  .wk2{height:auto}.bars{grid-template-columns:1fr;max-height:none}.bar{grid-column:auto!important;grid-row:auto!important}
  .chart{font-size:1.05rem}
 }
@@ -200,6 +214,7 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
 </header>
 <div id="wxs" hidden></div>
 <main id="main"></main>
+<div id="cams" hidden></div>
 <div id="modal" hidden></div>
 <div id="toast" hidden></div>
 <script src="js/qrcode.js"></script>
@@ -245,9 +260,12 @@ const GOOGLE_CLIENT_ID='';
 const clientId=()=>GOOGLE_CLIENT_ID||cfg.clientId||'';
 
 /* config passed in the address, e.g. from the QR code: #b=<script url> or #g=<client id> */
-(function(){const h=location.hash;let m=h.match(/[#&]b=([^&]+)/);if(m)cfg.backend=decodeURIComponent(m[1]);
+function readHash(){const h=location.hash;let m=h.match(/[#&]b=([^&]+)/);if(m)cfg.backend=decodeURIComponent(m[1]);
   m=h.match(/[#&]g=([^&]+)/);if(m){cfg.clientId=decodeURIComponent(m[1]);cfg.useGoogle=true}
-  if(/[#&][bg]=/.test(h)){saveLocal();history.replaceState(null,'',location.pathname+location.search)}})();
+  if(/[#&][bg]=/.test(h)){saveLocal();history.replaceState(null,'',location.pathname+location.search);return true}return false}
+readHash();
+/* the TV app can hand over the link while the page is already open */
+addEventListener('hashchange',()=>{if(readHash()){render();showSync();pull().then(pullEvents)}});
 
 const mem=id=>data.members.find(m=>m.id===id);
 const FAMILY={id:'',name:'Family',color:'#ffd166',emoji:'🏠'};
@@ -360,6 +378,11 @@ function evWho(e){
 }
 const isMeal=e=>/meal/i.test(e.cal||'');
 const mealsOn=d=>evOn(d,true).filter(isMeal);
+/* planned meals (Meals tab), kept in the shared file: data.meals['2026-12-15']={b:'Oatmeal',l:'',d:'Tacos'} */
+const MEALS=[['b','Breakfast','🥣'],['l','Lunch','🥪'],['d','Dinner','🍝']];
+const mealDay=d=>(data.meals||{})[dkey(d)]||{};
+/* the day's meals as lines: planned ones first, then any from a Meals calendar */
+function mealLines(d,dinnerOnly){const m=mealDay(d);return MEALS.filter(([k])=>m[k]&&(!dinnerOnly||k==='d')).map(([k,l,e])=>({e,l,t:m[k]})).concat(mealsOn(d).map(x=>({e:'🍽',l:'',t:x.title})))}
 function evOn(d,all){const a=+sod(d),b=a+DAY;return events.filter(e=>{const s=+new Date(e.start),en=+new Date(e.end);if(!e.allDay&&s<a&&en<=a+6*36e5)return false;return s<b&&(en>a||s>=a)&&(all||!isMeal(e))}).sort((x,y)=>(y.allDay-x.allDay)||new Date(x.start)-new Date(y.start))}
 function evTime(e,d){if(e.allDay)return 'All day';const s=new Date(e.start);return s<sod(d)?'cont.':hm(s)}
 /* spans more than one day (shown as a bar across the week) */
@@ -383,7 +406,7 @@ function earned(m,ws){const today=Math.floor((+sod(new Date())-+ws)/DAY+.01),upT
 function stars(mid,ws){let s=0;for(let i=0;i<7;i++){const d=addD(ws,i);data.chores.forEach(c=>{if(c.member===mid&&data.choreDone[choreKey(d,c)])s+=c.pts||1})}return s}
 
 /* ---------- views ---------- */
-const VIEWS=[['today','Today'],['week','Week'],['chores','Chores'],['tasks','Tasks'],['notes','Notes'],['shop','🛒 Groceries'],['settings','⚙']];
+const VIEWS=[['today','Today'],['week','Week'],['meals','Meals'],['chores','Chores'],['tasks','Tasks'],['notes','Notes'],['shop','🛒 Shop'],['settings','⚙']];
 function tabs(){$('#tabs').innerHTML=VIEWS.map(([k,l])=>`<button class="tab${view===k?' on':''}" data-f data-k="tab-${k}" data-tab="${k}">${l}</button>`).join('')}
 function render(){
   const ae=document.activeElement,fk=ae&&ae.dataset&&ae.dataset.k;
@@ -397,7 +420,7 @@ function render(){
       const left=ch.filter(c=>!data.choreDone[choreKey(t,c)]).length;
       const dn=ch.length-left;
       return `<section class="col" style="--c:${p.color}"><h2><span class="em">${p.emoji}</span>${esc(p.name)}${p.id?(()=>{const e=earned(p,weekStart(t));return `<span class="st" title="Stars this week">⭐ ${e.st}${e.a?` · ${money(e.amt)}`:' pts'}</span>`})():''}</h2><div class="body">
-        ${!p.id&&mealsOn(t).length?`<div class="sec">🍽 Meals</div>${mealsOn(t).map(e=>`<div class="tev" style="--c:#ffd166"><span>${esc(e.title)}</span></div>`).join('')}`:''}
+        ${!p.id?`<div class="sec">🍽 Meals</div>${mealLines(t).map(x=>`<div class="tev" style="--c:#ffd166"><span class="tm">${x.e} ${x.l}</span><span>${esc(x.t)}</span></div>`).join('')||`<button class="add" data-f data-k="addmeal" data-act="go" data-v="meals">+ Plan today’s meals</button>`}`:''}
         <div class="sec">Today</div>${evs.map(e=>evHtml(e,t)).join('')||'<div class="emptyc"><span class="ic">📅</span>✨ Nothing scheduled today</div>'}
         ${p.id?`<div class="sec">Chores · ${dn}/${ch.length} done${ch.length?`<i class="ring" style="--p:${Math.round(dn/ch.length*100)}"></i>`:''}</div>${ch.map(c=>choreItem(c,t)).join('')||'<div class="emptyc">✅ No chores today</div>'}`:''}
         <div class="sec">To do</div>${tk.map(taskItem).join('')||''}
@@ -417,8 +440,15 @@ function render(){
       ${bars.length?`<div class="bars" style="grid-template-rows:repeat(${lanes.length},auto)">${bars.map((x,i)=>{const w=who(evWho(x.e)),s0=new Date(x.e.start),cut=+s0<+ws,more=+new Date(x.e.end)>we;
         return `<div class="bar${cut?' cut':''}${more?' more':''}" style="--c:${w.color};grid-column:${x.a+1}/${x.b+2};grid-row:${x.l+1}" data-f data-k="bar-${i}" tabindex="-1"><span>${x.e.allDay?'':hm(s0)+' '}${esc(x.e.title)}</span><span class="badge">${esc(w.name)}</span></div>`}).join('')}</div>`:''}
       <div class="week">${[0,1,2,3,4,5,6].map(i=>{const d=addD(ws,i),evs=evOn(d).filter(e=>!multiDay(e)&&shown(e));
-        return `<div class="day${dkey(d)===dkey(t)?' today':''}"><h3>${DN[d.getDay()]} <span>${d.getDate()}</span>${dkey(d)===dkey(t)?'<em>Today</em>':''}</h3>${dayWx(d)}${mealsOn(d).length?`<div class="meal">🍽 ${mealsOn(d).map(e=>esc(e.title)).join(' · ')}</div>`:''}<div class="list">${evs.map((e,j)=>card(e,d,'c-'+i+'-'+j)).join('')||'<div class="empty">Free</div>'}</div></div>`}).join('')}</div>
+        return `<div class="day${dkey(d)===dkey(t)?' today':''}"><h3>${DN[d.getDay()]} <span>${d.getDate()}</span>${dkey(d)===dkey(t)?'<em>Today</em>':''}</h3>${dayWx(d)}${mealLines(d,true).length?`<div class="meal">${mealLines(d,true).map(x=>x.e+' '+esc(x.t)).join(' · ')}</div>`:''}<div class="list">${evs.map((e,j)=>card(e,d,'c-'+i+'-'+j)).join('')||'<div class="empty">Free</div>'}</div></div>`}).join('')}</div>
     </div>`;
+  }
+  else if(view==='meals'){
+    const ws=addD(weekStart(t),weekOff*7),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
+    M.innerHTML=`<div class="wkbar"><button class="btn" data-f data-k="mprev" data-act="wk" data-d="-1">‹ Prev</button><b>Meals · ${ws.toLocaleDateString(undefined,{month:'long',day:'numeric'})} – ${addD(ws,6).toLocaleDateString(undefined,{month:'long',day:'numeric'})}</b><button class="btn" data-f data-k="mnext" data-act="wk" data-d="1">Next ›</button>${weekOff?'<button class="btn" data-f data-k="mnow" data-act="wk" data-d="0">This week</button>':''}</div>
+    <table class="chart meals"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}">${DN[d.getDay()]} ${d.getDate()}</th>`).join('')}</tr>
+    ${MEALS.map(([k,l,e])=>`<tr><td class="name" style="--c:#ffd166">${e} ${l}</td>${days.map(d=>{const v=mealDay(d)[k]||'';return `<td><button class="mcell${v?' on':''}${dkey(d)===dkey(t)?' today':''}" data-f data-k="ml-${k}-${dkey(d)}" data-act="editMeal" data-day="${dkey(d)}" data-m="${k}">${v?esc(v):'+'}</button></td>`}).join('')}</tr>`).join('')}
+    </table><p class="hint">Press OK on a box to type the meal. Dinner also shows on each day of the Week screen, and today’s meals show in the Family column on Today.</p>`;
   }
   else if(view==='chores'){
     const ws=weekStart(t),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
@@ -467,6 +497,10 @@ function renderSettings(M){
   <div class="card"><h3>Phone remote</h3><p>Scan with a phone to use it as a remote: move, OK, Back, switch screens and weeks, pick people, and type into a box on the TV.</p><div id="rqr"></div></div>
   <div class="card"><h3>Remote control</h3><p>Arrow keys move, OK selects, Back closes a window or returns to the tabs. Number keys 1 to 6 jump to a tab.</p>
     ${data.sample?'<button class="btn red" data-f data-k="clearall" data-act="clearSample">Remove sample chores, to dos and notes</button>':''}</div>
+  <div class="card"><h3>Webcams when idle</h3><p>${camsOn()?`When nobody has used the planner for ${camCfg().idle} minutes, 4 local webcams show for ${camCfg().show} seconds, then the planner comes back. It repeats while idle. Any button returns to the planner.`:'Off.'} ${camList().length} cameras.</p>
+    <div class="chips"><button class="btn" data-f data-k="camon" data-act="camToggle">${camsOn()?'Turn off':'Turn on'}</button><button class="btn" data-f data-k="camshow" data-act="camShow">Show now</button><button class="btn" data-f data-k="camedit" data-act="camEdit">Edit cameras</button></div></div>
+  <div class="card"><h3>Start fresh</h3><p>Delete everything in one list, for example the examples the planner started with. This changes every screen.</p><div class="chips"><button class="btn red" data-f data-k="clrc" data-act="clearKind" data-kind="chores">Delete all chores</button><button class="btn red" data-f data-k="clrt" data-act="clearKind" data-kind="tasks">Delete all to dos</button><button class="btn red" data-f data-k="clrn" data-act="clearKind" data-kind="notes">Delete all notes</button></div></div>
+  ${window.FPApp?'<div class="card"><h3>Exit</h3><p>Close the planner and go back to the TV’s home screen. Open it again from the TV’s apps.</p><button class="btn red" data-f data-k="exitapp" data-act="exitApp">Exit Family Planner</button></div>':''}
   </div>`;
   try{const q=qrcode(0,'M');q.addData(phoneUrl);q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}
   try{const q=qrcode(0,'M');q.addData(remoteUrl());q.make();$('#rqr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}
@@ -504,8 +538,21 @@ const ACT={
   chore(b){const k=b.dataset.d+'|'+b.dataset.id;if(data.choreDone[k])delete data.choreDone[k];else{data.choreDone[k]=1;const c=data.chores.find(x=>x.id===b.dataset.id);toast(`Nice! +${c&&c.pts||1} ⭐`)}change()},
   task(b){const x=data.tasks.find(t=>t.id===b.dataset.id);if(!x)return;
     x.done=!x.done;x.doneAt=x.done?dkey(new Date()):'';change()},
-  addItem(){form('Add',[{name:'kind',type:'pick',label:'What would you like to add?',value:'task',options:[{v:'task',l:'✅ To do'},{v:'chore',l:'⭐ Chore'},{v:'note',l:'📝 Note'},{v:'person',l:'🙂 Person'}]}],
-    v=>{setTimeout(()=>{if(v.kind==='chore')ACT.addChore();else if(v.kind==='note')ACT.addNote();else if(v.kind==='person')ACT.addMember();else ACT.addTask({dataset:{m:''}})},0)})},
+  addItem(){form('Add',[{name:'kind',type:'pick',label:'What would you like to add?',value:'task',options:[{v:'task',l:'✅ To do'},{v:'chore',l:'⭐ Chore'},{v:'note',l:'📝 Note'},{v:'meal',l:'🍽 Meal'},{v:'person',l:'🙂 Person'}]}],
+    v=>{setTimeout(()=>{if(v.kind==='meal')go('meals');else if(v.kind==='chore')ACT.addChore();else if(v.kind==='note')ACT.addNote();else if(v.kind==='person')ACT.addMember();else ACT.addTask({dataset:{m:''}})},0)})},
+  go(b){go(b.dataset.v)},
+  editMeal(b){const day=b.dataset.day,k=b.dataset.m,lab=MEALS.find(x=>x[0]===k),dd=new Date(day+'T12:00');
+    form(lab[1]+' · '+DNL[dd.getDay()]+' '+dd.getDate(),[{name:'t',label:'What’s for '+lab[1].toLowerCase()+'?',value:(mealDay(dd)[k]||''),ph:'e.g. Tacos'}],
+      v=>{const ms=data.meals||(data.meals={}),m=ms[day]||(ms[day]={});if(v.t)m[k]=v.t;else delete m[k];if(!Object.keys(m).length)delete ms[day];
+        /* tidy: forget meals more than 8 weeks old */const old=dkey(addD(new Date(),-56));Object.keys(ms).forEach(x=>{if(x<old)delete ms[x]});change()},
+      (mealDay(dd)[k])&&(()=>{delete data.meals[day][k];change()}))},
+  clearKind(b){const k=b.dataset.kind;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Press again to delete them all';return}
+    if(k==='chores'){data.chores=[];data.choreDone={}}else data[k]=[];change();toast('Deleted')},
+  camToggle(){data.camsOff=!data.camsOff;change()},
+  camShow(){camsOpen()},
+  camEdit(){const c=camCfg();form('Webcams',[{name:'list',type:'textarea',label:'One camera per line: Name | image address (a .jpg that updates)',value:camList().map(x=>x.name+' | '+x.url).join('\n')},{name:'idle',type:'number',label:'Minutes idle before showing',value:c.idle},{name:'show',type:'number',label:'Seconds to show each time',value:c.show}],
+    v=>{data.cams=v.list.split('\n').map(l=>l.split('|')).filter(x=>x.length>1&&/^https:\/\//.test(x[1].trim())).map(x=>({name:x[0].trim(),url:x[1].trim()}));data.camIdle=Math.max(1,+v.idle||10);data.camShow=Math.max(10,+v.show||60);change()})},
+  exitApp(){try{window.FPApp.exit()}catch(e){}},
   addTask(b){taskForm({member:b.dataset.m,title:'',due:''})},
   clearDone(b){data.tasks=data.tasks.filter(x=>!(x.member===b.dataset.m&&x.done));change()},
   addChore(){choreForm({title:'',member:(data.members[0]||{}).id,days:[0,1,2,3,4,5,6],pts:1})},
@@ -598,11 +645,13 @@ function move(dir){
     else if(dir==='down'){if(q.top<r.bottom-2)continue;along=dy;side=Math.abs(dx)}
     else{if(q.bottom>r.top+2)continue;along=-dy;side=Math.abs(dx)}
     if(along<=0)continue;const s=along+side*2.2;if(s<bs){bs=s;best=el}}
+  /* the week bar can wrap onto two lines: Left from the first person goes back to the week arrows, Right from the arrows to the people */
+  if((dir==='left'||dir==='right')&&cur.closest('.wkbar')){const row=list.filter(x=>x.closest('.wkbar')),i=row.indexOf(cur),n=row[i+(dir==='left'?-1:1)];if(n)best=n}
   if(best){best.focus();best.scrollIntoView({block:'nearest',inline:'nearest'})}
   else if(dir==='up'&&$('#modal').hidden){const t=document.querySelector('.tab.on');t&&t.focus()}
 }
 /* the TV app's Back button: returns false when there is nothing to go back from (the app then shows the TV home) */
-window.fpBack=function(){if(!$('#modal').hidden){close();return true}
+window.fpBack=function(){if(activity())return true;if(!$('#modal').hidden){close();return true}
   if(!document.activeElement.classList.contains('tab')){const t=document.querySelector('.tab.on');if(t){t.focus();return true}}
   if(view!=='today'){go('today');return true}return false};
 const BACK=new Set(['Escape','GoBack','BrowserBack','Back']),BACKC=new Set([4,8,27,461,10009]);
@@ -618,9 +667,37 @@ document.addEventListener('keydown',e=>{
     e.preventDefault();
     if(document.activeElement.classList.contains('tab')&&(dir==='left'||dir==='right')){const i=VIEWS.findIndex(v=>v[0]===view),n=VIEWS[(i+(dir==='right'?1:VIEWS.length-1))%VIEWS.length][0];go(n);return}
     move(dir);return}
-  if(!typing&&/^[1-7]$/.test(k)&&$('#modal').hidden){go(VIEWS[+k-1][0]);return}
+  if(!typing&&/^[1-8]$/.test(k)&&$('#modal').hidden){go(VIEWS[+k-1][0]);return}
   if(!typing&&(k==='Enter'||e.keyCode===23)){const el=document.activeElement;if(el&&el.matches('[data-f]')&&!el.matches('button')){e.preventDefault()}}
 });
+/* ---------- webcam screensaver: after a while with nobody using it, 4 local cameras show for a bit, then the planner returns ---------- */
+/* two pages of 4, taking turns (DriveBC + BC Ferries still images, refreshed every 30 s) */
+const CAMS_DEFAULT=[
+  {name:'Massey Tunnel (Deas)',url:'https://www.drivebc.ca/images/30.jpg'},
+  {name:'Hwy 17 at 52 St, Tsawwassen',url:'https://www.drivebc.ca/images/718.jpg'},
+  {name:'Tsawwassen ferry terminal',url:'https://ccimg.bcferries.com/cc/support/terminals/cam3_TSA.jpg'},
+  {name:'Mud Bay, Boundary Bay',url:'https://www.drivebc.ca/images/313.jpg'},
+  {name:'Alex Fraser Bridge',url:'https://www.drivebc.ca/images/91.jpg'},
+  {name:'Lions Gate Bridge',url:'https://www.drivebc.ca/images/18.jpg'},
+  {name:'Massey Tunnel south approach',url:'https://www.drivebc.ca/images/31.jpg'},
+  {name:'Tsawwassen ferry berths',url:'https://ccimg.bcferries.com/cc/support/terminals/cam4_TSA.jpg'}];
+const camList=()=>data.cams&&data.cams.length?data.cams:CAMS_DEFAULT;
+const camsOn=()=>!data.camsOff&&camList().length>0;
+const camCfg=()=>({idle:data.camIdle||10,show:data.camShow||60});
+let idleSince=Date.now(),camPage=0,camTimer=0,camRefresh=0;
+function camsOpen(){const el=$('#cams'),L=camList(),n=Math.max(1,Math.ceil(L.length/4)),set=L.slice((camPage%n)*4,(camPage%n)*4+4);camPage++;
+  const src=u=>u+(u.includes('?')?'&':'?')+'t='+Math.floor(Date.now()/3e4);
+  el.innerHTML=set.map(c=>`<figure><img src="${esc(src(c.url))}" data-u="${esc(c.url)}" alt="" onerror="this.parentNode.classList.add('bad')" onload="this.parentNode.classList.remove('bad')"><figcaption>${esc(c.name)}<small>live</small></figcaption></figure>`).join('')+`<div class="clk">${hm(new Date())}</div>`;
+  el.style.gridTemplateRows=set.length>2?'1fr 1fr':'1fr';el.style.gridTemplateColumns=set.length>1?'1fr 1fr':'1fr';
+  el.hidden=false;clearInterval(camRefresh);camRefresh=setInterval(()=>{el.querySelectorAll('img').forEach(i=>i.src=src(i.dataset.u));const k=el.querySelector('.clk');if(k)k.textContent=hm(new Date())},30e3);
+  clearTimeout(camTimer);camTimer=setTimeout(camsClose,camCfg().show*1000)}
+function camsClose(){const el=$('#cams');if(el.hidden)return;el.hidden=true;el.innerHTML='';clearInterval(camRefresh);clearTimeout(camTimer);idleSince=Date.now()}
+function activity(){idleSince=Date.now();if(!$('#cams').hidden){camsClose();return true}return false}
+/* a key while the cameras show only brings the planner back */
+addEventListener('keydown',e=>{if(activity()){e.preventDefault();e.stopImmediatePropagation()}},true);
+['pointerdown','touchstart'].forEach(t=>addEventListener(t,()=>activity(),true));
+setInterval(()=>{if(camsOn()&&$('#cams').hidden&&$('#modal').hidden&&!TOUCH&&Date.now()-idleSince>camCfg().idle*60e3)camsOpen()},15e3);
+
 /* ---------- phone remote (same idea as Snowglass: messages go through ntfy.sh) ---------- */
 const RELAY='https://ntfy.sh/';
 let rTopic=localStorage.getItem('fp-remote-topic');
@@ -634,6 +711,7 @@ function rState(){if(!rLast||Date.now()-rLast>10*60e3)return;
   fetch(RELAY+rTopic,{method:'POST',body:'s:'+JSON.stringify(s)}).catch(()=>{})}
 let rTimer=0;const rSoon=()=>{clearTimeout(rTimer);rTimer=setTimeout(rState,400)};
 function rCmd(c){
+  if(c!=='hello'){lastKey=performance.now();if(activity())return}
   if(c==='hello'){rLast=Date.now();rState();return}
   rLast=Date.now();
   const modal=!$('#modal').hidden,el=document.activeElement;
@@ -643,13 +721,28 @@ function rCmd(c){
   else if(c==='ok'){if(el&&el.matches('[data-f]')){if(el.matches('input,textarea'))el.focus();else el.click()}else focusFirst()}
   else if(c==='back')window.fpBack();
   else if(c.startsWith('v:')){if(modal)close();if(VIEWS.some(v=>v[0]===c.slice(2)))go(c.slice(2))}
-  else if(c.startsWith('wk:')){if(modal)close();if(view!=='week')go('week');const d=+c.slice(3);weekOff=d?weekOff+d:0;render()}
+  else if(c.startsWith('wk:')){if(modal)close();if(view!=='week'&&view!=='meals')go('week');const d=+c.slice(3);weekOff=d?weekOff+d:0;render()}
   else if(c.startsWith('p:')){if(view!=='week')go('week');ACT.hideWho({dataset:{m:c.slice(2)}})}
   else if(c.startsWith('t:')){if(el&&el.matches('input,textarea')){el.value=c.slice(2);el.dispatchEvent(new Event('input',{bubbles:true}))}else toast('Pick a text box on the TV first')}
   rSoon()}
 function rListen(){try{const es=new EventSource(RELAY+rTopic+'/sse');
   es.onmessage=e=>{try{const m=JSON.parse(e.data).message||'';if(m.startsWith('c:'))rCmd(m.slice(2))}catch(x){}}}catch(e){}}
 rListen();
+
+/* ---------- slow auto-scroll: a day or column with more than fits glides down, rests, then glides back up ---------- */
+const AS=new WeakMap(),AS_SPEED=18,AS_REST=4000;   /* px per second, ms pause at each end */
+let asLast=performance.now(),lastKey=-1e9;
+addEventListener('keydown',()=>{lastKey=performance.now()},true);
+function autoScroll(now){const dt=Math.min(100,now-asLast)/1000;asLast=now;
+  if($('#modal').hidden)document.querySelectorAll('.day .list,.col .body').forEach(el=>{
+    const max=el.scrollHeight-el.clientHeight;if(max<4)return;
+    if(now-lastKey<30e3&&el.contains(document.activeElement)){AS.delete(el);return}   /* someone is using the remote here */
+    let st=AS.get(el);if(!st){st={dir:1,wait:now+AS_REST,y:el.scrollTop};AS.set(el,st)}
+    if(now<st.wait)return;
+    st.y=Math.max(0,Math.min(max,st.y+st.dir*AS_SPEED*dt*(st.dir<0?2:1)));el.scrollTop=st.y;
+    if(st.dir>0&&st.y>=max){st.dir=-1;st.wait=now+AS_REST}else if(st.dir<0&&st.y<=0){st.dir=1;st.wait=now+AS_REST}});
+  requestAnimationFrame(autoScroll)}
+requestAnimationFrame(autoScroll);
 
 /* ---------- sunrise, sunset and weather (Open-Meteo, no key needed) ---------- */
 const WX={0:'☀️',1:'🌤️',2:'⛅',3:'☁️',45:'🌫️',48:'🌫️',51:'🌦️',53:'🌦️',55:'🌧️',56:'🌧️',57:'🌧️',61:'🌧️',63:'🌧️',65:'🌧️',66:'🌧️',67:'🌧️',71:'🌨️',73:'🌨️',75:'❄️',77:'🌨️',80:'🌦️',81:'🌧️',82:'🌧️',85:'🌨️',86:'❄️',95:'⛈️',96:'⛈️',99:'⛈️'};

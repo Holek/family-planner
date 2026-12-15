@@ -9,6 +9,7 @@ import android.os.Handler;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebResourceError;
@@ -29,10 +30,10 @@ public class MainActivity extends Activity {
     static final String PREFS = "planner";
     private FrameLayout root;
     private WebView web;
-    private boolean loaded;
+    private boolean failed;     // the last load failed (no network): reload when the app comes back
     private String pendingLink;   // Google script link handed over by the installer, given to the page once
     private final Handler handler = new Handler();
-    private final Runnable retry = new Runnable() { public void run() { if (web != null) web.loadUrl(URL); } };
+    private final Runnable retry = new Runnable() { public void run() { if (web != null) { failed = false; web.loadUrl(start()); } } };
 
     static boolean openOnBoot(Context c) { return c.getSharedPreferences(PREFS, 0).getBoolean("boot", false); }
 
@@ -71,9 +72,10 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);   // the planner keeps its settings and lists in localStorage
-        s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE);   // always the newest planner after an update
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
+        web.addJavascriptInterface(new Bridge(this), "FPApp");
         web.setFocusable(true);
         web.setFocusableInTouchMode(true);
         web.setWebViewClient(new WebViewClient() {
@@ -91,7 +93,7 @@ public class MainActivity extends Activity {
                 return true;
             }
             @Override
-            public void onPageFinished(WebView v, String url) { loaded = true; v.requestFocus(); }
+            public void onPageFinished(WebView v, String url) { if (!failed) pendingLink = null; v.requestFocus(); }
             @Override
             public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                 if (r.isForMainFrame()) retrySoon();   // no network yet (TV just woke, router restarting)
@@ -100,10 +102,10 @@ public class MainActivity extends Activity {
             public void onReceivedError(WebView v, int code, String desc, String failingUrl) {
                 if (android.os.Build.VERSION.SDK_INT < 23) retrySoon();
             }
-            private void retrySoon() { loaded = false; handler.removeCallbacks(retry); handler.postDelayed(retry, 20000); }
+            private void retrySoon() { failed = true; handler.removeCallbacks(retry); handler.postDelayed(retry, 20000); }
             @Override
             public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
-                root.removeView(web); web.destroy(); web = null; loaded = false;
+                root.removeView(web); web.destroy(); web = null; failed = false;
                 makeWeb();
                 return true;
             }
@@ -113,12 +115,10 @@ public class MainActivity extends Activity {
         web.requestFocus();
     }
 
-    /** The planner's address; with a pending link, #b=... once (the page saves it and tidies the address). */
+    /** The planner's address; with a pending link, #b=... (the page saves it, even when already open, and tidies the address). */
     private String start() {
         if (pendingLink == null) return URL;
-        String u = URL + "#b=" + android.net.Uri.encode(pendingLink);
-        pendingLink = null;
-        return u;
+        return URL + "#b=" + android.net.Uri.encode(pendingLink);   // cleared once the page has loaded
     }
 
     @Override
@@ -139,9 +139,16 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (web != null) { web.onResume(); if (!loaded) web.loadUrl(URL); }
+        if (web != null) { web.onResume(); if (failed) { failed = false; handler.removeCallbacks(retry); web.loadUrl(start()); } }
     }
 
     @Override
     protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
+
+    /** window.FPApp in the page. ⚙ > Exit Family Planner closes the app (open it again from the TV's apps). */
+    public static class Bridge {
+        private final Activity a;
+        Bridge(Activity a) { this.a = a; }
+        @JavascriptInterface public void exit() { a.runOnUiThread(new Runnable() { public void run() { a.finish(); } }); }
+    }
 }
