@@ -9,6 +9,7 @@ import android.os.Handler;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebResourceError;
@@ -74,6 +75,7 @@ public class MainActivity extends Activity {
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);   // always the newest planner after an update
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
+        web.addJavascriptInterface(new Bridge(this), "FPApp");
         web.setFocusable(true);
         web.setFocusableInTouchMode(true);
         web.setWebViewClient(new WebViewClient() {
@@ -142,4 +144,11 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
+
+    /** window.FPApp in the page. ⚙ > Exit Family Planner closes the app (open it again from the TV's apps). */
+    public static class Bridge {
+        private final Activity a;
+        Bridge(Activity a) { this.a = a; }
+        @JavascriptInterface public void exit() { a.runOnUiThread(new Runnable() { public void run() { a.finish(); } }); }
+    }
 }
