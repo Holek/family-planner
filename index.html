@@ -155,6 +155,10 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 #cams figcaption{position:absolute;left:.6rem;bottom:.6rem;background:rgba(0,0,0,.55);padding:.3rem .7rem;border-radius:.5rem;font-size:1.2rem;font-weight:650}
 #cams figcaption small{font-weight:400;opacity:.75;margin-left:.5rem}
 #cams .clk{position:absolute;right:.6rem;top:.6rem;background:rgba(0,0,0,.55);padding:.25rem .7rem;border-radius:.5rem;font-size:1.4rem;font-weight:700}
+#cams .cbar{position:absolute;left:50%;top:.6rem;transform:translateX(-50%);display:flex;gap:.5rem;align-items:center;background:rgba(0,0,0,.6);padding:.35rem;border-radius:999px}
+#cams .cbar button{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;padding:.4rem 1rem;font-size:1.15rem;cursor:pointer}
+#cams .cbar .cx{background:#ff6b6b;border-color:#ff6b6b;font-weight:700}
+#cams .cbar span{font-size:.95rem;opacity:.75;padding:0 .6rem 0 .3rem;white-space:nowrap}
 #cams figure.bad img{opacity:0}#cams figure.bad::after{content:'Camera not available';position:absolute;inset:0;display:grid;place-items:center;color:var(--mut)}
 /* Meals */
 .mcell{width:100%;min-height:3.6rem;border-radius:.7rem;border:2px dashed var(--line);background:transparent;color:var(--mut);cursor:pointer;font-size:1.1rem;padding:.4rem .5rem;line-height:1.2}
@@ -846,7 +850,7 @@ const TOUCH=matchMedia('(hover:none) and (pointer:coarse)').matches;
 function focusFirst(){if(TOUCH&&$('#modal').hidden)return;const f=focusables(),el=f.find(x=>x.closest('#main'))||f.find(x=>!x.classList.contains('tab'))||f[0];el&&el.focus()}
 function move(dir){
   const cur=document.activeElement,list=focusables();
-  if(!cur||!list.includes(cur)){focusFirst();return}
+  if(!cur||!list.includes(cur)){const el=list.find(x=>x.closest('#main'))||list[0];el&&el.focus();return}
   if(dir==='left'&&cur.closest('table.chart td.name'))return; /* the chore name is the left edge of its row */
   const r=cur.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bs=1e9;
   /* inside the days, Left/Right stay among the days (so the edge slides the week instead of jumping to the header) */
@@ -913,7 +917,7 @@ const camCfg=()=>({idle:data.camIdle||10,show:data.camShow||60});
 let idleSince=Date.now(),camPage=0,camTimer=0,camRefresh=0;
 function camsOpen(){const el=$('#cams'),L=camList(),n=Math.max(1,Math.ceil(L.length/4)),set=L.slice((camPage%n)*4,(camPage%n)*4+4);camPage++;
   const src=u=>u+(u.includes('?')?'&':'?')+'t='+Math.floor(Date.now()/3e4);
-  el.innerHTML=set.map(c=>`<figure><img src="${esc(src(c.url))}" data-u="${esc(c.url)}" alt="" onerror="this.parentNode.classList.add('bad')" onload="this.parentNode.classList.remove('bad')"><figcaption>${esc(c.name)}<small>live</small></figcaption></figure>`).join('')+`<div class="clk">${hm(new Date())}</div>`;
+  el.innerHTML=set.map(c=>`<figure><img src="${esc(src(c.url))}" data-u="${esc(c.url)}" alt="" onerror="this.parentNode.classList.add('bad')" onload="this.parentNode.classList.remove('bad')"><figcaption>${esc(c.name)}<small>live</small></figcaption></figure>`).join('')+`<div class="clk">${hm(new Date())}</div><div class="cbar">${n>1?'<button data-cam="prev">‹ More</button>':''}<button data-cam="exit" class="cx">✕ Exit cams</button>${n>1?'<button data-cam="next">More ›</button>':''}<span>OK or Back exits · ◀ ▶ more cameras</span></div>`;
   el.style.gridTemplateRows=set.length>2?'1fr 1fr':'1fr';el.style.gridTemplateColumns=set.length>1?'1fr 1fr':'1fr';
   el.hidden=false;clearInterval(camRefresh);camRefresh=setInterval(()=>{el.querySelectorAll('img').forEach(i=>i.src=src(i.dataset.u));const k=el.querySelector('.clk');if(k)k.textContent=hm(new Date())},30e3);
   clearTimeout(camTimer);camTimer=setTimeout(camsClose,camCfg().show*1000)}
@@ -922,7 +926,9 @@ function activity(){idleSince=Date.now();if(!$('#cams').hidden){camsClose();retu
 /* a key while the cameras show only brings the planner back */
 addEventListener('keydown',e=>{if(!$('#cams').hidden&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();e.stopImmediatePropagation();if(e.key==='ArrowLeft')camPage+=Math.max(1,Math.ceil(camList().length/4))-2;camsOpen();return}
   if(activity()){e.preventDefault();e.stopImmediatePropagation()}},true);
-['pointerdown','touchstart'].forEach(t=>addEventListener(t,()=>activity(),true));
+['pointerdown','touchstart'].forEach(t=>addEventListener(t,e=>{if(e.target.closest&&e.target.closest('#cams .cbar'))return;activity()},true));
+$('#cams').addEventListener('click',e=>{const b=e.target.closest('[data-cam]');if(!b)return;const a=b.dataset.cam;
+  if(a==='exit')camsClose();else{if(a==='prev')camPage+=Math.max(1,Math.ceil(camList().length/4))-2;camsOpen()}});
 setInterval(()=>{if(camsOn()&&$('#cams').hidden&&$('#modal').hidden&&!TOUCH&&Date.now()-idleSince>camCfg().idle*60e3)camsOpen()},15e3);
 
 /* ---------- phone remote (same idea as Snowglass: messages go through ntfy.sh) ---------- */
