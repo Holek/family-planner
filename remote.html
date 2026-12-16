@@ -126,8 +126,7 @@ function aRender(){const k=A.kind;
   $('#aTl').textContent={task:'What needs doing?',chore:'What’s the chore?',meal:'What’s for the meal?',note:'Note'}[k];
   $('#fWho').hidden=k==='meal';if(k==='meal')rxLoad();$('#fDue').hidden=k!=='task';$('#fDays').hidden=k!=='chore';$('#fMeal').hidden=k!=='meal';
   $('#fWho label').textContent=k==='note'?'From':'Who';
-  const ppl=(state&&state.people||[]).filter(p=>k!=='chore'||p.id);
-  if(k==='chore'&&!A.who&&ppl[0])A.who=ppl[0].id;
+  const ppl=(state&&state.people||[]).map(p=>k==='chore'&&!p.id?{...p,emoji:'🙌',name:'Anyone'}:p);
   $('#aWho').innerHTML=ppl.length?ppl.map(p=>`<button data-w="${esc(p.id)}" style="--c:${esc(p.color)}" class="${p.id===A.who?'on':''}">${esc(p.emoji)} ${esc(p.name)}</button>`).join(''):'<span class="mut">Waiting for the TV…</span>';
   $('#aDays').innerHTML=DN.map((n,i)=>`<button data-d="${i}" class="${A.days.includes(i)?'on':''}">${n}</button>`).join('');
   document.querySelectorAll('#aPts button').forEach(b=>b.classList.toggle('on',+b.dataset.p===A.pts));
@@ -151,7 +150,6 @@ $('#aDue').addEventListener('change',aRender);
 let aWait=0;
 function aMsg(t,cls){const m=$('#aMsg');m.textContent=t;m.className='msg '+(cls||'')}
 function aSend(){const title=$('#aT').value.trim();if(!title){aMsg('Type something first','err');$('#aT').focus();return}
-  if(A.kind==='chore'&&!A.who){aMsg('Pick who does the chore','err');return}
   if(A.kind==='chore'&&!A.days.length){aMsg('Pick at least one day','err');return}
   const a={kind:A.kind,title,member:A.who,due:$('#aDue').value,days:A.days,pts:A.pts,meal:A.meal,day:$('#aDay').value,rid:A.kind==='meal'?RX.rid:''};
   fetch(R,{method:'POST',body:'c:add:'+JSON.stringify(a)}).then(()=>{aMsg('Sending…');$('#aGo').disabled=true;

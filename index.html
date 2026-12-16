@@ -453,8 +453,11 @@ const money=n=>'$'+(Math.round(n*100)/100).toFixed(n%1?2:0);
 /* % counts only chores due up to today (a kid who is caught up sees 100%); the dollars count against the whole week */
 function earned(m,ws){const today=Math.floor((+sod(new Date())-+ws)/DAY+.01),upTo=today>6?null:today<0?-1:today;
   const full=possible(m.id,ws),p=possible(m.id,ws,upTo),st=stars(m.id,ws),pc=p?Math.min(100,Math.round(st/p*100)):(st?100:0),a=+m.allowance||0;
+  const min=+m.minPts||0;
+  if(min)return {st,p:min,pc:Math.min(100,Math.round(st/min*100)),a,min,amt:st>=min?a:0};
   return {st,p,pc,a,amt:full?a*Math.min(1,st/full):0}}
-function stars(mid,ws){let s=0;for(let i=0;i<7;i++){const d=addD(ws,i);data.chores.forEach(c=>{if(c.member===mid&&data.choreDone[choreKey(d,c)])s+=c.pts||1})}return s}
+const doneBy=(c,d)=>{const v=data.choreDone[choreKey(d,c)];return !v?null:typeof v==='string'?v:c.member};
+function stars(mid,ws){let s=0;for(let i=0;i<7;i++){const d=addD(ws,i);data.chores.forEach(c=>{if(doneBy(c,d)===mid)s+=c.pts||1})}return s}
 
 /* ---------- views ---------- */
 const VIEWS=[['today','Today'],['week','Week'],['meals','Meals'],['chores','Chores'],['tasks','Tasks'],['notes','Notes'],['shop','🛒 Shop'],['settings','⚙']];
@@ -488,6 +491,7 @@ function render(){
       return `<section class="col" style="--c:${p.color}"><h2><span class="em">${p.emoji}</span>${esc(p.name)}${p.id?(()=>{const e=earned(p,weekStart(t));return `<span class="st" title="Stars this week">⭐ ${e.st}${e.a?` · ${money(e.amt)}`:' pts'}</span>`})():''}</h2><div class="body">
         ${!p.id?`<div class="sec">🍽 Meals</div>${mealLines(t).map(x=>`<div class="tev" style="--c:#ffd166"><span class="tm">${x.e} ${x.l}</span><span>${esc(x.t)}</span></div>`).join('')||`<button class="add" data-f data-k="addmeal" data-act="go" data-v="meals">+ Plan today’s meals</button>`}`:''}
         <div class="sec">Today</div>${evs.map(e=>evHtml(e,t)).join('')||'<div class="emptyc"><span class="ic">📅</span>✨ Nothing scheduled today</div>'}
+        ${!p.id&&choresOn(t,'').length?`<div class="sec">🙌 Up for grabs</div>${choresOn(t,'').map(c=>choreItem(c,t)).join('')}`:''}
         ${p.id?`<div class="sec">Chores · ${dn}/${ch.length} done${ch.length?`<i class="ring" style="--p:${Math.round(dn/ch.length*100)}"></i>`:''}</div>${ch.map(c=>choreItem(c,t)).join('')||'<div class="emptyc">✅ No chores today</div>'}`:''}
         <div class="sec">To do</div>${tk.map(taskItem).join('')||''}
         <button class="add" data-f data-k="addt-${p.id}" data-act="addTask" data-m="${p.id}">+ Add to-do</button>
@@ -518,10 +522,10 @@ function render(){
   }
   else if(view==='chores'){
     const ws=weekStart(t),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
-    const rows=data.members.flatMap(m=>data.chores.filter(c=>c.member===m.id).map(c=>({c,m})));
-    M.innerHTML=`<div class="score">${data.members.map(m=>{const e=earned(m,ws);return `<div style="--c:${m.color}">${m.emoji} ${esc(m.name)} <b>⭐ ${e.st}</b>${e.p?`<span class="pc"> / ${e.p} so far · ${e.pc}%</span>`:''}${e.a?`<span class="al">${money(e.amt)} of ${money(e.a)}</span>`:''}<i class="meter"><i style="width:${e.pc}%"></i></i></div>`}).join('')}</div>
+    const rows=[...data.members,FAMILY].flatMap(m=>data.chores.filter(c=>c.member===m.id).map(c=>({c,m:m.id?m:{...FAMILY,emoji:'🙌',name:'Up for grabs'}})));
+    M.innerHTML=`<div class="score">${data.members.map(m=>{const e=earned(m,ws);return `<div style="--c:${m.color}">${m.emoji} ${esc(m.name)} <b>⭐ ${e.st}</b>${e.min?`<span class="pc"> / ${e.min} needed${e.st>=e.min?' ✓':` · ${e.min-e.st} to go`}</span>`:e.p?`<span class="pc"> / ${e.p} so far · ${e.pc}%</span>`:''}${e.a?`<span class="al">${money(e.amt)} of ${money(e.a)}</span>`:''}<i class="meter"><i style="width:${e.pc}%"></i></i></div>`}).join('')}</div>
     <table class="chart"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}">${DN[d.getDay()]} ${d.getDate()}</th>`).join('')}</tr>
-    ${rows.map(({c,m})=>`<tr style="--c:${m.color}"><td class="name"><button class="item" style="padding:0" data-f data-k="ec-${c.id}" data-act="editChore" data-id="${c.id}">${esc(c.title)}</button><small>${m.emoji} ${esc(m.name)} · ${c.pts||1}⭐</small></td>${days.map(d=>dueOn(c,d)?`<td><button class="cell${data.choreDone[choreKey(d,c)]?' on':''}" data-f data-k="cc-${c.id}-${d.getDay()}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}">${data.choreDone[choreKey(d,c)]?'✓':''}</button></td>`:'<td><div class="cell na"></div></td>').join('')}</tr>`).join('')}
+    ${rows.map(({c,m})=>`<tr style="--c:${m.color}"><td class="name"><button class="item" style="padding:0" data-f data-k="ec-${c.id}" data-act="editChore" data-id="${c.id}">${esc(c.title)}</button><small>${m.emoji} ${esc(m.name)} · ${c.pts||1}⭐</small></td>${days.map(d=>dueOn(c,d)?`<td><button class="cell${data.choreDone[choreKey(d,c)]?' on':''}" data-f data-k="cc-${c.id}-${d.getDay()}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}">${data.choreDone[choreKey(d,c)]?(c.member?'✓':who(doneBy(c,d)).emoji):''}</button></td>`:'<td><div class="cell na"></div></td>').join('')}</tr>`).join('')}
     </table><div class="chips" style="margin-top:1rem"><button class="btn pri" data-f data-k="addc" data-act="addChore">+ Add chore</button><button class="btn" data-f data-k="binsb" data-act="bins">🗑 Garbage night</button></div>`;
   }
   else if(view==='tasks'){
@@ -539,7 +543,7 @@ function render(){
   const back=fk&&M.parentNode.querySelector(`[data-k="${CSS.escape(fk)}"]`);
   if(back)back.focus({preventScroll:false});else if(!ae||ae===document.body||!document.contains(ae))focusFirst();
 }
-function choreItem(c,d){const on=!!data.choreDone[choreKey(d,c)];return `<button class="item${on?' done':''}" data-f data-k="ci-${c.id}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}"><span class="box">${on?'✓':''}</span><span class="lbl">${esc(c.title)}</span><span class="sub">${c.pts||1} ⭐</span></button>`}
+function choreItem(c,d){const on=!!data.choreDone[choreKey(d,c)],by=!c.member&&on?who(doneBy(c,d)):null;return `<button class="item${on?' done':''}" data-f data-k="ci-${c.id}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}"><span class="box">${on?'✓':''}</span><span class="lbl">${esc(c.title)}</span><span class="sub">${by?by.emoji+' ':''}${c.pts||1} ⭐</span></button>`}
 function taskItem(x){const due=x.due?new Date(x.due+'T00:00'):null,today=sod(new Date());let s='';
   let late=false;if(due&&!x.done){const n=Math.round((due-today)/DAY);late=n<0;s=n<0?'⚠ Overdue':n===0?'Today':n===1?'Tomorrow':n<7?DN[due.getDay()]:due.toLocaleDateString(undefined,{month:'short',day:'numeric'})}
   const c=who(x.member).color;return `<button class="item${x.done?' done':''}" style="--c:${c}" data-f data-k="t-${x.id}" data-act="task" data-id="${x.id}"><span class="box">${x.done?'✓':''}</span><span class="lbl">${esc(x.title)}${s?`<small class="${late?'late':''}">📅 ${s}</small>`:''}</span></button>`}
@@ -608,7 +612,10 @@ function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeou
 
 /* ---------- actions ---------- */
 const ACT={
-  chore(b){const k=b.dataset.d+'|'+b.dataset.id;if(data.choreDone[k])delete data.choreDone[k];else{data.choreDone[k]=1;const c=data.chores.find(x=>x.id===b.dataset.id);toast(`Nice! +${c&&c.pts||1} ⭐`)}change()},
+  chore(b){const k=b.dataset.d+'|'+b.dataset.id,c=data.chores.find(x=>x.id===b.dataset.id);if(!c)return;
+    if(data.choreDone[k]){delete data.choreDone[k];change();return}
+    if(!c.member){form('🙌 Who did it? · '+c.title,[{name:'by',type:'member',label:'They get the '+(c.pts||1)+' ⭐',value:''}],v=>{if(!v.by)return false;data.choreDone[k]=v.by;change();toast(`Nice ${who(v.by).name}! +${c.pts||1} ⭐`)});return}
+    data.choreDone[k]=1;toast(`Nice! +${c.pts||1} ⭐`);change()},
   task(b){const x=data.tasks.find(t=>t.id===b.dataset.id);if(!x)return;
     x.done=!x.done;x.doneAt=x.done?dkey(new Date()):'';change()},
   addItem(){form('Add',[{name:'kind',type:'pick',label:'What would you like to add?',value:'task',options:[{v:'task',l:'✅ To do'},{v:'chore',l:'⭐ Chore'},{v:'note',l:'📝 Note'},{v:'meal',l:'🍽 Meal'},{v:'person',l:'🙂 Person'}]}],
@@ -662,14 +669,14 @@ function taskForm(x){form(x.id?'Edit to do':'New to do',[{name:'title',label:'Wh
   v=>{if(!v.title)return false;if(x.id)Object.assign(x,v);else data.tasks.push(Object.assign({id:uid(),done:false},v));change()},x.id&&(()=>{data.tasks=data.tasks.filter(t=>t!==x);change()}))}
 function binsForm(){const c=data.chores.find(x=>x.pickup)||{title:'🗑 Bins out (garbage, green can, recycling)',member:(data.members[0]||{}).id,pickup:'',pts:1};
   form('🗑 Garbage night',[{name:'pickup',type:'pick',label:'Your City of Delta pickup day (bins out by 7 am). The chore shows the evening before, and moves a day after a stat holiday.',value:c.pickup,options:[1,2,3,4,5].map(n=>({v:n,l:DNL[n]}))},
-    {name:'member',type:'member',label:'Who takes them out',value:c.member},{name:'title',label:'Chore name',value:c.title},{name:'pts',type:'pick',label:'Stars',value:c.pts||1,options:[1,2,3,5].map(n=>({v:n,l:n+' ⭐'}))}],
-    v=>{if(!v.pickup||!v.member)return false;v.pts=+v.pts;v.pickup=+v.pickup;v.days=[];if(c.id)Object.assign(c,v);else data.chores.push(Object.assign({id:uid()},v));change();toast('Garbage night is set')},
+    {name:'member',type:'member',label:'Who takes them out (🏠 Family = up for grabs)',value:c.member,family:true},{name:'title',label:'Chore name',value:c.title},{name:'pts',type:'pick',label:'Stars',value:c.pts||1,options:[1,2,3,5].map(n=>({v:n,l:n+' ⭐'}))}],
+    v=>{if(!v.pickup)return false;v.member=v.member||'';v.pts=+v.pts;v.pickup=+v.pickup;v.days=[];if(c.id)Object.assign(c,v);else data.chores.push(Object.assign({id:uid()},v));change();toast('Garbage night is set')},
     c.id&&(()=>{data.chores=data.chores.filter(x=>x!==c);change()}))}
-function choreForm(c){form(c.id?'Edit chore':'New chore',[{name:'title',label:'Chore',value:c.title},{name:'member',type:'member',label:'Who',value:c.member},{name:'days',type:'days',label:'Which days',value:c.days},{name:'pts',type:'pick',label:'Stars',value:c.pts||1,options:[1,2,3,5].map(n=>({v:n,l:n+' ⭐'}))}],
-  v=>{if(!v.title||!v.member)return false;v.pts=+v.pts;if(c.id)Object.assign(c,v);else data.chores.push(Object.assign({id:uid()},v));change()},c.id&&(()=>{data.chores=data.chores.filter(x=>x!==c);change()}))}
+function choreForm(c){form(c.id?'Edit chore':'New chore',[{name:'title',label:'Chore',value:c.title},{name:'member',type:'member',label:'Who (🏠 Family = up for grabs: anyone can do it and gets the stars)',value:c.member,family:true},{name:'days',type:'days',label:'Which days',value:c.days},{name:'pts',type:'pick',label:'Stars',value:c.pts||1,options:[1,2,3,5].map(n=>({v:n,l:n+' ⭐'}))}],
+  v=>{if(!v.title)return false;v.member=v.member||'';v.pts=+v.pts;if(c.id)Object.assign(c,v);else data.chores.push(Object.assign({id:uid()},v));change()},c.id&&(()=>{data.chores=data.chores.filter(x=>x!==c);change()}))}
 function noteForm(n){form(n.id?'Edit note':'New note',[{name:'text',type:'textarea',label:'Note',value:n.text},{name:'member',type:'member',label:'From',value:n.member,family:true},{name:'color',type:'pick',label:'Colour',value:n.color,options:NOTE_COLORS.map(c=>({v:c,c,sw:1}))}],
   v=>{if(!v.text)return false;if(n.id)Object.assign(n,v);else data.notes.unshift(Object.assign({id:uid()},v));change()},n.id&&(()=>{data.notes=data.notes.filter(x=>x!==n);change()}))}
-function memberForm(m){form(m.id?'Edit '+m.name:'Add person',[{name:'name',label:'Name',value:m.name},{name:'aka',label:'Nicknames in event titles (comma separated, e.g. Hayd, Nic)',value:m.aka||''},{name:'allowance',type:'number',label:'Weekly allowance in dollars (earned by % of chore stars; leave empty for none)',value:m.allowance||''},{name:'emoji',type:'pick',label:'Picture',value:m.emoji,options:EMOJI.map(e=>({v:e,l:e}))},{name:'color',type:'pick',label:'Colour',value:m.color,options:COLORS.map(c=>({v:c,c,sw:1}))}],
+function memberForm(m){form(m.id?'Edit '+m.name:'Add person',[{name:'name',label:'Name',value:m.name},{name:'aka',label:'Nicknames in event titles (comma separated, e.g. Hayd, Nic)',value:m.aka||''},{name:'allowance',type:'number',label:'Weekly allowance in dollars (leave empty for none)',value:m.allowance||''},{name:'minPts',type:'number',label:'Stars needed each week to get the allowance (leave empty to pay by % of their own chores done)',value:m.minPts||''},{name:'emoji',type:'pick',label:'Picture',value:m.emoji,options:EMOJI.map(e=>({v:e,l:e}))},{name:'color',type:'pick',label:'Colour',value:m.color,options:COLORS.map(c=>({v:c,c,sw:1}))}],
   v=>{if(!v.name)return false;if(m.id)Object.assign(m,v);else data.members.push(Object.assign({id:uid()},v));change()},
   m.id&&(()=>{const id=m.id;data.members=data.members.filter(x=>x!==m);data.chores=data.chores.filter(c=>c.member!==id);data.tasks.forEach(t=>{if(t.member===id)t.member=''});data.notes.forEach(n=>{if(n.member===id)n.member=''});change()}))}
 
@@ -895,9 +902,9 @@ let rLast=0;
 function phoneAdd(a){const t=String(a.title||'').trim().slice(0,200),who=data.members.some(m=>m.id===a.member)?a.member:'',name=(data.members.find(m=>m.id===who)||FAMILY).name;
   if(!t)return 'Type something first';
   const okDay=s=>/^\d{4}-\d\d-\d\d$/.test(s||'');
-  if(a.kind==='chore'){if(!who)return 'Pick who does the chore';
+  if(a.kind==='chore'){
     const days=(Array.isArray(a.days)?a.days:[0,1,2,3,4,5,6]).map(Number).filter(d=>d>=0&&d<=6);
-    data.chores.push({id:uid(),title:t,member:who,days:days.length?days:[0,1,2,3,4,5,6],pts:[1,2,3,5].includes(+a.pts)?+a.pts:1});change();return `⭐ Chore for ${name}: ${t}`}
+    data.chores.push({id:uid(),title:t,member:who,days:days.length?days:[0,1,2,3,4,5,6],pts:[1,2,3,5].includes(+a.pts)?+a.pts:1});change();return who?`⭐ Chore for ${name}: ${t}`:`🙌 Up-for-grabs chore: ${t}`}
   if(a.kind==='note'){data.notes.unshift({id:uid(),text:t,member:who,color:NOTE_COLORS[data.notes.length%NOTE_COLORS.length]});change();return `📝 Note added`}
   if(a.kind==='meal'){const k=MEALS.find(x=>x[0]===a.meal)||MEALS[2],d=okDay(a.day)?a.day:dkey(new Date());setMeal(d,k[0],t,typeof a.rid==='string'&&a.rid.length<80?a.rid:'');return `🍽 ${k[1]} ${new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}: ${t}`}
   data.tasks.push({id:uid(),done:false,title:t,member:who,due:okDay(a.due)?a.due:''});change();return `✅ To do for ${name}: ${t}`}
