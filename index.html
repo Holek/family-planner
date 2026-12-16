@@ -26,7 +26,7 @@ header{display:flex;align-items:center;gap:.75rem;padding:1.1rem 2rem .7rem}
 #sync::before{content:'';width:.6rem;height:.6rem;border-radius:50%;background:#ffb020}
 #sync.ok::before{background:#36e06a;box-shadow:0 0 .4rem #36e06a}
 #sync.bad::before{background:#ff6b6b}
-.addi{border:1px solid var(--line);font-weight:650;white-space:nowrap}
+.addi{border:1px solid var(--line);white-space:nowrap;display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;padding:.45rem .9rem;flex:none}.addi b{font-size:1.2rem;font-weight:700}.addi small{font-size:.8rem;color:var(--mut)}
 /* weather strip (Today): next 24 hours of rain like the Snowglass snow chart, then the next days */
 #wxs{display:flex;gap:1rem;padding:0 2rem .6rem;align-items:stretch}
 .hrs{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.5rem .8rem .35rem;display:flex;flex-direction:column}
@@ -234,8 +234,9 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
 <header>
   <div class="clk"><div id="clock">--:--</div><div id="date"></div><div id="sync"></div></div>
   <div id="wx" hidden></div>
+  <button class="btn addi" data-f data-k="additem" data-act="addItem"><b>＋ Add new</b><small>chore · to do · meal · note</small></button>
   <nav id="tabs"></nav>
-  <div class="hr"><div id="hqr"></div><div class="hs2"><button class="btn addi" data-f data-k="additem" data-act="addItem">+ Add</button><button class="btn addi" data-f data-k="camsbtn" data-act="camShow">📷 Cams</button></div></div>
+  <div class="hr"><div id="hqr"></div></div>
 </header>
 <div id="wxs" hidden></div>
 <main id="main"></main>
@@ -435,7 +436,14 @@ function stars(mid,ws){let s=0;for(let i=0;i<7;i++){const d=addD(ws,i);data.chor
 
 /* ---------- views ---------- */
 const VIEWS=[['today','Today'],['week','Week'],['meals','Meals'],['chores','Chores'],['tasks','Tasks'],['notes','Notes'],['shop','🛒 Shop'],['settings','⚙']];
-function tabs(){$('#tabs').innerHTML=VIEWS.map(([k,l])=>`<button class="tab${view===k?' on':''}" data-f data-k="tab-${k}" data-tab="${k}">${l}</button>`).join('')}
+function tabs(){$('#tabs').innerHTML=VIEWS.map(([k,l])=>`<button class="tab${view===k?' on':''}" data-f data-k="tab-${k}" data-tab="${k}">${l}</button>`).join('')+`<button class="tab" data-f data-k="camsbtn" data-act="camShow">📷 Cams</button>`}
+/* Left/Right along the tab row: switch pages; ⚙ → 📷 Cams; Today ← goes over to ＋ Add new */
+function tabStep(dir){const el=document.activeElement;
+  if(el.dataset.k==='camsbtn'){if(dir==='left')go(VIEWS[VIEWS.length-1][0]);return}
+  const i=VIEWS.findIndex(v=>v[0]===view);
+  if(dir==='right'&&i===VIEWS.length-1){$('[data-k="camsbtn"]').focus();return}
+  if(dir==='left'&&i===0){const a=$('[data-k="additem"]');if(a){a.focus();return}}
+  go(VIEWS[(i+(dir==='right'?1:VIEWS.length-1))%VIEWS.length][0])}
 function render(){
   const ae=document.activeElement,fk=ae&&ae.dataset&&ae.dataset.k;
   try{rSoon()}catch(e){}
@@ -802,10 +810,7 @@ document.addEventListener('keydown',e=>{
     if(typing&&e.target.tagName==='TEXTAREA'){const ta=e.target,atTop=ta.selectionStart===0,atEnd=ta.selectionEnd===ta.value.length;if(dir==='up'&&!atTop||dir==='down'&&!atEnd)return}
     if(e.target.tagName==='SELECT')return;
     e.preventDefault();
-    if(document.activeElement.classList.contains('tab')&&(dir==='left'||dir==='right')){const i=VIEWS.findIndex(v=>v[0]===view);
-      /* Right from the last tab (⚙) goes over to + Add and 📷 Cams instead of wrapping back to Today */
-      if(dir==='right'&&i===VIEWS.length-1){const a=document.querySelector('[data-k="additem"]');if(a){a.focus();return}}
-      const n=VIEWS[(i+(dir==='right'?1:VIEWS.length-1))%VIEWS.length][0];go(n);return}
+    if(document.activeElement.classList.contains('tab')&&(dir==='left'||dir==='right')){tabStep(dir);return}
     move(dir);return}
   if(!typing&&/^[1-8]$/.test(k)&&$('#modal').hidden){go(VIEWS[+k-1][0]);return}
   if(!typing&&(k==='Enter'||e.keyCode===23)){const el=document.activeElement;if(el&&el.matches('[data-f]')&&!el.matches('button')){e.preventDefault()}}
@@ -858,7 +863,7 @@ function rCmd(c){
   rLast=Date.now();
   const modal=!$('#modal').hidden,el=document.activeElement;
   if(['up','down','left','right'].includes(c)){
-    if(!modal&&el&&el.classList.contains('tab')&&(c==='left'||c==='right')){const i=VIEWS.findIndex(v=>v[0]===view);go(VIEWS[(i+(c==='right'?1:VIEWS.length-1))%VIEWS.length][0])}
+    if(!modal&&el&&el.classList.contains('tab')&&(c==='left'||c==='right'))tabStep(c)
     else move(c)}
   else if(c==='ok'){if(el&&el.matches('[data-f]')){if(el.matches('input,textarea'))el.focus();else el.click()}else focusFirst()}
   else if(c==='back')window.fpBack();
