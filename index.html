@@ -467,7 +467,7 @@ function render(){
       ${bars.length?`<div class="bars" style="grid-template-rows:repeat(${lanes.length},auto)">${bars.map((x,i)=>{const w=who(evWho(x.e)),s0=new Date(x.e.start),cut=+s0<+ws,more=+new Date(x.e.end)>we;
         return `<div class="bar${cut?' cut':''}${more?' more':''}" style="--c:${w.color};grid-column:${x.a+1}/${x.b+2};grid-row:${x.l+1}" data-f data-k="bar-${i}" tabindex="-1"><span>${x.e.allDay?'':hm(s0)+' '}${esc(x.e.title)}</span><span class="badge">${esc(w.name)}</span></div>`}).join('')}</div>`:''}
       <div class="week">${[0,1,2,3,4,5,6].map(i=>{const d=addD(ws,i),evs=evOn(d).filter(e=>!multiDay(e)&&shown(e));
-        return `<div class="day${dkey(d)===dkey(t)?' today':''}"><h3>${DN[d.getDay()]} <span>${d.getDate()}</span>${dkey(d)===dkey(t)?'<em>Today</em>':''}</h3>${dayWx(d)}${mealLines(d,true).length?`<div class="meal">${mealLines(d,true).map(x=>x.e+' '+esc(x.t)).join(' · ')}</div>`:''}<div class="list">${evs.map((e,j)=>card(e,d,'c-'+i+'-'+j)).join('')||'<div class="empty">Free</div>'}</div></div>`}).join('')}</div>
+        return `<div class="day${dkey(d)===dkey(t)?' today':''}"><h3>${DN[d.getDay()]} <span>${d.getDate()}</span>${dkey(d)===dkey(t)?'<em>Today</em>':''}</h3>${dayWx(d)}${mealLines(d,true).length?`<div class="meal">${mealLines(d,true).map(x=>x.e+' '+esc(x.t)).join(' · ')}</div>`:''}<div class="list">${evs.map((e,j)=>card(e,d,'c-'+i+'-'+j)).join('')||`<div class="empty" data-f data-k="c-${i}-e" tabindex="-1">Free</div>`}</div></div>`}).join('')}</div>
     </div>`;
   }
   else if(view==='meals'){
@@ -761,6 +761,12 @@ function move(dir){
   const r=cur.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bs=1e9;
   /* inside the days, Left/Right stay among the days (so the edge slides the week instead of jumping to the header) */
   const grid=(dir==='left'||dir==='right')&&cur.closest('.wk2,table.meals');
+  /* Week days: Left/Right go to the next day's column, to the event nearest in height (a scrolling day is never skipped) */
+  const ck=grid&&view==='week'&&/^c-(\d)-/.exec(cur.dataset.k||'');
+  if(ck){const ni=+ck[1]+(dir==='right'?1:-1);
+    if(ni>=0&&ni<=6){const c=[...document.querySelectorAll(`[data-k^="c-${ni}-"]`)];let el=c[0],bd=1e9;
+      c.forEach(x=>{const q=x.getBoundingClientRect(),d=Math.abs(q.top+q.height/2-cy);if(d<bd){bd=d;el=x}});
+      if(el){el.focus();el.scrollIntoView({block:'nearest'});return}}}
   for(const el of grid?list.filter(x=>grid.contains(x)):list){if(el===cur)continue;const q=el.getBoundingClientRect(),x=q.left+q.width/2,y=q.top+q.height/2;
     const dx=x-cx,dy=y-cy;let along,side;
     if(dir==='right'){if(q.left<r.right-2&&dx<=4)continue;along=dx;side=Math.abs(dy)}
