@@ -802,7 +802,10 @@ document.addEventListener('keydown',e=>{
     if(typing&&e.target.tagName==='TEXTAREA'){const ta=e.target,atTop=ta.selectionStart===0,atEnd=ta.selectionEnd===ta.value.length;if(dir==='up'&&!atTop||dir==='down'&&!atEnd)return}
     if(e.target.tagName==='SELECT')return;
     e.preventDefault();
-    if(document.activeElement.classList.contains('tab')&&(dir==='left'||dir==='right')){const i=VIEWS.findIndex(v=>v[0]===view),n=VIEWS[(i+(dir==='right'?1:VIEWS.length-1))%VIEWS.length][0];go(n);return}
+    if(document.activeElement.classList.contains('tab')&&(dir==='left'||dir==='right')){const i=VIEWS.findIndex(v=>v[0]===view);
+      /* Right from the last tab (⚙) goes over to + Add and 📷 Cams instead of wrapping back to Today */
+      if(dir==='right'&&i===VIEWS.length-1){const a=document.querySelector('[data-k="additem"]');if(a){a.focus();return}}
+      const n=VIEWS[(i+(dir==='right'?1:VIEWS.length-1))%VIEWS.length][0];go(n);return}
     move(dir);return}
   if(!typing&&/^[1-8]$/.test(k)&&$('#modal').hidden){go(VIEWS[+k-1][0]);return}
   if(!typing&&(k==='Enter'||e.keyCode===23)){const el=document.activeElement;if(el&&el.matches('[data-f]')&&!el.matches('button')){e.preventDefault()}}
