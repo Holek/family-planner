@@ -550,8 +550,8 @@ function render(){
     const rows=[...data.members,FAMILY].flatMap(m=>data.chores.filter(c=>c.member===m.id).map(c=>({c,m:m.id?m:{...FAMILY,emoji:'🙌',name:'Up for grabs'}})));
     M.innerHTML=`<div class="score">${data.members.map(m=>{const e=earned(m,ws);return `<div style="--c:${m.color}">${m.emoji} ${esc(m.name)} <b>⭐ ${e.st}</b>${e.min?`<span class="pc"> / ${e.min} needed${e.st>=e.min?' ✓':` · ${e.min-e.st} to go`}</span>`:e.p?`<span class="pc"> / ${e.p} so far · ${e.pc}%</span>`:''}${e.a?`<span class="al">${money(e.amt)} of ${money(e.a)}</span>`:''}<i class="meter"><i style="width:${e.pc}%"></i></i></div>`}).join('')}</div>
     <table class="chart"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}">${DN[d.getDay()]} ${d.getDate()}</th>`).join('')}</tr>
-    ${rows.map(({c,m})=>`<tr style="--c:${m.color}"><td class="name"><button class="item" style="padding:0" data-f data-k="ec-${c.id}" data-act="editChore" data-id="${c.id}">${esc(c.title)}</button><small>${m.emoji} ${esc(m.name)} · ${c.pts||1}⭐</small></td>${days.map(d=>dueOn(c,d)?`<td><button class="cell${data.choreDone[choreKey(d,c)]?' on':''}" data-f data-k="cc-${c.id}-${d.getDay()}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}">${data.choreDone[choreKey(d,c)]?(c.member?'✓':who(doneBy(c,d)).emoji):''}</button></td>`:'<td><div class="cell na"></div></td>').join('')}</tr>`).join('')}
-    </table><div class="chips" style="margin-top:1rem"><button class="btn pri" data-f data-k="addc" data-act="addChore">+ Add chore</button><button class="btn" data-f data-k="binsb" data-act="bins">🗑 Garbage night</button></div>`;
+    ${rows.map(({c,m})=>`<tr style="--c:${m.color}"><td class="name"><button class="item" style="padding:0" data-f data-k="ec-${c.id}" data-act="editChore" data-id="${c.id}">${esc(c.title)}</button><small>${m.emoji} ${esc(m.name)} · ${c.pts||1}⭐</small></td>${days.map(d=>dueOn(c,d)?`<td><button class="cell${data.choreDone[choreKey(d,c)]?' on':''}" data-f data-k="cc-${c.id}-${d.getDay()}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}">${data.choreDone[choreKey(d,c)]?(c.member?'✓':who(doneBy(c,d)).emoji):''}</button></td>`:`<td><div class="cell na" data-f data-k="cc-${c.id}-${d.getDay()}" tabindex="-1"></div></td>`).join('')}</tr>`).join('')}
+    </table><button class="btn pri" style="margin-top:1rem" data-f data-k="addc" data-act="addChore">+ Add chore</button>`;
   }
   else if(view==='tasks'){
     const people=[...data.members,FAMILY];
@@ -847,6 +847,7 @@ function focusFirst(){if(TOUCH&&$('#modal').hidden)return;const f=focusables(),e
 function move(dir){
   const cur=document.activeElement,list=focusables();
   if(!cur||!list.includes(cur)){focusFirst();return}
+  if(dir==='left'&&cur.closest('table.chart td.name'))return; /* the chore name is the left edge of its row */
   const r=cur.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bs=1e9;
   /* inside the days, Left/Right stay among the days (so the edge slides the week instead of jumping to the header) */
   const grid=(dir==='left'||dir==='right')&&cur.closest('.wk2,table.meals');
