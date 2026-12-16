@@ -13,7 +13,11 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family
 body{display:flex;flex-direction:column;overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 [hidden]{display:none!important}
-header{display:flex;align-items:center;gap:.75rem;padding:1.1rem 2rem .7rem}
+header{display:grid;grid-template-columns:auto auto auto 1fr auto;grid-template-rows:auto auto;column-gap:1.4rem;row-gap:.55rem;align-items:center;padding:.7rem 2rem .6rem}
+/* TV header: the page menu across the top, clock / weather / Add new below it, the QR on the right over both rows */
+header>nav{grid-row:1;grid-column:1/5;justify-self:start;margin:0}
+header>.clk{grid-row:2;grid-column:1}header>#wx{grid-row:2;grid-column:2}header>.addi{grid-row:2;grid-column:3}
+header>.hr{grid-row:1/3;grid-column:5;margin:0}
 #clock{font-size:3.2rem;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.05}
 #date{font-size:1.15rem;color:var(--mut);margin-top:.2rem;white-space:nowrap}
 #wx{font-size:1.1rem;color:var(--mut);line-height:1.5;border-left:1px solid var(--line);padding-left:1.4rem}
@@ -138,7 +142,7 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 .score b{color:var(--acc);font-size:1.6rem}
 /* header QR codes */
 #hqr{display:flex;gap:.5rem}
-#hqr{margin:-1rem 0 -.8rem}
+#hqr{margin:0}
 #hqr div{display:flex;flex-direction:row-reverse;align-items:center;gap:.4rem;font-size:.85rem;color:var(--mut)}
 #hqr span{writing-mode:vertical-rl;transform:rotate(180deg)}
 #hqr i{display:block;background:#fff;padding:0;border-radius:.35rem;line-height:0}
@@ -214,7 +218,7 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
 @media (max-width:760px){
  html{font-size:13px}
  body{overflow:auto}
- header{flex-wrap:wrap;padding:.8rem 1rem .4rem;gap:.8rem}
+ header{display:flex;flex-wrap:wrap;padding:.8rem 1rem .4rem;gap:.8rem}
  #clock{font-size:2.4rem}
  .hr{margin-left:0}
  #hqr{display:none}
