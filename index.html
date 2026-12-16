@@ -186,7 +186,9 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
 #modal form.rx{width:min(68rem,96vw);height:min(52rem,92vh);grid-template-rows:auto auto auto 1fr auto;align-content:stretch}
 .rx .rlist{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(16rem,1fr));gap:.5rem;align-content:start;padding:.2rem}
 .rx .rlist .item{background:rgba(255,255,255,.045);border:1px solid var(--line);font-weight:600;padding:.6rem .75rem}
-.rx .chips{max-height:7.5rem;overflow:auto;padding:.2rem}
+.rx .chips{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:.2rem;scrollbar-width:none}.rx .chips .chip{flex:none}
+.rx .rlist .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rx .rlist .messy{color:#ffb020;font-weight:600}
 .rx .chip small{opacity:.6;margin-left:.3rem}
 #modal form.rv{width:min(72rem,96vw);max-height:94vh;grid-template-rows:auto auto 1fr auto}
 .rv .cols2{display:grid;grid-template-columns:minmax(16rem,1fr) 1.4fr;gap:1.2rem;overflow:auto;min-height:0}
@@ -723,6 +725,11 @@ Object.assign(ACT,{
 setTimeout(loadGroc,3000);setInterval(()=>{if(!document.hidden)loadGroc()},5*60e3);
 /* ---------- recipes (Paprika, copied into Drive by google/Groceries.gs) ---------- */
 const rx={list:null,cats:[],err:'',busy:null};
+/* some Paprika names are whole Facebook captions: show a tidy name and flag them so they can be fixed in Paprika */
+const messy=n=>String(n||'').length>70||/#\w|\s\|\s|\.{3,}|\n/.test(n||'');
+function cleanName(n){let s=String(n||'').replace(/\s+/g,' ').trim();const parts=s.split(/\s\|\s/);if(parts[0].replace(/#\S+/g,'').trim().length>3)s=parts[0];
+  s=s.replace(/#\S+/g,'').replace(/\.{3,}|…/g,' ').replace(/\s+/g,' ').trim().replace(/[\s.!,:;-]+$/,'');
+  if(s.length>60)s=s.slice(0,60).replace(/\s+\S*$/,'')+'…';return s||String(n||'Recipe').slice(0,60)}
 try{const c=JSON.parse(localStorage.getItem('fp-recipes')||'null');if(c){rx.list=c.recipes;rx.cats=c.cats}}catch(e){}
 function loadRecipes(force){
   if(!cfg.backend)return Promise.resolve();
@@ -749,11 +756,13 @@ function pickRecipe(onPick,opts){
   function draw(){
     if(!rx.list){$('#rxl').innerHTML=`<div class="emptyc">${rx.err?esc(rx.err):'Loading your recipes…'}</div>`;$('#rxc').innerHTML='';return}
     const favN=rx.list.filter(r=>r.fav).length;
-    $('#rxc').innerHTML=[['','All',rx.list.length]].concat(favN?[['★','★ Favourites',favN]]:[]).concat(rx.cats.map(c=>[c.name,c.name,c.n]))
+    const badN=rx.list.filter(r=>messy(r.name)).length;
+    $('#rxc').innerHTML=[['','All',rx.list.length]].concat(favN?[['★','★ Favourites',favN]]:[]).concat(rx.cats.map(c=>[c.name,c.name,c.n])).concat(badN?[['!','⚠ Fix in Paprika',badN]]:[])
       .map(([v,l,n])=>`<button type="button" class="chip${v===cat?' on':''}" data-f data-cat="${esc(v)}">${esc(l)}<small>${n}</small></button>`).join('');
     const words=q.toLowerCase().split(/\s+/).filter(String);
-    const hits=rx.list.filter(r=>(!cat||(cat==='★'?r.fav:r.cats.includes(cat)))&&words.every(w=>r.name.toLowerCase().includes(w)));
-    $('#rxl').innerHTML=hits.map(r=>`<button type="button" class="item" data-f data-k="rx-${esc(r.id)}" data-rid="${esc(r.id)}"><span class="lbl">${r.fav?'★ ':''}${esc(r.name)}<small>${esc(r.cats.slice(0,2).join(', '))}${fmtTime(r.time)}</small></span></button>`).join('')
+    const hits=rx.list.filter(r=>(!cat||(cat==='★'?r.fav:cat==='!'?messy(r.name):r.cats.includes(cat)))&&words.every(w=>r.name.toLowerCase().includes(w)));
+    $('#rxl').innerHTML=(cat==='!'?'<div class="emptyc" style="grid-column:1/-1">These recipe names are long captions or hashtags (often saved from Facebook). Rename them in the Paprika app and they’ll tidy up here after the next recipe sync.</div>':'')
+      +hits.map(r=>`<button type="button" class="item" data-f data-k="rx-${esc(r.id)}" data-rid="${esc(r.id)}"><span class="lbl"><span class="nm">${r.fav?'★ ':''}${esc(cleanName(r.name))}</span><small>${messy(r.name)?'<span class="messy">⚠ messy name · </span>':''}${esc(r.cats.slice(0,2).join(', '))}${fmtTime(r.time)}</small></span></button>`).join('')
       ||`<div class="emptyc">${rx.old&&cat?'Categories show after the recipes are copied again (run syncRecipes in the Google script).':'No recipes match.'}</div>`;
   }
   draw();loadRecipes().then(()=>{if(M.contains(fm))draw()});
@@ -761,7 +770,7 @@ function pickRecipe(onPick,opts){
   fm.elements.q.addEventListener('input',e=>{q=e.target.value.trim();draw()});
   fm.addEventListener('click',e=>{
     const c=e.target.closest('[data-cat]');if(c){cat=c.dataset.cat;draw();const n=fm.querySelector(`[data-cat="${CSS.escape(cat)}"]`);n&&n.focus();return}
-    const r=e.target.closest('[data-rid]');if(r){const x=rx.list.find(y=>y.id===r.dataset.rid);close();onPick(x);return}
+    const r=e.target.closest('[data-rid]');if(r){const x=rx.list.find(y=>y.id===r.dataset.rid);close();onPick(Object.assign({},x,{name:cleanName(x.name)}));return}
     const b=e.target.closest('[data-rx]');if(b){close();if(b.dataset.rx==='own')opts.typeOwn()}});
   setTimeout(()=>{const f=TOUCH?fm.elements.q:(fm.querySelector('[data-rid]')||fm.querySelector('[data-cat]')||fm.elements.q);f&&f.focus()},50);
 }
@@ -769,13 +778,13 @@ function pickRecipe(onPick,opts){
 async function showRecipe(id,acts){
   const ra=document.activeElement;modalReturn=ra&&ra.dataset&&ra.dataset.k||'';
   const M=$('#modal'),base=(rx.list||[]).find(r=>r.id===id)||{name:'Recipe'};
-  M.innerHTML=`<form class="rv"><h3>${esc(base.name)}</h3><div class="meta">Loading…</div><div></div><div class="mbtns"><button type="button" class="btn" data-f data-rv="close">Close</button></div></form>`;M.hidden=false;
+  M.innerHTML=`<form class="rv"><h3>${esc(cleanName(base.name))}</h3><div class="meta">Loading…</div><div></div><div class="mbtns"><button type="button" class="btn" data-f data-rv="close">Close</button></div></form>`;M.hidden=false;
   M.querySelector('[data-rv]').addEventListener('click',close);
   let r;try{const res=await fetch(S.url('g_recipe')+'&id='+encodeURIComponent(id));r=await res.json();if(r.error)throw new Error(r.error)}
   catch(e){if(!M.hidden)M.querySelector('.meta').textContent=/unknown action/.test(e.message)?'Update the Google script (new Groceries.gs) to see recipes.':String(e.message||e);return}
   if(M.hidden)return;
   const ing=String(r.ing||'').split('\n').map(x=>x.trim()).filter(String);
-  M.innerHTML=`<form class="rv"><h3>${esc(r.name)}</h3><div class="meta">${[r.time&&'⏱ '+esc(r.time),r.serv&&'🍽 '+esc(r.serv),r.cats.length&&esc(r.cats.join(', '))].filter(Boolean).join(' · ')}</div>
+  M.innerHTML=`<form class="rv"><h3>${esc(cleanName(r.name))}${messy(r.name)?' <small style="color:#ffb020;font-size:1rem">⚠ messy name in Paprika</small>':''}</h3><div class="meta">${[r.time&&'⏱ '+esc(r.time),r.serv&&'🍽 '+esc(r.serv),r.cats.length&&esc(r.cats.join(', '))].filter(Boolean).join(' · ')}</div>
     <div class="cols2"><div><label>Ingredients · tick what you need to buy</label><div class="ing">${ing.map((x,i)=>/:$/.test(x)&&x.length<40?`<b style="margin-top:.4rem">${esc(x)}</b>`:`<button type="button" class="chip" data-f data-k="ing-${i}" data-ing="${i}">${esc(x)}</button>`).join('')}</div></div>
       <div class="dir">${esc(r.dir||'No steps saved for this recipe.')}</div></div>
     <div class="mbtns"><button type="button" class="btn pri" data-f data-rv="buy" disabled>Add to ${esc(groc.list)}</button>${(acts||[]).map((a,i)=>`<button type="button" class="btn" data-f data-rv="a${i}">${esc(a.label)}</button>`).join('')}<button type="button" class="btn" data-f data-rv="close">Close</button></div></form>`;
@@ -786,7 +795,7 @@ async function showRecipe(id,acts){
     const c=e.target.closest('[data-ing]');if(c){c.classList.toggle('on');upd();return}
     const b=e.target.closest('[data-rv]');if(!b)return;const k=b.dataset.rv;
     if(k==='close'){close();return}
-    if(k==='buy'){const items=[...fm.querySelectorAll('[data-ing].on')].map(x=>({title:ing[+x.dataset.ing],note:'For: '+r.name}));buyB.disabled=true;buyB.textContent='Adding…';
+    if(k==='buy'){const items=[...fm.querySelectorAll('[data-ing].on')].map(x=>({title:ing[+x.dataset.ing],note:'For: '+cleanName(r.name)}));buyB.disabled=true;buyB.textContent='Adding…';
       try{const j=await grocPost({a:'g_add',items});toast(`Added ${j.added.length}${j.skipped.length?`, ${j.skipped.length} already on the list`:''}`);fm.querySelectorAll('[data-ing].on').forEach(x=>x.classList.remove('on'));loadGroc()}
       catch(err){toast(/not connected/.test(err.message)?'Connect Microsoft To Do first':'Could not add to the list')}upd();return}
     const a=(acts||[])[+k.slice(1)];if(a){close();a.fn(r)}});

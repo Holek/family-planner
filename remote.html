@@ -107,6 +107,10 @@ $('#typeF').addEventListener('submit',e=>{e.preventDefault();const v=$('#typeI')
 /* Paprika recipes come straight from the family's Google script (its address is in this page's link) */
 const P=new URLSearchParams(rest),SCRIPT=P.get('s')&&P.get('k')?'https://script.google.com/macros/s/'+P.get('s')+'/exec?k='+encodeURIComponent(P.get('k')):'';
 const RX={list:null,cats:[],cat:'',err:'',rid:''};
+const messy=n=>String(n||'').length>70||/#\w|\s\|\s|\.{3,}|\n/.test(n||'');
+function cleanName(n){let s=String(n||'').replace(/\s+/g,' ').trim();const parts=s.split(/\s\|\s/);if(parts[0].replace(/#\S+/g,'').trim().length>3)s=parts[0];
+  s=s.replace(/#\S+/g,'').replace(/\.{3,}|…/g,' ').replace(/\s+/g,' ').trim().replace(/[\s.!,:;-]+$/,'');
+  if(s.length>60)s=s.slice(0,60).replace(/\s+\S*$/,'')+'…';return s||String(n||'Recipe').slice(0,60)}
 function rxLoad(){if(RX.list||RX.busy)return;if(!SCRIPT){RX.err='Open this page from the QR on the TV to see recipes.';rxRender();return}
   RX.busy=1;fetch(SCRIPT+'&a=g_recipes').then(r=>r.json()).then(j=>{if(j.error)throw new Error(j.error);RX.list=j.recipes||[];RX.cats=j.cats||[]})
     .catch(e=>{RX.err=/unknown action|bad key/.test(e.message)?'Update the Google script to see recipes.':'Can’t reach your recipes right now.'}).finally(()=>{RX.busy=0;rxRender()})}
@@ -114,8 +118,8 @@ function rxRender(){const l=$('#rxl'),c=$('#rxc');if(!RX.list){l.innerHTML=`<spa
   const fav=RX.list.filter(r=>r.fav).length;
   c.innerHTML=[['','All']].concat(fav?[['★','★ Favourites']]:[]).concat(RX.cats.map(x=>[x.name,x.name])).map(([v,n])=>`<button type="button" data-rc="${esc(v)}" class="${RX.cat===v?'on':''}">${esc(n)}</button>`).join('');
   const w=$('#rxq').value.toLowerCase().split(/\s+/).filter(Boolean),hits=RX.list.filter(r=>(!RX.cat||(RX.cat==='★'?r.fav:(r.cats||[]).includes(RX.cat)))&&w.every(x=>r.name.toLowerCase().includes(x)));
-  l.innerHTML=hits.slice(0,150).map(r=>`<button type="button" data-rid="${esc(r.id)}">${r.fav?'★ ':''}${esc(r.name)}<small>${esc((r.cats||[]).slice(0,2).join(', '))}</small></button>`).join('')||'<span class="mut">No recipes match.</span>'}
-function rxPick(r){RX.rid=r.id;$('#aT').value=r.name;$('#rxn').textContent='📖 '+r.name;$('#rxsel').hidden=false;$('#aT').scrollIntoView({block:'center',behavior:'smooth'})}
+  l.innerHTML=hits.slice(0,150).map(r=>`<button type="button" data-rid="${esc(r.id)}">${r.fav?'★ ':''}${esc(cleanName(r.name))}<small>${messy(r.name)?'⚠ messy name in Paprika · ':''}${esc((r.cats||[]).slice(0,2).join(', '))}</small></button>`).join('')||'<span class="mut">No recipes match.</span>'}
+function rxPick(r){RX.rid=r.id;$('#aT').value=cleanName(r.name);$('#rxn').textContent='📖 '+cleanName(r.name);$('#rxsel').hidden=false;$('#aT').scrollIntoView({block:'center',behavior:'smooth'})}
 $('#rxq').addEventListener('input',rxRender);
 $('#aT').addEventListener('input',()=>{if(RX.rid){RX.rid='';$('#rxsel').hidden=true}});
 const A={kind:'task',who:'',days:[0,1,2,3,4,5,6],pts:1,meal:'d'},DN=['Su','Mo','Tu','We','Th','Fr','Sa'];
