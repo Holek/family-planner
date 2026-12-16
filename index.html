@@ -275,7 +275,7 @@ function sampleEvents(){
   return [E(0,8,0,30,'School drop-off','m1'),E(0,15,30,60,'Soccer practice','m3'),E(0,18,0,60,'Family dinner',''),E(0,19,30,45,'Piano lesson','m4'),E(1,9,0,60,'Dentist','m2'),E(1,16,0,90,'Swim club','m4'),E(2,12,0,60,'Lunch with Pat','m1'),E(2,17,0,60,'Soccer practice','m3'),E(3,10,0,120,'Work offsite','m2'),E(4,18,30,120,'Movie night',''),E(5,9,30,90,'Soccer game','m3'),E(5,14,0,180,'Birthday party','m4'),E(6,11,0,60,'Brunch at Grandma’s',''),E(0,13,0,90,'Hockey','m5'),E(3,16,30,60,'Hockey','m5'),A(-1,4,'Grandparents visiting',''),A(2,5,'Ski trip','m1'),A(0,2,'Science fair week','m4'),E(0,22,0,180,'Late flight home','m2')];
 }
 let data=load(LS);if(!data||data.sample)data=sample();let cfg=Object.assign({backend:'',refreshMin:10,sampleEvents:true},load(LSC)||{});
-let events=[],calendars=[],view=(new URLSearchParams(location.search).get('view')||'today'),weekOff=0,dirty=false,lastSync='',syncErr='';
+let events=[],calendars=[],view=(new URLSearchParams(location.search).get('view')||'today'),weekOff=0,dayOff=0,dirty=false,lastSync='',syncErr='';
 function load(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(data));localStorage.setItem(LSC,JSON.stringify(cfg))}catch(e){}}
 function change(){data.sample=false;data.rev=Date.now();dirty=true;saveLocal();render();pushSoon()}
@@ -455,13 +455,13 @@ function render(){
       </div></section>`}).join('')}</div>`;
   }
   else if(view==='week'){
-    const ws=addD(weekStart(t),weekOff*7),we=+addD(ws,7),col=x=>Math.floor((+sod(x)-+ws)/DAY+.01);
+    const ws=addD(weekStart(t),weekOff*7+dayOff),we=+addD(ws,7),col=x=>Math.floor((+sod(x)-+ws)/DAY+.01);
     const inWeek=events.filter(e=>+new Date(e.start)<we&&+new Date(e.end)>+ws&&shown(e));
     /* bars: multi-day events packed into lanes */
     const bars=inWeek.filter(multiDay).map(e=>({e,a:Math.max(0,col(new Date(e.start))),b:Math.min(6,col(new Date(+new Date(e.end)-1)))})).sort((x,y)=>x.a-y.a||(y.b-y.a)-(x.b-x.a));
     const lanes=[];bars.forEach(x=>{let l=lanes.findIndex(end=>end<x.a);if(l<0){l=lanes.length;lanes.push(-1)}lanes[l]=x.b;x.l=l});
     const people=[...data.members,FAMILY],hid=cfg.hide||[];
-    M.innerHTML=`<div class="wkbar"><button class="btn" data-f data-k="wprev" data-act="wk" data-d="-1">‹ Prev</button><b>${ws.toLocaleDateString(undefined,{month:'long',day:'numeric'})} – ${addD(ws,6).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})}</b><button class="btn" data-f data-k="wnext" data-act="wk" data-d="1">Next ›</button>${weekOff?'<button class="btn" data-f data-k="wnow" data-act="wk" data-d="0">This week</button>':''}
+    M.innerHTML=`<div class="wkbar"><button class="btn" data-f data-k="wprev" data-act="wk" data-d="-1">‹ Prev</button><b>${ws.toLocaleDateString(undefined,{month:'long',day:'numeric'})} – ${addD(ws,6).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})}</b><button class="btn" data-f data-k="wnext" data-act="wk" data-d="1">Next ›</button>${weekOff||dayOff?'<button class="btn" data-f data-k="wnow" data-act="wk" data-d="0">This week</button>':''}
       <span class="who">${people.map(p=>`<button class="pchip${hid.includes(p.id)?'':' on'}" style="--c:${p.color}" data-f data-k="pc-${p.id}" data-act="hideWho" data-m="${p.id}"><span class="box">${hid.includes(p.id)?'':'✓'}</span>${p.emoji} ${esc(p.name)}</button>`).join('')}</span></div>
     <div class="wk2">
       ${bars.length?`<div class="bars" style="grid-template-rows:repeat(${lanes.length},auto)">${bars.map((x,i)=>{const w=who(evWho(x.e)),s0=new Date(x.e.start),cut=+s0<+ws,more=+new Date(x.e.end)>we;
@@ -471,8 +471,8 @@ function render(){
     </div>`;
   }
   else if(view==='meals'){
-    const ws=addD(weekStart(t),weekOff*7),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
-    M.innerHTML=`<div class="wkbar"><button class="btn" data-f data-k="mprev" data-act="wk" data-d="-1">‹ Prev</button><b>Meals · ${ws.toLocaleDateString(undefined,{month:'long',day:'numeric'})} – ${addD(ws,6).toLocaleDateString(undefined,{month:'long',day:'numeric'})}</b><button class="btn" data-f data-k="mnext" data-act="wk" data-d="1">Next ›</button>${weekOff?'<button class="btn" data-f data-k="mnow" data-act="wk" data-d="0">This week</button>':''}${cfg.backend?'<button class="btn" data-f data-k="mrx" data-act="recipes">📖 Recipes</button>':''}</div>
+    const ws=addD(weekStart(t),weekOff*7+dayOff),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
+    M.innerHTML=`<div class="wkbar"><button class="btn" data-f data-k="mprev" data-act="wk" data-d="-1">‹ Prev</button><b>Meals · ${ws.toLocaleDateString(undefined,{month:'long',day:'numeric'})} – ${addD(ws,6).toLocaleDateString(undefined,{month:'long',day:'numeric'})}</b><button class="btn" data-f data-k="mnext" data-act="wk" data-d="1">Next ›</button>${weekOff||dayOff?'<button class="btn" data-f data-k="mnow" data-act="wk" data-d="0">This week</button>':''}${cfg.backend?'<button class="btn" data-f data-k="mrx" data-act="recipes">📖 Recipes</button>':''}</div>
     <table class="chart meals"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}">${DN[d.getDay()]} ${d.getDate()}</th>`).join('')}</tr>
     ${MEALS.map(([k,l,e])=>`<tr><td class="name" style="--c:#ffd166">${e} ${l}</td>${days.map(d=>{const v=mealDay(d)[k]||'';return `<td><button class="mcell${v?' on':''}${dkey(d)===dkey(t)?' today':''}" data-f data-k="ml-${k}-${dkey(d)}" data-act="editMeal" data-day="${dkey(d)}" data-m="${k}">${v?esc(v)+(mealDay(d)[k+'r']?' <span class="rb">📖</span>':''):'+'}</button></td>`}).join('')}</tr>`).join('')}
     </table><p class="hint">Press OK on a box to pick a Paprika recipe (browse by category or search) or type the meal. 📖 means it’s a recipe: OK opens it. Dinner also shows on each day of the Week screen, and today’s meals show in the Family column on Today.</p>`;
@@ -600,7 +600,7 @@ const ACT={
         if(!g){toast('Couldn’t find '+v.q);return}
         data.place={name:[g.name,g.admin1,g.country_code].filter(Boolean).join(', '),lat:g.latitude,lon:g.longitude};change();weather();toast('Weather for '+data.place.name)}).catch(()=>toast('Couldn’t look that up'))})},
   hideWho(b){const h=cfg.hide||(cfg.hide=[]),m=b.dataset.m,i=h.indexOf(m);if(i<0)h.push(m);else h.splice(i,1);saveLocal();render()},
-  wk(b){const d=+b.dataset.d;weekOff=d?weekOff+d:0;render()},
+  wk(b){const d=+b.dataset.d;weekOff=d?weekOff+d:0;if(!d)dayOff=0;render()},
   setBackend(){form('Connect Google script',[{name:'url',label:'Web app address from Apps Script (ends in /exec?k=…)',value:cfg.backend,ph:'https://script.google.com/macros/s/…/exec?k=…'}],v=>{
       if(v.url&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(v.url)){toast('That doesn’t look like an Apps Script address');return false}
       cfg.backend=v.url;if(v.url)cfg.useGoogle=false;saveLocal();lastSync='';syncErr='';if(cfg.backend){pull().then(pullEvents)}else pullEvents();render()})},
@@ -749,7 +749,7 @@ function setMeal(day,k,text,rid){const ms=data.meals||(data.meals={}),m=ms[day]|
   const old=dkey(addD(new Date(),-56));Object.keys(ms).forEach(x=>{if(x<old)delete ms[x]});change()}
 function browseRecipes(){pickRecipe(x=>showRecipe(x.id,[{label:'📅 Plan it',fn:()=>planRecipe(x)}]))}
 Object.assign(ACT,{recipes(){browseRecipes()}});
-function go(v){view=v;weekOff=0;render();const t=document.querySelector(`[data-tab="${v}"]`);t&&t.focus()}
+function go(v){view=v;weekOff=0;dayOff=0;render();const t=document.querySelector(`[data-tab="${v}"]`);t&&t.focus()}
 
 /* ---------- remote control (d-pad spatial navigation) ---------- */
 function focusables(){const scope=$('#modal').hidden?document:$('#modal');return [...scope.querySelectorAll('[data-f]')].filter(el=>{const r=el.getBoundingClientRect();return r.width&&r.height})}
@@ -759,7 +759,9 @@ function move(dir){
   const cur=document.activeElement,list=focusables();
   if(!cur||!list.includes(cur)){focusFirst();return}
   const r=cur.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bs=1e9;
-  for(const el of list){if(el===cur)continue;const q=el.getBoundingClientRect(),x=q.left+q.width/2,y=q.top+q.height/2;
+  /* inside the days, Left/Right stay among the days (so the edge slides the week instead of jumping to the header) */
+  const grid=(dir==='left'||dir==='right')&&cur.closest('.wk2,table.meals');
+  for(const el of grid?list.filter(x=>grid.contains(x)):list){if(el===cur)continue;const q=el.getBoundingClientRect(),x=q.left+q.width/2,y=q.top+q.height/2;
     const dx=x-cx,dy=y-cy;let along,side;
     if(dir==='right'){if(q.left<r.right-2&&dx<=4)continue;along=dx;side=Math.abs(dy)}
     else if(dir==='left'){if(q.right>r.left+2&&dx>=-4)continue;along=-dx;side=Math.abs(dy)}
@@ -768,6 +770,13 @@ function move(dir){
     if(along<=0)continue;const s=along+side*2.2;if(s<bs){bs=s;best=el}}
   /* the week bar can wrap onto two lines: Left from the first person goes back to the week arrows, Right from the arrows to the people */
   if((dir==='left'||dir==='right')&&cur.closest('.wkbar')){const row=list.filter(x=>x.closest('.wkbar')),i=row.indexOf(cur),n=row[i+(dir==='left'?-1:1)];if(n)best=n}
+  /* Week and Meals: Right past the last day (or Left past the first) slides the 7 days along by one */
+  if(!best&&(dir==='left'||dir==='right')&&(view==='week'||view==='meals')&&$('#modal').hidden&&cur.closest('.week,.bars,table.meals')){
+    dayOff+=dir==='right'?1:-1;render();
+    const col=dir==='right'?6:0;let el=null;
+    if(view==='meals'){const row=cur.closest('tr'),rows=[...document.querySelectorAll('table.meals tr')],r=rows[row?[...row.parentNode.children].indexOf(row):1];el=r&&r.querySelectorAll('.mcell')[col]}
+    else el=document.querySelector(`[data-k^="c-${col}-"]`)||[...document.querySelectorAll('.week .day')][col]&&document.querySelector('[data-k^="bar-"]');
+    if(el)el.focus();else focusFirst();return}
   if(best){best.focus();best.scrollIntoView({block:'nearest',inline:'nearest'})}
   else if(dir==='up'&&$('#modal').hidden){const t=document.querySelector('.tab.on');t&&t.focus()}
 }
@@ -827,7 +836,7 @@ function remoteUrl(){const e=editUrl(),h=e.indexOf('#'),m=!gOn()&&(cfg.backend||
   return location.origin+location.pathname.replace(/[^/]*$/,'')+'remote.html#'+rTopic+(m?'&s='+m[1]+'&k='+m[2]:h>0?'&'+e.slice(h+1):'')}
 let rLast=0;
 function rState(){if(!rLast||Date.now()-rLast>10*60e3)return;
-  const ws=addD(weekStart(new Date()),weekOff*7),hid=cfg.hide||[];
+  const ws=addD(weekStart(new Date()),weekOff*7+dayOff),hid=cfg.hide||[];
   const s={view,weekTxt:ws.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' – '+addD(ws,6).toLocaleDateString(undefined,{month:'short',day:'numeric'}),
     people:[...data.members,FAMILY].map(p=>({id:p.id,name:p.name,emoji:p.emoji,color:p.color,hidden:hid.includes(p.id)}))};
   fetch(RELAY+rTopic,{method:'POST',body:'s:'+JSON.stringify(s)}).catch(()=>{})}
@@ -843,7 +852,7 @@ function rCmd(c){
   else if(c==='ok'){if(el&&el.matches('[data-f]')){if(el.matches('input,textarea'))el.focus();else el.click()}else focusFirst()}
   else if(c==='back')window.fpBack();
   else if(c.startsWith('v:')){if(modal)close();if(VIEWS.some(v=>v[0]===c.slice(2)))go(c.slice(2))}
-  else if(c.startsWith('wk:')){if(modal)close();if(view!=='week'&&view!=='meals')go('week');const d=+c.slice(3);weekOff=d?weekOff+d:0;render()}
+  else if(c.startsWith('wk:')){if(modal)close();if(view!=='week'&&view!=='meals')go('week');const d=+c.slice(3);weekOff=d?weekOff+d:0;if(!d)dayOff=0;render()}
   else if(c.startsWith('p:')){if(view!=='week')go('week');ACT.hideWho({dataset:{m:c.slice(2)}})}
   else if(c.startsWith('t:')){if(el&&el.matches('input,textarea')){el.value=c.slice(2);el.dispatchEvent(new Event('input',{bubbles:true}))}else toast('Pick a text box on the TV first')}
   rSoon()}
