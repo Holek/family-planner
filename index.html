@@ -262,19 +262,14 @@ const EMOJI=['🙂','😎','🦄','🐶','🐱','⚽','🎨','🎮','🌸','🚀
 const LS='fp-data-v1',LSC='fp-config-v1';
 function sample(){
   const m=[{id:'m1',name:'Dallas',color:COLORS[0],emoji:'😎'},{id:'m2',name:'Rebecca',color:COLORS[1],emoji:'🌸'},{id:'m3',name:'Nicole',color:COLORS[2],emoji:'🎨',allowance:10},{id:'m4',name:'Hayden',color:COLORS[3],emoji:'🚀',allowance:10},{id:'m5',name:'Walker',color:COLORS[4],emoji:'⚽',allowance:5}];
-  const all=[0,1,2,3,4,5,6];
-  return {rev:0,sample:true,members:m,calMap:{},
-    chores:[{id:uid(),title:'Make bed',member:'m3',days:all,pts:1},{id:uid(),title:'Make bed',member:'m4',days:all,pts:1},{id:uid(),title:'Feed the dog',member:'m3',days:[1,3,5],pts:2},{id:uid(),title:'Feed the dog',member:'m4',days:[0,2,4,6],pts:2},{id:uid(),title:'Empty dishwasher',member:'m4',days:[1,2,3,4,5],pts:2},{id:uid(),title:'Take out bins',member:'m1',days:[2],pts:1},{id:uid(),title:'Water plants',member:'m2',days:[0,3],pts:1},{id:uid(),title:'Tidy room',member:'m5',days:[0,3,6],pts:2},{id:uid(),title:'Set the table',member:'m5',days:[1,2,3,4,5],pts:1}],
-    choreDone:{},
-    tasks:[{id:uid(),title:'Book dentist',member:'m2',due:'',done:false},{id:uid(),title:'Return library books',member:'m3',due:dkey(addD(new Date(),2)),done:false},{id:uid(),title:'Buy birthday gift',member:'m1',due:dkey(addD(new Date(),4)),done:false},{id:uid(),title:'Science project',member:'m4',due:dkey(addD(new Date(),5)),done:false}],
-    notes:[{id:uid(),text:'Grocery: milk, eggs, apples, pasta',member:'',color:NOTE_COLORS[0]},{id:uid(),text:'Movie night Friday! 🍿',member:'m4',color:NOTE_COLORS[2]},{id:uid(),text:'Wi-Fi guest password is on the fridge',member:'m1',color:NOTE_COLORS[3]}]};
+  return {rev:0,sample:true,members:m,calMap:{},chores:[],choreDone:{},tasks:[],notes:[]};
 }
 function sampleEvents(){
   const t=sod(new Date()),E=(d,h,m,dur,title,who)=>{const s=new Date(addD(t,d));s.setHours(h,m);return {title,start:s.toISOString(),end:new Date(+s+dur*6e4).toISOString(),allDay:false,cal:'sample',who}};
   const A=(d,n,title,who)=>({title,start:new Date(addD(t,d)).toISOString(),end:new Date(addD(t,d+n)).toISOString(),allDay:true,cal:'sample',who});
   return [E(0,8,0,30,'School drop-off','m1'),E(0,15,30,60,'Soccer practice','m3'),E(0,18,0,60,'Family dinner',''),E(0,19,30,45,'Piano lesson','m4'),E(1,9,0,60,'Dentist','m2'),E(1,16,0,90,'Swim club','m4'),E(2,12,0,60,'Lunch with Pat','m1'),E(2,17,0,60,'Soccer practice','m3'),E(3,10,0,120,'Work offsite','m2'),E(4,18,30,120,'Movie night',''),E(5,9,30,90,'Soccer game','m3'),E(5,14,0,180,'Birthday party','m4'),E(6,11,0,60,'Brunch at Grandma’s',''),E(0,13,0,90,'Hockey','m5'),E(3,16,30,60,'Hockey','m5'),A(-1,4,'Grandparents visiting',''),A(2,5,'Ski trip','m1'),A(0,2,'Science fair week','m4'),E(0,22,0,180,'Late flight home','m2')];
 }
-let data=load(LS);if(!data||data.sample)data=sample();let cfg=Object.assign({backend:'',refreshMin:10,sampleEvents:true},load(LSC)||{});
+let data=load(LS);if(!data||data.sample)data=sample();let cfg=Object.assign({backend:'',refreshMin:10,sampleEvents:false},load(LSC)||{});
 let events=[],calendars=[],view=(new URLSearchParams(location.search).get('view')||'today'),weekOff=0,dayOff=0,dirty=false,lastSync='',syncErr='';
 function load(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(data));localStorage.setItem(LSC,JSON.stringify(cfg))}catch(e){}}
