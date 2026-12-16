@@ -851,6 +851,16 @@ if(!/^fp-[a-z0-9]{20}$/.test(rTopic||'')){rTopic='fp-'+Array.from(crypto.getRand
 function remoteUrl(){const e=editUrl(),h=e.indexOf('#'),m=!gOn()&&(cfg.backend||'').match(/^https:\/\/script\.google\.com\/macros\/s\/([\w-]+)\/exec\?k=([\w-]+)$/);
   return location.origin+location.pathname.replace(/[^/]*$/,'')+'remote.html#'+rTopic+(m?'&s='+m[1]+'&k='+m[2]:h>0?'&'+e.slice(h+1):'')}
 let rLast=0;
+/* the phone remote's Add form: {kind:'task'|'chore'|'note'|'meal', title, member, due, days, pts, day, meal} */
+function phoneAdd(a){const t=String(a.title||'').trim().slice(0,200),who=data.members.some(m=>m.id===a.member)?a.member:'',name=(data.members.find(m=>m.id===who)||FAMILY).name;
+  if(!t)return 'Type something first';
+  const okDay=s=>/^\d{4}-\d\d-\d\d$/.test(s||'');
+  if(a.kind==='chore'){if(!who)return 'Pick who does the chore';
+    const days=(Array.isArray(a.days)?a.days:[0,1,2,3,4,5,6]).map(Number).filter(d=>d>=0&&d<=6);
+    data.chores.push({id:uid(),title:t,member:who,days:days.length?days:[0,1,2,3,4,5,6],pts:[1,2,3,5].includes(+a.pts)?+a.pts:1});change();return `⭐ Chore for ${name}: ${t}`}
+  if(a.kind==='note'){data.notes.unshift({id:uid(),text:t,member:who,color:NOTE_COLORS[data.notes.length%NOTE_COLORS.length]});change();return `📝 Note added`}
+  if(a.kind==='meal'){const k=MEALS.find(x=>x[0]===a.meal)||MEALS[2],d=okDay(a.day)?a.day:dkey(new Date());setMeal(d,k[0],t);return `🍽 ${k[1]} ${new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}: ${t}`}
+  data.tasks.push({id:uid(),done:false,title:t,member:who,due:okDay(a.due)?a.due:''});change();return `✅ To do for ${name}: ${t}`}
 function rState(){if(!rLast||Date.now()-rLast>10*60e3)return;
   const ws=addD(weekStart(new Date()),weekOff*7+dayOff),hid=cfg.hide||[];
   const s={view,weekTxt:ws.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' – '+addD(ws,6).toLocaleDateString(undefined,{month:'short',day:'numeric'}),
@@ -872,6 +882,8 @@ function rCmd(c){
   else if(c.startsWith('v:')){if(modal)close();if(VIEWS.some(v=>v[0]===c.slice(2)))go(c.slice(2))}
   else if(c.startsWith('wk:')){if(modal)close();if(view!=='week'&&view!=='meals')go('week');const d=+c.slice(3);weekOff=d?weekOff+d:0;if(!d)dayOff=0;render()}
   else if(c.startsWith('p:')){if(view!=='week')go('week');ACT.hideWho({dataset:{m:c.slice(2)}})}
+  else if(c.startsWith('add:')){let r;try{r=phoneAdd(JSON.parse(c.slice(4)))}catch(e){r='Could not add that'}
+    fetch(RELAY+rTopic,{method:'POST',body:'a:'+JSON.stringify({msg:r})}).catch(()=>{});toast('📱 '+r)}
   else if(c.startsWith('t:')){if(el&&el.matches('input,textarea')){el.value=c.slice(2);el.dispatchEvent(new Event('input',{bubbles:true}))}else toast('Pick a text box on the TV first')}
   rSoon()}
 function rListen(){try{const es=new EventSource(RELAY+rTopic+'/sse');

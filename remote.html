@@ -33,12 +33,35 @@ button.on{background:rgba(92,196,255,.25);border-color:var(--focus)}
 .type{display:flex;gap:8px}.type input{flex:1;min-width:0;font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:0 12px;min-height:48px}
 p.mut{margin:6px 0 0;font-size:13px;color:var(--mut)}
 [hidden]{display:none!important}
+/* Add card */
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.seg button{min-height:46px;font-size:15px;padding:0 4px}
+.add label{display:block;font-size:13px;color:var(--mut);margin:12px 0 6px}
+.add textarea,.add input[type=date]{width:100%;font:inherit;font-size:17px;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.add textarea{min-height:64px;resize:vertical}
+.add input[type=date]{min-height:46px;color-scheme:dark}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.days button{min-height:40px;padding:0;font-size:14px}
+.go{width:100%;margin-top:14px;background:var(--acc);color:#1a1300;font-weight:750;font-size:18px;border:0}
+.go:disabled{opacity:.5}
+.msg{margin-top:10px;font-size:15px;min-height:20px}.msg.ok{color:#7ef0a0}.msg.err{color:#ff9b9b}
 .bad{padding:20px;text-align:center}
 </style>
 </head>
 <body>
 <main id="app">
   <header><b>🏠 Family Planner</b><a class="edit" id="edit" hidden>✏️ Edit on my phone</a><span class="st" id="st"><i></i><span>Connecting to the TV…</span></span></header>
+  <section class="card add" id="addCard"><h2>＋ Add to the planner</h2>
+    <div class="seg" id="kind"><button data-k="task" class="on">✅ To do</button><button data-k="chore">⭐ Chore</button><button data-k="meal">🍽 Meal</button><button data-k="note">📝 Note</button></div>
+    <label for="aT" id="aTl">What needs doing?</label>
+    <textarea id="aT" rows="2" placeholder="Type, or tap 🎤 on your keyboard to talk" enterkeyhint="done"></textarea>
+    <div id="fWho"><label>Who</label><div class="chips" id="aWho"></div></div>
+    <div id="fDue"><label for="aDue">Due (optional)</label><div class="chips" id="dueQ"><button data-q="0">Today</button><button data-q="1">Tomorrow</button><button data-q="">No date</button></div><input type="date" id="aDue" style="margin-top:8px"></div>
+    <div id="fDays" hidden><label>Which days</label><div class="days" id="aDays"></div><div class="chips" style="margin-top:8px"><button data-ds="0123456">Every day</button><button data-ds="12345">School days</button><button data-ds="06">Weekends</button></div>
+      <label>Stars</label><div class="chips" id="aPts"><button data-p="1" class="on">1 ⭐</button><button data-p="2">2 ⭐</button><button data-p="3">3 ⭐</button><button data-p="5">5 ⭐</button></div></div>
+    <div id="fMeal" hidden><label>Which meal</label><div class="chips" id="aMeal"><button data-m="b">🥣 Breakfast</button><button data-m="l">🥪 Lunch</button><button data-m="d" class="on">🍝 Dinner</button></div>
+      <label for="aDay">Day</label><input type="date" id="aDay"></div>
+    <button class="go" id="aGo">Add</button>
+    <div class="msg" id="aMsg"></div></section>
   <section class="card"><h2>Move</h2>
     <div class="pad">
       <button data-c="back" aria-label="Back">↩</button><button data-c="up" aria-label="Up">▲</button><span></span>
@@ -72,14 +95,53 @@ function send(c){fetch(R,{method:'POST',body:'c:'+c}).catch(()=>status(false,'Co
 function status(ok,txt){$('#st').classList.toggle('ok',ok);$('#st span').textContent=txt}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)send(b.dataset.c)});
 $('#typeF').addEventListener('submit',e=>{e.preventDefault();const v=$('#typeI').value;send('t:'+v);$('#typeI').value='';$('#typeI').blur()});
+/* ---------- Add form: builds the item here and sends it to the TV, which saves it ---------- */
+const A={kind:'task',who:'',days:[0,1,2,3,4,5,6],pts:1,meal:'d'},DN=['Su','Mo','Tu','We','Th','Fr','Sa'];
+const pad=n=>String(n).padStart(2,'0'),dk=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),inDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return dk(d)};
+$('#aDay').value=inDays(0);
+function aRender(){const k=A.kind;
+  document.querySelectorAll('#kind button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  $('#aTl').textContent={task:'What needs doing?',chore:'What’s the chore?',meal:'What’s for the meal?',note:'Note'}[k];
+  $('#fWho').hidden=k==='meal';$('#fDue').hidden=k!=='task';$('#fDays').hidden=k!=='chore';$('#fMeal').hidden=k!=='meal';
+  $('#fWho label').textContent=k==='note'?'From':'Who';
+  const ppl=(state&&state.people||[]).filter(p=>k!=='chore'||p.id);
+  if(k==='chore'&&!A.who&&ppl[0])A.who=ppl[0].id;
+  $('#aWho').innerHTML=ppl.length?ppl.map(p=>`<button data-w="${esc(p.id)}" style="--c:${esc(p.color)}" class="${p.id===A.who?'on':''}">${esc(p.emoji)} ${esc(p.name)}</button>`).join(''):'<span class="mut">Waiting for the TV…</span>';
+  $('#aDays').innerHTML=DN.map((n,i)=>`<button data-d="${i}" class="${A.days.includes(i)?'on':''}">${n}</button>`).join('');
+  document.querySelectorAll('#aPts button').forEach(b=>b.classList.toggle('on',+b.dataset.p===A.pts));
+  document.querySelectorAll('#aMeal button').forEach(b=>b.classList.toggle('on',b.dataset.m===A.meal));
+  document.querySelectorAll('#dueQ button').forEach(b=>b.classList.toggle('on',(b.dataset.q===''?'':inDays(+b.dataset.q))===$('#aDue').value))}
+$('#addCard').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();
+  if(b.dataset.k){A.kind=b.dataset.k;if(A.kind==='chore'&&!A.who){}}
+  else if(b.dataset.w!=null)A.who=b.dataset.w;
+  else if(b.dataset.d!=null){const d=+b.dataset.d;A.days=A.days.includes(d)?A.days.filter(x=>x!==d):[...A.days,d].sort()}
+  else if(b.dataset.ds)A.days=[...b.dataset.ds].map(Number);
+  else if(b.dataset.p)A.pts=+b.dataset.p;
+  else if(b.dataset.m)A.meal=b.dataset.m;
+  else if(b.dataset.q!=null)$('#aDue').value=b.dataset.q===''?'':inDays(+b.dataset.q);
+  else if(b.id==='aGo')return aSend();
+  aRender()});
+$('#aDue').addEventListener('change',aRender);
+let aWait=0;
+function aMsg(t,cls){const m=$('#aMsg');m.textContent=t;m.className='msg '+(cls||'')}
+function aSend(){const title=$('#aT').value.trim();if(!title){aMsg('Type something first','err');$('#aT').focus();return}
+  if(A.kind==='chore'&&!A.who){aMsg('Pick who does the chore','err');return}
+  if(A.kind==='chore'&&!A.days.length){aMsg('Pick at least one day','err');return}
+  const a={kind:A.kind,title,member:A.who,due:$('#aDue').value,days:A.days,pts:A.pts,meal:A.meal,day:$('#aDay').value};
+  fetch(R,{method:'POST',body:'c:add:'+JSON.stringify(a)}).then(()=>{aMsg('Sending…');$('#aGo').disabled=true;
+    clearTimeout(aWait);aWait=setTimeout(()=>{$('#aGo').disabled=false;aMsg('The TV didn’t answer. Is the planner open?','err')},10e3)}).catch(()=>aMsg('Could not reach the TV relay','err'));
+  if(navigator.vibrate)navigator.vibrate(12)}
+function aDone(r){clearTimeout(aWait);$('#aGo').disabled=false;const ok=!/^(Type|Pick|Could)/.test(r.msg||'');aMsg((ok?'Added: ':'')+(r.msg||''),ok?'ok':'err');if(ok)$('#aT').value=''}
+aRender();
 function show(s){state=s;seen=Date.now();status(true,'Connected to the TV');
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.c==='v:'+s.view));
   $('#wkTxt').textContent=s.weekTxt||'';
+  if(!document.activeElement||!document.activeElement.closest('#addCard'))aRender();
   $('#people').innerHTML=(s.people||[]).map(p=>`<button data-c="p:${esc(p.id)}" style="--c:${esc(p.color)}" class="${p.hidden?'off':'on'}">${esc(p.emoji)} ${esc(p.name)}</button>`).join('')}
 function listen(){
   const es=new EventSource(R+'/sse');
   es.onopen=()=>send('hello');
-  es.onmessage=e=>{try{const m=JSON.parse(e.data).message||'';if(m.startsWith('s:'))show(JSON.parse(m.slice(2)))}catch(x){}};
+  es.onmessage=e=>{try{const m=JSON.parse(e.data).message||'';if(m.startsWith('s:'))show(JSON.parse(m.slice(2)));else if(m.startsWith('a:'))aDone(JSON.parse(m.slice(2)))}catch(x){}};
   es.onerror=()=>status(false,'Reconnecting…');
 }
 listen();
