@@ -20,7 +20,7 @@ header{display:flex;align-items:center;gap:.75rem;padding:1.1rem 2rem .7rem}
 #wx b{color:var(--txt);font-size:1.45rem;font-weight:700}
 #wx span{white-space:nowrap}
 .hr{margin-left:auto;display:flex;align-items:center;gap:1rem}
-.hs2{display:flex;flex-direction:column;align-items:flex-end;gap:.45rem}
+.hs2{display:flex;flex-direction:column;align-items:stretch;gap:.45rem}
 #wx{flex:none}#wx span,#wx{white-space:nowrap}
 #sync{display:flex;align-items:center;gap:.45rem;white-space:nowrap;font-size:.95rem;color:var(--mut);margin-top:.25rem}
 #sync::before{content:'';width:.6rem;height:.6rem;border-radius:50%;background:#ffb020}
@@ -235,7 +235,7 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
   <div class="clk"><div id="clock">--:--</div><div id="date"></div><div id="sync"></div></div>
   <div id="wx" hidden></div>
   <nav id="tabs"></nav>
-  <div class="hr"><div id="hqr"></div><button class="btn addi" data-f data-k="additem" data-act="addItem">+ Add</button></div>
+  <div class="hr"><div id="hqr"></div><div class="hs2"><button class="btn addi" data-f data-k="additem" data-act="addItem">+ Add</button><button class="btn addi" data-f data-k="camsbtn" data-act="camShow">📷 Cams</button></div></div>
 </header>
 <div id="wxs" hidden></div>
 <main id="main"></main>
@@ -825,7 +825,8 @@ function camsOpen(){const el=$('#cams'),L=camList(),n=Math.max(1,Math.ceil(L.len
 function camsClose(){const el=$('#cams');if(el.hidden)return;el.hidden=true;el.innerHTML='';clearInterval(camRefresh);clearTimeout(camTimer);idleSince=Date.now()}
 function activity(){idleSince=Date.now();if(!$('#cams').hidden){camsClose();return true}return false}
 /* a key while the cameras show only brings the planner back */
-addEventListener('keydown',e=>{if(activity()){e.preventDefault();e.stopImmediatePropagation()}},true);
+addEventListener('keydown',e=>{if(!$('#cams').hidden&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();e.stopImmediatePropagation();if(e.key==='ArrowLeft')camPage+=Math.max(1,Math.ceil(camList().length/4))-2;camsOpen();return}
+  if(activity()){e.preventDefault();e.stopImmediatePropagation()}},true);
 ['pointerdown','touchstart'].forEach(t=>addEventListener(t,()=>activity(),true));
 setInterval(()=>{if(camsOn()&&$('#cams').hidden&&$('#modal').hidden&&!TOUCH&&Date.now()-idleSince>camCfg().idle*60e3)camsOpen()},15e3);
 
@@ -843,7 +844,7 @@ function rState(){if(!rLast||Date.now()-rLast>10*60e3)return;
   fetch(RELAY+rTopic,{method:'POST',body:'s:'+JSON.stringify(s)}).catch(()=>{})}
 let rTimer=0;const rSoon=()=>{clearTimeout(rTimer);rTimer=setTimeout(rState,400)};
 function rCmd(c){
-  if(c!=='hello'){lastKey=performance.now();if(activity())return}
+  if(c!=='hello'){lastKey=performance.now();if(c!=='cams'&&c!=='camnext'&&activity())return}
   if(c==='hello'){rLast=Date.now();rState();return}
   rLast=Date.now();
   const modal=!$('#modal').hidden,el=document.activeElement;
@@ -852,6 +853,8 @@ function rCmd(c){
     else move(c)}
   else if(c==='ok'){if(el&&el.matches('[data-f]')){if(el.matches('input,textarea'))el.focus();else el.click()}else focusFirst()}
   else if(c==='back')window.fpBack();
+  else if(c==='cams'){if($('#cams').hidden)camsOpen();else camsClose()}
+  else if(c==='camnext'){camsOpen()}
   else if(c.startsWith('v:')){if(modal)close();if(VIEWS.some(v=>v[0]===c.slice(2)))go(c.slice(2))}
   else if(c.startsWith('wk:')){if(modal)close();if(view!=='week'&&view!=='meals')go('week');const d=+c.slice(3);weekOff=d?weekOff+d:0;if(!d)dayOff=0;render()}
   else if(c.startsWith('p:')){if(view!=='week')go('week');ACT.hideWho({dataset:{m:c.slice(2)}})}
