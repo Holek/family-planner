@@ -197,6 +197,14 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
 .rv .dir{white-space:pre-wrap;font-size:1.15rem;line-height:1.5;color:var(--txt)}
 .rv .meta{color:var(--mut);font-size:1.05rem}
 .mcell .rb{font-size:.8em;opacity:.7}
+.mcell{overflow:hidden;overflow-wrap:anywhere}
+.mlist{display:flex;flex-direction:column;gap:.8rem}
+.mday{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.6rem .8rem}
+.mday.today{border-color:var(--acc)}
+.mday h4{margin:.1rem 0 .4rem;font-size:1.15rem}.mday.today h4{color:var(--acc)}
+.mrow2{display:flex;align-items:center;gap:.8rem;width:100%;background:transparent;border:0;border-top:1px solid var(--line);padding:.65rem .2rem;text-align:left;cursor:pointer;font-size:1.1rem;color:var(--mut)}
+.mrow2 .ml{flex:none;width:7.5rem}.mrow2 .mv{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow2.on .mv{color:var(--txt);font-weight:600}
 .rv .cols2>div,.rv .ing{min-width:0}.rv .ing .chip{white-space:normal;overflow-wrap:anywhere}
 .rv .mbtns,.rx .mbtns{flex-wrap:wrap}
 @media (max-width:700px){.rv .cols2{grid-template-columns:1fr}#modal form.rv,#modal form.rx{padding:1rem}.rv .mbtns .btn{flex:1 1 40%}}
@@ -235,7 +243,12 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
  .tab{font-size:1.15rem;white-space:nowrap}
  main{padding:.4rem 1rem 2rem;overflow:visible}
  .cols{grid-auto-flow:row;grid-auto-columns:auto;height:auto;grid-template-rows:none}
- .week{grid-template-columns:1fr;height:auto;grid-template-rows:none}
+ .week{grid-template-columns:minmax(0,1fr);height:auto;grid-template-rows:none}.day{min-width:0}
+ /* chores chart on a phone: chore name on its own line, the 7 days under it */
+ table.chart:not(.meals),table.chart:not(.meals) tbody{display:block}
+ table.chart:not(.meals) tr{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.3rem;margin-bottom:.6rem}
+ table.chart:not(.meals) th:first-child{display:none}table.chart:not(.meals) td.name{grid-column:1/-1}
+ table.chart:not(.meals) td,table.chart:not(.meals) th{padding:0;min-width:0}
  .wk2{height:auto}.bars{grid-template-columns:1fr;max-height:none}.bar{grid-column:auto!important;grid-row:auto!important}
  .chart{font-size:1.05rem}
 }
@@ -259,6 +272,8 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
 (function(){
 'use strict';
 const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const narrow=()=>innerWidth<=760;
+let _nw=null;addEventListener('resize',()=>{const n=narrow();if(_nw!==null&&n!==_nw&&typeof render==='function')try{render()}catch(e){}_nw=n});
 const uid=()=>Math.random().toString(36).slice(2,10);
 const DAY=864e5,DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],DNL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const pad=n=>String(n).padStart(2,'0'),dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -518,9 +533,10 @@ function render(){
   else if(view==='meals'){
     const ws=addD(weekStart(t),weekOff*7+dayOff),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
     M.innerHTML=`<div class="wkbar"><button class="btn" data-f data-k="mprev" data-act="wk" data-d="-1">‹ Prev</button><b>Meals · ${ws.toLocaleDateString(undefined,{month:'long',day:'numeric'})} – ${addD(ws,6).toLocaleDateString(undefined,{month:'long',day:'numeric'})}</b><button class="btn" data-f data-k="mnext" data-act="wk" data-d="1">Next ›</button>${weekOff||dayOff?'<button class="btn" data-f data-k="mnow" data-act="wk" data-d="0">This week</button>':''}${cfg.backend?'<button class="btn" data-f data-k="mrx" data-act="recipes">📖 Recipes</button>':''}</div>
+    ${narrow()?`<div class="mlist">${days.map(d=>`<div class="mday${dkey(d)===dkey(t)?' today':''}"><h4>${DNL[d.getDay()]} ${d.getDate()}${dkey(d)===dkey(t)?' · today':''}</h4>${MEALS.map(([k,l,e])=>{const v=mealDay(d)[k]||'';return `<button class="mrow2${v?' on':''}" data-f data-k="ml-${k}-${dkey(d)}" data-act="editMeal" data-day="${dkey(d)}" data-m="${k}"><span class="ml">${e} ${l}</span><span class="mv">${v?esc(v)+(mealDay(d)[k+'r']?' 📖':''):'+ Add'}</span></button>`}).join('')}</div>`).join('')}</div>`:`
     <table class="chart meals"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}">${DN[d.getDay()]} ${d.getDate()}</th>`).join('')}</tr>
     ${MEALS.map(([k,l,e])=>`<tr><td class="name" style="--c:#ffd166">${e} ${l}</td>${days.map(d=>{const v=mealDay(d)[k]||'';return `<td><button class="mcell${v?' on':''}${dkey(d)===dkey(t)?' today':''}" data-f data-k="ml-${k}-${dkey(d)}" data-act="editMeal" data-day="${dkey(d)}" data-m="${k}">${v?esc(v)+(mealDay(d)[k+'r']?' <span class="rb">📖</span>':''):'+'}</button></td>`}).join('')}</tr>`).join('')}
-    </table><p class="hint">Press OK on a box to pick a Paprika recipe (browse by category or search) or type the meal. 📖 means it’s a recipe: OK opens it. Dinner also shows on each day of the Week screen, and today’s meals show in the Family column on Today.</p>`;
+    </table>`}<p class="hint">Press OK on a box to pick a Paprika recipe (browse by category or search) or type the meal. 📖 means it’s a recipe: OK opens it. Dinner also shows on each day of the Week screen, and today’s meals show in the Family column on Today.</p>`;
   }
   else if(view==='chores'){
     const ws=weekStart(t),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
