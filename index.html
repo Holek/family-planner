@@ -200,6 +200,11 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
 @media (max-width:700px){.rv .cols2{grid-template-columns:1fr}#modal form.rv,#modal form.rx{padding:1rem}.rv .mbtns .btn{flex:1 1 40%}}
 /* Modal */
 #modal{position:fixed;inset:0;background:rgba(5,10,16,.7);display:grid;place-items:center;z-index:9}
+#modal.gm{background:rgba(5,10,16,.35);display:block}
+.gmenu{position:absolute;display:flex;flex-direction:column;gap:.2rem;min-width:19rem;background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.5rem;box-shadow:0 .8rem 2rem rgba(0,0,0,.5)}
+.gi{background:transparent;border:2px solid transparent;border-radius:.7rem;text-align:left;padding:.6rem .9rem;font-size:1.2rem;color:var(--txt);cursor:pointer;white-space:nowrap}
+.gi:focus,.gi:hover{border-color:var(--focus);background:rgba(92,196,255,.12);outline:none}
+.sethd{grid-column:1/-1}
 #modal form{background:var(--panel);border-radius:1.3rem;padding:1.4rem 1.6rem;width:min(44rem,94vw);max-height:92vh;overflow:auto;display:grid;gap:.9rem}
 #modal h3{margin:0;font-size:1.6rem}
 #modal label{display:grid;gap:.3rem;font-size:1.05rem;color:var(--mut)}
@@ -440,14 +445,22 @@ function stars(mid,ws){let s=0;for(let i=0;i<7;i++){const d=addD(ws,i);data.chor
 
 /* ---------- views ---------- */
 const VIEWS=[['today','Today'],['week','Week'],['meals','Meals'],['chores','Chores'],['tasks','Tasks'],['notes','Notes'],['shop','🛒 Shop'],['settings','⚙']];
-function tabs(){$('#tabs').innerHTML=VIEWS.map(([k,l])=>`<button class="tab${view===k?' on':''}" data-f data-k="tab-${k}" data-tab="${k}">${l}</button>`).join('')+`<button class="tab" data-f data-k="camsbtn" data-act="camShow">📷 Cams</button>`}
+function tabs(){$('#tabs').innerHTML=VIEWS.filter(v=>v[0]!=='settings').map(([k,l])=>`<button class="tab${view===k?' on':''}" data-f data-k="tab-${k}" data-tab="${k}">${l}</button>`).join('')
+  +`<button class="tab" data-f data-k="camsbtn" data-act="camShow">📷 Cams</button><button class="tab gear${view==='settings'?' on':''}" data-f data-k="tab-settings" data-act="gearMenu">⚙ ▾</button>`}
+/* ⚙ drop-down: each line opens just that part of Settings */
+const SET_SECS=[['fam','👪 Family members'],['sync','🔗 Google sync'],['cals','📅 Whose calendar is whose'],['wx','🌦 Weather town'],['phone','📱 Phone and remote'],['cams','📷 Webcams'],['fresh','🧹 Start fresh'],['','⚙ All settings']];
+const SEC_OF={'Family members':'fam','Google Calendar and sync':'sync','Whose calendar is whose':'cals','Weather, sunrise and sunset':'wx','Your phone':'phone','Remote control':'phone','Webcams when idle':'cams','Start fresh':'fresh','Exit':'exit'};
+let setSec='';
+function gearMenu(){const g=$('[data-k="tab-settings"]'),r=g.getBoundingClientRect(),M=$('#modal');modalReturn='tab-settings';
+  const items=SET_SECS.filter(([s])=>s!=='cals'||calendars.length);if(window.FPApp)items.push(['exit','🚪 Exit planner']);
+  M.className='gm';M.innerHTML=`<div class="gmenu" style="top:${Math.round(r.bottom+6)}px;left:${Math.round(Math.min(r.left,innerWidth-r.width-10))}px">${items.map(([s,l])=>`<button class="gi" data-f data-k="gs-${s||'all'}" data-sec="${s}">${l}</button>`).join('')}</div>`;
+  M.hidden=false;M.onclick=e=>{const b=e.target.closest('[data-sec]');if(!b){if(!e.target.closest('.gmenu'))close();return}
+    const s=b.dataset.sec;close();if(s==='exit'){ACT.exitApp();return}setSec=s;view='settings';render();focusFirst()};
+  const f=M.querySelector('.gi');f&&f.focus()}
 /* Left/Right along the tab row: switch pages; ⚙ → 📷 Cams; Today ← goes over to ＋ Add new */
-function tabStep(dir){const el=document.activeElement;
-  if(el.dataset.k==='camsbtn'){if(dir==='left')go(VIEWS[VIEWS.length-1][0]);return}
-  const i=VIEWS.findIndex(v=>v[0]===view);
-  if(dir==='right'&&i===VIEWS.length-1){$('[data-k="camsbtn"]').focus();return}
-  if(dir==='left'&&i===0){const a=$('[data-k="additem"]');if(a){a.focus();return}}
-  go(VIEWS[(i+(dir==='right'?1:VIEWS.length-1))%VIEWS.length][0])}
+function tabStep(dir){const row=[...document.querySelectorAll('#tabs .tab')],i=row.indexOf(document.activeElement),n=row[i+(dir==='right'?1:-1)];
+  if(!n){if(dir==='left'){const a=$('[data-k="additem"]');a&&a.focus()}return}
+  if(n.dataset.tab)go(n.dataset.tab);else n.focus()}
 function render(){
   const ae=document.activeElement,fk=ae&&ae.dataset&&ae.dataset.k;
   try{rSoon()}catch(e){}
@@ -548,6 +561,8 @@ function renderSettings(M){
   <div class="card"><h3>Start fresh</h3><p>Delete everything in one list, for example the examples the planner started with. This changes every screen.</p><div class="chips"><button class="btn red" data-f data-k="clrc" data-act="clearKind" data-kind="chores">Delete all chores</button><button class="btn red" data-f data-k="clrt" data-act="clearKind" data-kind="tasks">Delete all to dos</button><button class="btn red" data-f data-k="clrn" data-act="clearKind" data-kind="notes">Delete all notes</button></div></div>
   ${window.FPApp?'<div class="card"><h3>Exit</h3><p>Close the planner and go back to the TV’s home screen. Open it again from the TV’s apps.</p><button class="btn red" data-f data-k="exitapp" data-act="exitApp">Exit Family Planner</button></div>':''}
   </div>`;
+  if(setSec){M.querySelectorAll('.set>.card').forEach(c=>{const t=(c.querySelector('h3')||{}).textContent||'';c.hidden=(SEC_OF[t.trim()]||'')!==setSec});
+    M.querySelector('.set').insertAdjacentHTML('afterbegin',`<div class="sethd"><button class="btn" data-f data-k="setall" data-act="setAll">⚙ All settings</button></div>`)}
   try{const q=qrcode(0,'L');q.addData(remoteUrl());q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}
 }
 
@@ -575,7 +590,7 @@ function form(title,fields,onSave,onDelete){
     if(onSave(v)!==false)close()});
   const first=fm.querySelector('input,textarea')||fm.querySelector('[data-f]');first&&first.focus();
 }
-function close(){const M=$('#modal');M.hidden=true;M.innerHTML='';const el=modalReturn&&document.querySelector(`[data-k="${CSS.escape(modalReturn)}"]`);if(el)el.focus();else focusFirst()}
+function close(){const M=$('#modal');M.hidden=true;M.innerHTML='';M.className='';M.onclick=null;const el=modalReturn&&document.querySelector(`[data-k="${CSS.escape(modalReturn)}"]`);if(el)el.focus();else focusFirst()}
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
 
 /* ---------- actions ---------- */
@@ -595,6 +610,8 @@ const ACT={
     if(k==='chores'){data.chores=[];data.choreDone={}}else data[k]=[];change();toast('Deleted')},
   camToggle(){data.camsOff=!data.camsOff;change()},
   camShow(){camsOpen()},
+  gearMenu(){gearMenu()},
+  setAll(){setSec='';render();focusFirst()},
   camEdit(){const c=camCfg();form('Webcams',[{name:'list',type:'textarea',label:'One camera per line: Name | image address (a .jpg that updates)',value:camList().map(x=>x.name+' | '+x.url).join('\n')},{name:'idle',type:'number',label:'Minutes idle before showing',value:c.idle},{name:'show',type:'number',label:'Seconds to show each time',value:c.show}],
     v=>{data.cams=v.list.split('\n').map(l=>l.split('|')).filter(x=>x.length>1&&/^https:\/\//.test(x[1].trim())).map(x=>({name:x[0].trim(),url:x[1].trim()}));data.camIdle=Math.max(1,+v.idle||10);data.camShow=Math.max(10,+v.show||60);change()})},
   exitApp(){try{window.FPApp.exit()}catch(e){}},
@@ -762,7 +779,7 @@ function setMeal(day,k,text,rid){const ms=data.meals||(data.meals={}),m=ms[day]|
   const old=dkey(addD(new Date(),-56));Object.keys(ms).forEach(x=>{if(x<old)delete ms[x]});change()}
 function browseRecipes(){pickRecipe(x=>showRecipe(x.id,[{label:'📅 Plan it',fn:()=>planRecipe(x)}]))}
 Object.assign(ACT,{recipes(){browseRecipes()}});
-function go(v){view=v;weekOff=0;dayOff=0;render();const t=document.querySelector(`[data-tab="${v}"]`);t&&t.focus()}
+function go(v){setSec='';view=v;weekOff=0;dayOff=0;render();const t=document.querySelector(`[data-tab="${v}"]`)||(v==='settings'&&$('[data-k="tab-settings"]'));t&&t.focus()}
 
 /* ---------- remote control (d-pad spatial navigation) ---------- */
 function focusables(){const scope=$('#modal').hidden?document:$('#modal');return [...scope.querySelectorAll('[data-f]')].filter(el=>{const r=el.getBoundingClientRect();return r.width&&r.height})}
