@@ -73,6 +73,7 @@ main{flex:1;min-height:0;padding:.6rem 2rem 1.4rem;overflow:auto}
 .tev.past{opacity:.45}
 .emptyc{border-radius:.8rem;background:rgba(255,255,255,.045);border:1px solid var(--line);padding:.9rem .8rem;color:var(--mut);font-size:1.1rem;text-align:center;margin-bottom:.5rem}
 .emptyc .ic{display:block;font-size:1.5rem;margin-bottom:.3rem}
+.emptyc.loading{animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{opacity:.45}}
 .ev{display:flex;gap:.7rem;padding:.55rem .7rem;border-radius:.8rem;background:var(--panel2);margin-bottom:.45rem;font-size:1.25rem;border-left:.3rem solid var(--c)}
 .ev .t{color:var(--mut);min-width:4.6rem;font-variant-numeric:tabular-nums;font-size:1.1rem;padding-top:.08rem}
 .ev.past{opacity:.45}
@@ -296,7 +297,11 @@ function sampleEvents(){
   const A=(d,n,title,who)=>({title,start:new Date(addD(t,d)).toISOString(),end:new Date(addD(t,d+n)).toISOString(),allDay:true,cal:'sample',who});
   return [E(0,8,0,30,'School drop-off','m1'),E(0,15,30,60,'Soccer practice','m3'),E(0,18,0,60,'Family dinner',''),E(0,19,30,45,'Piano lesson','m4'),E(1,9,0,60,'Dentist','m2'),E(1,16,0,90,'Swim club','m4'),E(2,12,0,60,'Lunch with Pat','m1'),E(2,17,0,60,'Soccer practice','m3'),E(3,10,0,120,'Work offsite','m2'),E(4,18,30,120,'Movie night',''),E(5,9,30,90,'Soccer game','m3'),E(5,14,0,180,'Birthday party','m4'),E(6,11,0,60,'Brunch at Grandma’s',''),E(0,13,0,90,'Hockey','m5'),E(3,16,30,60,'Hockey','m5'),A(-1,4,'Grandparents visiting',''),A(2,5,'Ski trip','m1'),A(0,2,'Science fair week','m4'),E(0,22,0,180,'Late flight home','m2')];
 }
-let data=load(LS);if(!data||data.sample)data=sample();let cfg=Object.assign({backend:'',refreshMin:10,sampleEvents:false},load(LSC)||{});
+let data=load(LS);const hadLocal=!!(data&&!data.sample);if(!data||data.sample)data=sample();
+/* until the first download from Google, say "Loading" instead of "No chores" / "Nothing scheduled" */
+let dataLoaded=false,evLoaded=false;
+const busyD=()=>!!store()&&!dataLoaded&&!hadLocal,busyE=()=>!!store()&&!evLoaded;
+const LOADING='<div class="emptyc loading"><span class="ic spin">⏳</span>Loading…</div>';let cfg=Object.assign({backend:'',refreshMin:10,sampleEvents:false},load(LSC)||{});
 let events=[],calendars=[],view=(new URLSearchParams(location.search).get('view')||'today'),weekOff=0,dayOff=0,dirty=false,lastSync='',syncErr='';
 function load(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(data));localStorage.setItem(LSC,JSON.stringify(cfg))}catch(e){}}
@@ -398,6 +403,7 @@ async function pull(){
       else if(j&&!j.members&&!data.sample){await push()}
       syncErr='';lastSync=new Date();}
   catch(e){syncErr=errMsg(e,'Can’t reach Google')}
+  if(!dataLoaded){dataLoaded=true;render()}
   showSync();
 }
 /* all-day events arrive as instants in the script's time zone; snap them to this screen's midnights */
@@ -414,9 +420,10 @@ async function pullEvents(){
   if(!st){events=cfg.sampleEvents?sampleEvents():[];render();return}
   try{const j=await st.events();baseEv=(j.events||[]).map(fixAllDay);baseFrom=+addD(sod(new Date()),-7);baseTo=+addD(sod(new Date()),29);extra={};mergeEv();calendars=j.calendars||[];syncErr='';lastSync=new Date();render()}
   catch(e){syncErr=errMsg(e,'Can’t reach Google Calendar')}
+  if(!evLoaded){evLoaded=true;render()}
   showSync();
 }
-function showSync(){try{headerQr()}catch(e){}const el=$('#sync');el.className=!store()?'':syncErr?'bad':lastSync?'ok':'';el.textContent=!store()?(data.sample?'Sample data':'Saved on this screen'):syncErr?'⚠ '+syncErr:lastSync?'Synced '+hm(lastSync):'Syncing…'}
+function showSync(){try{headerQr()}catch(e){}const el=$('#sync');el.className=!store()?'':syncErr?'bad':lastSync?'ok':'';el.textContent=!store()?(data.sample?'Sample data':'Saved on this screen'):syncErr?'⚠ '+syncErr:lastSync?'Synced '+hm(lastSync):'Loading from Google…'}
 
 /* which family member an event belongs to */
 /* whose event: your ⚙ choice, then a name in the title (kids' events on a parent's calendar), then the calendar's name, else Family */
@@ -507,9 +514,9 @@ function render(){
       const dn=ch.length-left;
       return `<section class="col" style="--c:${p.color}"><h2><span class="em">${p.emoji}</span>${esc(p.name)}${p.id?(()=>{const e=earned(p,weekStart(t));return `<span class="st" title="Stars this week">⭐ ${e.st}${e.a?` · ${money(e.amt)}`:' pts'}</span>`})():''}</h2><div class="body">
         ${!p.id?`<div class="sec">🍽 Meals</div>${mealLines(t).map(x=>`<div class="tev" style="--c:#ffd166"><span class="tm">${x.e} ${x.l}</span><span>${esc(x.t)}</span></div>`).join('')||`<button class="add" data-f data-k="addmeal" data-act="go" data-v="meals">+ Plan today’s meals</button>`}`:''}
-        <div class="sec">Today</div>${evs.map(e=>evHtml(e,t)).join('')||'<div class="emptyc"><span class="ic">📅</span>✨ Nothing scheduled today</div>'}
+        <div class="sec">Today</div>${evs.map(e=>evHtml(e,t)).join('')||(busyE()?LOADING:'<div class="emptyc"><span class="ic">📅</span>✨ Nothing scheduled today</div>')}
         ${!p.id&&choresOn(t,'').length?`<div class="sec">🙌 Up for grabs</div>${choresOn(t,'').map(c=>choreItem(c,t)).join('')}`:''}
-        ${p.id?`<div class="sec">Chores · ${dn}/${ch.length} done${ch.length?`<i class="ring" style="--p:${Math.round(dn/ch.length*100)}"></i>`:''}</div>${ch.map(c=>choreItem(c,t)).join('')||'<div class="emptyc">✅ No chores today</div>'}`:''}
+        ${p.id?`<div class="sec">Chores · ${dn}/${ch.length} done${ch.length?`<i class="ring" style="--p:${Math.round(dn/ch.length*100)}"></i>`:''}</div>${ch.map(c=>choreItem(c,t)).join('')||(busyD()?LOADING:'<div class="emptyc">✅ No chores today</div>')}`:''}
         <div class="sec">To do</div>${tk.map(taskItem).join('')||''}
         <button class="add" data-f data-k="addt-${p.id}" data-act="addTask" data-m="${p.id}">+ Add to-do</button>
       </div></section>`}).join('')}</div>`;
@@ -527,7 +534,7 @@ function render(){
       ${bars.length?`<div class="bars" style="grid-template-rows:repeat(${lanes.length},auto)">${bars.map((x,i)=>{const w=who(evWho(x.e)),s0=new Date(x.e.start),cut=+s0<+ws,more=+new Date(x.e.end)>we;
         return `<div class="bar${cut?' cut':''}${more?' more':''}" style="--c:${w.color};grid-column:${x.a+1}/${x.b+2};grid-row:${x.l+1}" data-f data-k="bar-${i}" tabindex="-1"><span>${x.e.allDay?'':hm(s0)+' '}${esc(x.e.title)}</span><span class="badge">${esc(w.name)}</span></div>`}).join('')}</div>`:''}
       <div class="week">${[0,1,2,3,4,5,6].map(i=>{const d=addD(ws,i),evs=evOn(d).filter(e=>!multiDay(e)&&shown(e));
-        return `<div class="day${dkey(d)===dkey(t)?' today':''}"><h3>${DN[d.getDay()]} <span>${d.getDate()}</span>${dkey(d)===dkey(t)?'<em>Today</em>':''}</h3>${dayWx(d)}${mealLines(d,true).length?`<div class="meal">${mealLines(d,true).map(x=>x.e+' '+esc(x.t)).join(' · ')}</div>`:''}<div class="list">${evs.map((e,j)=>card(e,d,'c-'+i+'-'+j)).join('')||`<div class="empty" data-f data-k="c-${i}-e" tabindex="-1">Free</div>`}</div></div>`}).join('')}</div>
+        return `<div class="day${dkey(d)===dkey(t)?' today':''}"><h3>${DN[d.getDay()]} <span>${d.getDate()}</span>${dkey(d)===dkey(t)?'<em>Today</em>':''}</h3>${dayWx(d)}${mealLines(d,true).length?`<div class="meal">${mealLines(d,true).map(x=>x.e+' '+esc(x.t)).join(' · ')}</div>`:''}<div class="list">${evs.map((e,j)=>card(e,d,'c-'+i+'-'+j)).join('')||`<div class="empty" data-f data-k="c-${i}-e" tabindex="-1">${busyE()?'⏳ Loading…':'Free'}</div>`}</div></div>`}).join('')}</div>
     </div>`;
   }
   else if(view==='meals'){
@@ -549,7 +556,7 @@ function render(){
   else if(view==='tasks'){
     const people=[...data.members,FAMILY];
     M.innerHTML=`<div class="cols">${people.map(p=>{const tk=data.tasks.filter(x=>x.member===p.id).sort((a,b)=>a.done-b.done||(a.due||'9').localeCompare(b.due||'9'));
-      return `<section class="col" style="--c:${p.color}"><h2><span class="em">${p.emoji}</span>${esc(p.name)}</h2><div class="body">${tk.map(x=>`<div style="display:flex;gap:.3rem;align-items:center">${taskItem(x)}<button class="btn" data-f data-k="et-${x.id}" data-act="editTask" data-id="${x.id}" aria-label="Edit">✎</button></div>`).join('')||'<div class="empty">All clear</div>'}
+      return `<section class="col" style="--c:${p.color}"><h2><span class="em">${p.emoji}</span>${esc(p.name)}</h2><div class="body">${tk.map(x=>`<div style="display:flex;gap:.3rem;align-items:center">${taskItem(x)}<button class="btn" data-f data-k="et-${x.id}" data-act="editTask" data-id="${x.id}" aria-label="Edit">✎</button></div>`).join('')||(busyD()?LOADING:'<div class="empty">All clear</div>')}
       <button class="add" data-f data-k="addt2-${p.id}" data-act="addTask" data-m="${p.id}">+ Add to do</button>${tk.some(x=>x.done)?`<button class="add" data-f data-k="clr-${p.id}" data-act="clearDone" data-m="${p.id}">Clear finished</button>`:''}</div></section>`}).join('')}</div>`;
   }
   else if(view==='notes'){
@@ -558,6 +565,7 @@ function render(){
   }
   else if(view==='shop') renderShop(M);
   else if(view==='settings') renderSettings(M);
+  if(busyD()&&['chores','tasks','notes','meals'].includes(view))M.insertAdjacentHTML('afterbegin',`<div class="emptyc loading" style="margin-bottom:1rem">⏳ Loading your family’s chores, to dos, notes and meals from Google…</div>`);
   const back=fk&&M.parentNode.querySelector(`[data-k="${CSS.escape(fk)}"]`);
   if(back)back.focus({preventScroll:false});else if(!ae||ae===document.body||!document.contains(ae))focusFirst();
 }
