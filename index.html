@@ -433,9 +433,22 @@ function evHtml(e,d,showWho){const w=who(evWho(e)),past=!e.allDay&&new Date(e.en
 
 /* chores */
 const choreKey=(d,c)=>dkey(d)+'|'+c.id;
-const choresOn=(d,mid)=>data.chores.filter(c=>c.member===mid&&c.days.includes(d.getDay()));
+/* garbage night: a chore with pickup (1=Mon..5=Fri) is due the evening before the City of Delta pickup.
+   Delta collects garbage, green can and recycling weekly; a stat holiday on or before your day that week moves pickup one day later. */
+function statHols(y){const nth=(m,wd,n)=>{const d=new Date(y,m,1);d.setDate(1+((wd-d.getDay()+7)%7)+7*(n-1));return d},
+  lastMonBefore=(m,day)=>{const d=new Date(y,m,day-1);d.setDate(d.getDate()-((d.getDay()+6)%7));return d};
+  const a=y%19,b=Math.floor(y/100),c=y%100,dd=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),hh=(19*a+b-dd-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-hh-k)%7,m=Math.floor((a+11*hh+22*l)/451),
+    em=Math.floor((hh+l-7*m+114)/31)-1,ed=((hh+l-7*m+114)%31)+1,easter=new Date(y,em,ed);
+  const L=[new Date(y,0,1),nth(1,1,3),addD(easter,-2),addD(easter,1),lastMonBefore(4,25),new Date(y,6,1),nth(7,1,1),nth(8,1,1),new Date(y,8,30),nth(9,1,2),new Date(y,10,11),new Date(y,11,25),new Date(y,11,26)];
+  /* a holiday on a weekend is observed on the next weekday */
+  const out=new Set();L.forEach(d=>{d=new Date(d);while(d.getDay()===0||d.getDay()===6||out.has(dkey(d)))d.setDate(d.getDate()+1);out.add(dkey(d))});return out}
+const _sh={};const isHol=d=>{const y=d.getFullYear();return (_sh[y]||(_sh[y]=statHols(y))).has(dkey(d))};
+function pickupDate(ws,wd){let p=addD(ws,wd-1);for(let x=new Date(ws);x<=p;x=addD(x,1))if(isHol(x)){p=addD(p,1);break}return p}
+const binEve=(d,wd)=>{const tm=addD(sod(d),1);return dkey(pickupDate(weekStart(tm),wd))===dkey(tm)};
+const dueOn=(c,d)=>c.pickup?binEve(d,+c.pickup):c.days.includes(d.getDay());
+const choresOn=(d,mid)=>data.chores.filter(c=>c.member===mid&&dueOn(c,d));
 /* stars possible this week, % earned, and the allowance that buys */
-function possible(mid,ws,upTo){let s=0;for(let i=0;i<7;i++){if(upTo!=null&&i>upTo)break;const d=addD(ws,i);data.chores.forEach(c=>{if(c.member===mid&&c.days.includes(d.getDay()))s+=c.pts||1})}return s}
+function possible(mid,ws,upTo){let s=0;for(let i=0;i<7;i++){if(upTo!=null&&i>upTo)break;const d=addD(ws,i);data.chores.forEach(c=>{if(c.member===mid&&dueOn(c,d))s+=c.pts||1})}return s}
 const money=n=>'$'+(Math.round(n*100)/100).toFixed(n%1?2:0);
 /* % counts only chores due up to today (a kid who is caught up sees 100%); the dollars count against the whole week */
 function earned(m,ws){const today=Math.floor((+sod(new Date())-+ws)/DAY+.01),upTo=today>6?null:today<0?-1:today;
@@ -448,14 +461,14 @@ const VIEWS=[['today','Today'],['week','Week'],['meals','Meals'],['chores','Chor
 function tabs(){$('#tabs').innerHTML=VIEWS.filter(v=>v[0]!=='settings').map(([k,l])=>`<button class="tab${view===k?' on':''}" data-f data-k="tab-${k}" data-tab="${k}">${l}</button>`).join('')
   +`<button class="tab" data-f data-k="camsbtn" data-act="camShow">📷 Cams</button><button class="tab gear${view==='settings'?' on':''}" data-f data-k="tab-settings" data-act="gearMenu">⚙ ▾</button>`}
 /* ⚙ drop-down: each line opens just that part of Settings */
-const SET_SECS=[['fam','👪 Family members'],['sync','🔗 Google sync'],['cals','📅 Whose calendar is whose'],['wx','🌦 Weather town'],['phone','📱 Phone and remote'],['cams','📷 Webcams'],['fresh','🧹 Start fresh'],['','⚙ All settings']];
+const SET_SECS=[['fam','👪 Family members'],['sync','🔗 Google sync'],['cals','📅 Whose calendar is whose'],['wx','🌦 Weather town'],['phone','📱 Phone and remote'],['cams','📷 Webcams'],['bins','🗑 Garbage night'],['fresh','🧹 Start fresh'],['','⚙ All settings']];
 const SEC_OF={'Family members':'fam','Google Calendar and sync':'sync','Whose calendar is whose':'cals','Weather, sunrise and sunset':'wx','Your phone':'phone','Remote control':'phone','Webcams when idle':'cams','Start fresh':'fresh','Exit':'exit'};
 let setSec='';
 function gearMenu(){const g=$('[data-k="tab-settings"]'),r=g.getBoundingClientRect(),M=$('#modal');modalReturn='tab-settings';
   const items=SET_SECS.filter(([s])=>s!=='cals'||calendars.length);if(window.FPApp)items.push(['exit','🚪 Exit planner']);
   M.className='gm';M.innerHTML=`<div class="gmenu" style="top:${Math.round(r.bottom+6)}px;left:${Math.round(Math.min(r.left,innerWidth-r.width-10))}px">${items.map(([s,l])=>`<button class="gi" data-f data-k="gs-${s||'all'}" data-sec="${s}">${l}</button>`).join('')}</div>`;
   M.hidden=false;M.onclick=e=>{const b=e.target.closest('[data-sec]');if(!b){if(!e.target.closest('.gmenu'))close();return}
-    const s=b.dataset.sec;close();if(s==='exit'){ACT.exitApp();return}setSec=s;view='settings';render();focusFirst()};
+    const s=b.dataset.sec;close();if(s==='exit'){ACT.exitApp();return}if(s==='bins'){go('chores');setTimeout(binsForm,0);return}setSec=s;view='settings';render();focusFirst()};
   const f=M.querySelector('.gi');f&&f.focus()}
 /* Left/Right along the tab row: switch pages; ⚙ → 📷 Cams; Today ← goes over to ＋ Add new */
 function tabStep(dir){const row=[...document.querySelectorAll('#tabs .tab')],i=row.indexOf(document.activeElement),n=row[i+(dir==='right'?1:-1)];
@@ -508,8 +521,8 @@ function render(){
     const rows=data.members.flatMap(m=>data.chores.filter(c=>c.member===m.id).map(c=>({c,m})));
     M.innerHTML=`<div class="score">${data.members.map(m=>{const e=earned(m,ws);return `<div style="--c:${m.color}">${m.emoji} ${esc(m.name)} <b>⭐ ${e.st}</b>${e.p?`<span class="pc"> / ${e.p} so far · ${e.pc}%</span>`:''}${e.a?`<span class="al">${money(e.amt)} of ${money(e.a)}</span>`:''}<i class="meter"><i style="width:${e.pc}%"></i></i></div>`}).join('')}</div>
     <table class="chart"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}">${DN[d.getDay()]} ${d.getDate()}</th>`).join('')}</tr>
-    ${rows.map(({c,m})=>`<tr style="--c:${m.color}"><td class="name"><button class="item" style="padding:0" data-f data-k="ec-${c.id}" data-act="editChore" data-id="${c.id}">${esc(c.title)}</button><small>${m.emoji} ${esc(m.name)} · ${c.pts||1}⭐</small></td>${days.map(d=>c.days.includes(d.getDay())?`<td><button class="cell${data.choreDone[choreKey(d,c)]?' on':''}" data-f data-k="cc-${c.id}-${d.getDay()}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}">${data.choreDone[choreKey(d,c)]?'✓':''}</button></td>`:'<td><div class="cell na"></div></td>').join('')}</tr>`).join('')}
-    </table><button class="btn pri" style="margin-top:1rem" data-f data-k="addc" data-act="addChore">+ Add chore</button>`;
+    ${rows.map(({c,m})=>`<tr style="--c:${m.color}"><td class="name"><button class="item" style="padding:0" data-f data-k="ec-${c.id}" data-act="editChore" data-id="${c.id}">${esc(c.title)}</button><small>${m.emoji} ${esc(m.name)} · ${c.pts||1}⭐</small></td>${days.map(d=>dueOn(c,d)?`<td><button class="cell${data.choreDone[choreKey(d,c)]?' on':''}" data-f data-k="cc-${c.id}-${d.getDay()}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}">${data.choreDone[choreKey(d,c)]?'✓':''}</button></td>`:'<td><div class="cell na"></div></td>').join('')}</tr>`).join('')}
+    </table><div class="chips" style="margin-top:1rem"><button class="btn pri" data-f data-k="addc" data-act="addChore">+ Add chore</button><button class="btn" data-f data-k="binsb" data-act="bins">🗑 Garbage night</button></div>`;
   }
   else if(view==='tasks'){
     const people=[...data.members,FAMILY];
@@ -619,7 +632,8 @@ const ACT={
   clearDone(b){data.tasks=data.tasks.filter(x=>!(x.member===b.dataset.m&&x.done));change()},
   addChore(){choreForm({title:'',member:(data.members[0]||{}).id,days:[0,1,2,3,4,5,6],pts:1})},
   editTask(b){taskForm(data.tasks.find(t=>t.id===b.dataset.id))},
-  editChore(b){choreForm(data.chores.find(c=>c.id===b.dataset.id))},
+  editChore(b){const c=data.chores.find(c=>c.id===b.dataset.id);if(c&&c.pickup)binsForm();else choreForm(c)},
+  bins(){binsForm()},
   addNote(){noteForm({text:'',member:'',color:NOTE_COLORS[0]})},
   editNote(b){noteForm(data.notes.find(n=>n.id===b.dataset.id))},
   addMember(){memberForm({name:'',color:COLORS[data.members.length%COLORS.length],emoji:EMOJI[data.members.length%EMOJI.length]})},
@@ -646,6 +660,11 @@ const ACT={
 };
 function taskForm(x){form(x.id?'Edit to do':'New to do',[{name:'title',label:'What needs doing',value:x.title},{name:'member',type:'member',label:'Who',value:x.member,family:true},{name:'due',type:'date',label:'Due (optional)',value:x.due}],
   v=>{if(!v.title)return false;if(x.id)Object.assign(x,v);else data.tasks.push(Object.assign({id:uid(),done:false},v));change()},x.id&&(()=>{data.tasks=data.tasks.filter(t=>t!==x);change()}))}
+function binsForm(){const c=data.chores.find(x=>x.pickup)||{title:'🗑 Bins out (garbage, green can, recycling)',member:(data.members[0]||{}).id,pickup:'',pts:1};
+  form('🗑 Garbage night',[{name:'pickup',type:'pick',label:'Your City of Delta pickup day (bins out by 7 am). The chore shows the evening before, and moves a day after a stat holiday.',value:c.pickup,options:[1,2,3,4,5].map(n=>({v:n,l:DNL[n]}))},
+    {name:'member',type:'member',label:'Who takes them out',value:c.member},{name:'title',label:'Chore name',value:c.title},{name:'pts',type:'pick',label:'Stars',value:c.pts||1,options:[1,2,3,5].map(n=>({v:n,l:n+' ⭐'}))}],
+    v=>{if(!v.pickup||!v.member)return false;v.pts=+v.pts;v.pickup=+v.pickup;v.days=[];if(c.id)Object.assign(c,v);else data.chores.push(Object.assign({id:uid()},v));change();toast('Garbage night is set')},
+    c.id&&(()=>{data.chores=data.chores.filter(x=>x!==c);change()}))}
 function choreForm(c){form(c.id?'Edit chore':'New chore',[{name:'title',label:'Chore',value:c.title},{name:'member',type:'member',label:'Who',value:c.member},{name:'days',type:'days',label:'Which days',value:c.days},{name:'pts',type:'pick',label:'Stars',value:c.pts||1,options:[1,2,3,5].map(n=>({v:n,l:n+' ⭐'}))}],
   v=>{if(!v.title||!v.member)return false;v.pts=+v.pts;if(c.id)Object.assign(c,v);else data.chores.push(Object.assign({id:uid()},v));change()},c.id&&(()=>{data.chores=data.chores.filter(x=>x!==c);change()}))}
 function noteForm(n){form(n.id?'Edit note':'New note',[{name:'text',type:'textarea',label:'Note',value:n.text},{name:'member',type:'member',label:'From',value:n.member,family:true},{name:'color',type:'pick',label:'Colour',value:n.color,options:NOTE_COLORS.map(c=>({v:c,c,sw:1}))}],
