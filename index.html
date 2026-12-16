@@ -414,11 +414,14 @@ async function pull(){
 function snapMid(x){const d=new Date(x);d.setHours(d.getHours()+12,0,0,0);d.setHours(0);return d.toISOString()}
 function fixAllDay(e){if(e.allDay){e.start=snapMid(e.start);e.end=snapMid(e.end)}return e}
 /* events: the next few weeks are kept fresh; browsing further (e.g. February) fetches that stretch when you get there */
-let baseEv=[],baseFrom=0,baseTo=0,extra={};
+let baseEv=[],baseFrom=0,baseTo=0,extra={},oldScript=false;
 function mergeEv(){const seen=new Set();events=[];[baseEv,...Object.values(extra)].forEach(l=>(l||[]).forEach(e=>{const k=e.cal+'|'+e.start+'|'+e.title;if(!seen.has(k)){seen.add(k);events.push(e)}}))}
 function ensureRange(ws){const st=store();if(!st||!baseTo)return;const a=+addD(ws,-1),b=+addD(ws,8);if(a>=baseFrom&&b<=baseTo)return;
   const f=addD(ws,-7),k=dkey(f);if(Object.keys(extra).some(x=>{const s0=+new Date(x+'T00:00');return a>=s0&&b<=s0+28*DAY}))return;
-  extra[k]=null;st.events(f,28).then(j=>{extra[k]=(j.events||[]).map(fixAllDay);mergeEv();render()}).catch(()=>{delete extra[k]})}
+  extra[k]=null;st.events(f,28).then(j=>{const ev=(j.events||[]).map(fixAllDay);
+    /* an older Google script ignores "from" and sends the next few weeks instead: say so rather than showing empty days */
+    if(ev.some(e=>new Date(e.end)<addD(f,-1))){oldScript=true;syncErr='Update the Google script to see weeks this far ahead';showSync()}
+    extra[k]=ev;mergeEv();render()}).catch(()=>{delete extra[k]})}
 async function pullEvents(){
   const st=store();
   if(!st){events=cfg.sampleEvents?sampleEvents():[];render();return}
