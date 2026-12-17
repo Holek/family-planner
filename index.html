@@ -623,7 +623,7 @@ function renderSettings(M){
 let modalReturn=null;
 function form(title,fields,onSave,onDelete){
   const ra=document.activeElement;modalReturn=ra&&ra.dataset&&ra.dataset.k||'';
-  const memberChips=(name,val,allowFamily)=>`<div class="chips" data-field="${name}" data-single>${(allowFamily?[...data.members,FAMILY]:data.members).map(m=>`<button type="button" class="chip${m.id===val?' on':''}" style="--c:${m.color}" data-f data-v="${m.id}">${m.emoji} ${esc(m.name)}</button>`).join('')}</div>`;
+  const memberChips=(name,val,allowFamily)=>`<div class="chips" data-field="${name}" data-single>${(allowFamily?[...data.members,allowFamily==='grabs'?{...FAMILY,emoji:'🙌',name:'Anyone (up for grabs)'}:FAMILY]:data.members).map(m=>`<button type="button" class="chip${m.id===val?' on':''}" style="--c:${m.color}" data-f data-v="${m.id}">${m.emoji} ${esc(m.name)}</button>`).join('')}</div>`;
   const html=fields.map(f=>{
     if(f.type==='member')return `<label>${f.label}</label>${memberChips(f.name,f.value,f.family)}`;
     if(f.type==='days')return `<label>${f.label}</label><div class="chips" data-field="${f.name}">${[1,2,3,4,5,6,0].map(d=>`<button type="button" class="chip${f.value.includes(d)?' on':''}" data-f data-v="${d}">${DN[d]}</button>`).join('')}</div>`;
@@ -706,10 +706,10 @@ function taskForm(x){form(x.id?'Edit to do':'New to do',[{name:'title',label:'Wh
   v=>{if(!v.title)return false;if(x.id)Object.assign(x,v);else data.tasks.push(Object.assign({id:uid(),done:false},v));change()},x.id&&(()=>{data.tasks=data.tasks.filter(t=>t!==x);change()}))}
 function binsForm(){const c=data.chores.find(x=>x.pickup)||{title:'🗑 Bins out (garbage, green can, recycling)',member:(data.members[0]||{}).id,pickup:'',pts:1};
   form('🗑 Garbage night',[{name:'pickup',type:'pick',label:'Your City of Delta pickup day (bins out by 7 am). The chore shows the evening before, and moves a day after a stat holiday.',value:c.pickup,options:[1,2,3,4,5].map(n=>({v:n,l:DNL[n]}))},
-    {name:'member',type:'member',label:'Who takes them out (🏠 Family = up for grabs)',value:c.member,family:true},{name:'title',label:'Chore name',value:c.title},{name:'pts',type:'pick',label:'Stars',value:c.pts||1,options:[1,2,3,5].map(n=>({v:n,l:n+' ⭐'}))}],
+    {name:'member',type:'member',label:'Who takes them out',value:c.member,family:'grabs'},{name:'title',label:'Chore name',value:c.title},{name:'pts',type:'pick',label:'Stars',value:c.pts||1,options:[1,2,3,5].map(n=>({v:n,l:n+' ⭐'}))}],
     v=>{if(!v.pickup)return false;v.member=v.member||'';v.pts=+v.pts;v.pickup=+v.pickup;v.days=[];if(c.id)Object.assign(c,v);else data.chores.push(Object.assign({id:uid()},v));change();toast('Garbage night is set')},
     c.id&&(()=>{data.chores=data.chores.filter(x=>x!==c);change()}))}
-function choreForm(c){form(c.id?'Edit chore':'New chore',[{name:'title',label:'Chore',value:c.title},{name:'member',type:'member',label:'Who (🏠 Family = up for grabs: anyone can do it and gets the stars)',value:c.member,family:true},{name:'days',type:'days',label:'Which days',value:c.days},{name:'pts',type:'pick',label:'Stars',value:c.pts||1,options:[1,2,3,5].map(n=>({v:n,l:n+' ⭐'}))}],
+function choreForm(c){form(c.id?'Edit chore':'New chore',[{name:'title',label:'Chore',value:c.title},{name:'member',type:'member',label:'Who (🙌 Anyone = up for grabs: whoever does it gets the stars)',value:c.id?c.member:'',family:'grabs'},{name:'days',type:'days',label:'Which days',value:c.days},{name:'pts',type:'pick',label:'Stars',value:c.pts||1,options:[1,2,3,5].map(n=>({v:n,l:n+' ⭐'}))}],
   v=>{if(!v.title)return false;v.member=v.member||'';v.pts=+v.pts;if(c.id)Object.assign(c,v);else data.chores.push(Object.assign({id:uid()},v));change()},c.id&&(()=>{data.chores=data.chores.filter(x=>x!==c);change()}))}
 function noteForm(n){form(n.id?'Edit note':'New note',[{name:'text',type:'textarea',label:'Note',value:n.text},{name:'member',type:'member',label:'From',value:n.member,family:true},{name:'color',type:'pick',label:'Colour',value:n.color,options:NOTE_COLORS.map(c=>({v:c,c,sw:1}))}],
   v=>{if(!v.text)return false;if(n.id)Object.assign(n,v);else data.notes.unshift(Object.assign({id:uid()},v));change()},n.id&&(()=>{data.notes=data.notes.filter(x=>x!==n);change()}))}
