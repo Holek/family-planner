@@ -308,7 +308,8 @@ const EMOJI=['🙂','😎','🦄','🐶','🐱','⚽','🎨','🎮','🌸','🚀
 /* ---------- state ---------- */
 const LS='fp-data-v1',LSC='fp-config-v1';
 function sample(){
-  const m=[{id:'m1',name:'Dallas',color:COLORS[0],emoji:'😎'},{id:'m2',name:'Rebecca',color:COLORS[1],emoji:'🌸'},{id:'m3',name:'Nicole',color:COLORS[2],emoji:'🎨',allowance:10},{id:'m4',name:'Hayden',color:COLORS[3],emoji:'🚀',allowance:10},{id:'m5',name:'Walker',color:COLORS[4],emoji:'⚽',allowance:5}];
+  /* placeholders only: the family's real names live in their own Google Drive file and load with their key */
+  const m=['Parent 1','Parent 2','Kid 1','Kid 2'].map((name,i)=>({id:'m'+(i+1),name,color:COLORS[i],emoji:['🙂','😊','⭐','🚀'][i]}));
   return {rev:0,sample:true,members:m,calMap:{},chores:[],choreDone:{},tasks:[],notes:[]};
 }
 function sampleEvents(){
@@ -449,15 +450,15 @@ function showSync(){try{headerQr()}catch(e){}const el=$('#sync');el.className=!s
 
 /* which family member an event belongs to */
 /* whose event: your ⚙ choice, then a name in the title (kids' events on a parent's calendar), then the calendar's name, else Family */
-const COMMON=['walk','nice','dale','hay','reb'];
+const COMMON=['walk','nice','hay','will','mark','may','june','grace','art','bill','pat','rob','sue','jack','rose','dawn'];
 function nameHits(text,prefix){const words=(text||'').toLowerCase().match(/[a-z]+/g)||[];
   return data.members.filter(m=>{const names=[m.name,...String(m.aka||'').split(',')].map(x=>x.trim().toLowerCase()).filter(Boolean);
     return words.some(w=>names.some(n=>w===n||(w.length>=4&&n.startsWith(w)&&!COMMON.includes(w))||(prefix&&w.startsWith(n))))})}
 function evWho(e){
   if(e.who!=null)return e.who;
   if(data.calMap&&data.calMap[e.cal]!=null)return data.calMap[e.cal];
-  const t=nameHits(e.title);if(t.length===1)return t[0].id;               /* "Walker practice", "Hayd game" */
-  const c=nameHits(e.cal,true);if(c.length===1)return c[0].id;             /* a calendar named after a person, e.g. "Hayden Smith" or "hayden.smith@…" */
+  const t=nameHits(e.title);if(t.length===1)return t[0].id;               /* "Sam practice", "Sam's game" */
+  const c=nameHits(e.cal,true);if(c.length===1)return c[0].id;             /* a calendar named after a person, e.g. "Sam Smith" or "sam.smith@…" */
   return '';
 }
 const isMeal=e=>/meal/i.test(e.cal||'');
@@ -788,7 +789,7 @@ function choreForm(c){form(c.id?'Edit chore':'New chore',[{name:'title',label:'C
   v=>{if(!v.title)return false;const mv=v.move;delete v.move;v.member=v.member||'';v.pts=+v.pts;v.times=+v.times||1;v.split=v.split==='1';if(c.id)Object.assign(c,v);else data.chores.push(Object.assign({id:uid()},v));if(mv)moveChore(c,mv);change()},c.id&&(()=>{data.chores=data.chores.filter(x=>x!==c);change()}))}
 function noteForm(n){form(n.id?'Edit note':'New note',[{name:'text',type:'textarea',label:'Note',value:n.text},{name:'member',type:'member',label:'From',value:n.member,family:true},{name:'color',type:'pick',label:'Colour',value:n.color,options:NOTE_COLORS.map(c=>({v:c,c,sw:1}))}],
   v=>{if(!v.text)return false;if(n.id)Object.assign(n,v);else data.notes.unshift(Object.assign({id:uid()},v));change()},n.id&&(()=>{data.notes=data.notes.filter(x=>x!==n);change()}))}
-function memberForm(m){form(m.id?'Edit '+m.name:'Add person',[{name:'name',label:'Name',value:m.name},{name:'aka',label:'Nicknames in event titles (comma separated, e.g. Hayd, Nic)',value:m.aka||''},{name:'earns',type:'pick',label:'Earns money for stars (each ⭐ = '+money(starVal())+')',value:earns(m)?'1':'0',options:[{v:'1',l:'💵 Yes'},{v:'0',l:'No'}]},{name:'minPts',type:'number',label:'Stars needed each week before any money is paid (leave empty for none)',value:m.minPts||''},{name:'emoji',type:'pick',label:'Picture',value:m.emoji,options:EMOJI.map(e=>({v:e,l:e}))},{name:'color',type:'pick',label:'Colour',value:m.color,options:COLORS.map(c=>({v:c,c,sw:1}))}],
+function memberForm(m){form(m.id?'Edit '+m.name:'Add person',[{name:'name',label:'Name',value:m.name},{name:'aka',label:'Nicknames in event titles (comma separated, e.g. Sammy, Sam)',value:m.aka||''},{name:'earns',type:'pick',label:'Earns money for stars (each ⭐ = '+money(starVal())+')',value:earns(m)?'1':'0',options:[{v:'1',l:'💵 Yes'},{v:'0',l:'No'}]},{name:'minPts',type:'number',label:'Stars needed each week before any money is paid (leave empty for none)',value:m.minPts||''},{name:'emoji',type:'pick',label:'Picture',value:m.emoji,options:EMOJI.map(e=>({v:e,l:e}))},{name:'color',type:'pick',label:'Colour',value:m.color,options:COLORS.map(c=>({v:c,c,sw:1}))}],
   v=>{if(!v.name)return false;if(m.id)Object.assign(m,v);else data.members.push(Object.assign({id:uid()},v));change()},
   m.id&&(()=>{const id=m.id;data.members=data.members.filter(x=>x!==m);data.chores=data.chores.filter(c=>c.member!==id);data.tasks.forEach(t=>{if(t.member===id)t.member=''});data.notes.forEach(n=>{if(n.member===id)n.member=''});change()}))}
 
