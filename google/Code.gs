@@ -29,6 +29,7 @@ function doGet(e) {
   const a = e.parameter.a || 'load';
   if (a === 'events') return json_(events_(Math.min(+e.parameter.days || 14, 60), e.parameter.from));
   if (a === 'load') return json_(load_());
+  if (a === 'teamsnap') return json_(teamsnap_(Math.min(+e.parameter.days || 21, 60)));
   if (a.indexOf('g_') === 0) return json_(groceryGet_(a, e.parameter)); // Groceries.gs
   return json_({ error: 'unknown action' });
 }
@@ -93,5 +94,59 @@ function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
 
-/** Run this once from the editor to grant Calendar and Drive access. */
-function authorize() { CalendarApp.getAllCalendars(); file_(); }
+/* ---------- TeamSnap: team messages and schedule changes, read from the TeamSnap emails in this Gmail ----------
+ * Only mail from TeamSnap's own sending address is read. TeamSnap ads, invites and account emails are left out.
+ * Kinds: msg (a coach or manager's message), club (association news), new, changed, deleted, assign, remind. */
+const TEAMSNAP_QUERY = 'from:email.teamsnap.com';
+const TEAMSNAP_SKIP_FROM = ['scout@', 'noreply@', 'noreply-invited@', 'marketing@'];
+function teamsnap_(days) {
+  const ck = 'ts' + days, cache = CacheService.getScriptCache(), hit = cache.get(ck);
+  if (hit) return JSON.parse(hit);
+  const since = Date.now() - days * 864e5, out = [];
+  GmailApp.search(TEAMSNAP_QUERY + ' newer_than:' + days + 'd', 0, 80).forEach(th => th.getMessages().forEach(m => {
+    const from = m.getFrom(), at = m.getDate();
+    if (+at < since || from.indexOf('teamsnap.com') < 0 || TEAMSNAP_SKIP_FROM.some(x => from.indexOf(x) >= 0)) return;
+    const it = tsParse_(m.getSubject(), from.replace(/<.*>/, '').replace(/"/g, '').trim(), m.getPlainBody() || '');
+    it.id = m.getId(); it.at = at.toISOString(); it.unread = m.isUnread();
+    out.push(it);
+  }));
+  out.sort((a, b) => a.at < b.at ? 1 : -1);
+  const res = { items: out.slice(0, 60) };
+  try { cache.put(ck, JSON.stringify(res), 300); } catch (err) {}
+  return res;
+}
+function tsParse_(subject, sender, body) {
+  let t = body.replace(/\r/g, '')
+    .replace(/\(\s*https?:\/\/[^)]*\)/g, '').replace(/\(\s*\)/g, '')
+    .replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n\n').replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+  const kidM = t.match(/Add ([A-Z][a-z]+)'s Availability/) || t.match(/^\s*Hi ([A-Z][a-z]+),/m);
+  const cut = t.search(/\n\s*(View Message|Get the TeamSnap App|-+\s*\n\s*Availability|-+\s*\n\s*Assignments|Don't want these)/);
+  if (cut > 0) t = t.slice(0, cut);
+  t = t.replace(/^.*TeamSnap Logo.*$/m, '').replace(/^\s*-{3,}\s*$/gm, '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n(\s*\n)+/g, '\n\n').trim();
+  let kind = 'other', team = '', title = subject, m;
+  if ((m = subject.match(/^\[([^\]]+)\]\s*(.*)$/))) { kind = 'msg'; team = m[1]; title = m[2] || subject;
+    t = t.replace(/^\*?[^\n]*\*? has sent a message on TeamSnap\.\s*/, ''); }
+  else if (/^Message from /.test(t)) { kind = 'club'; team = sender; t = t.replace(/^Message from [^\n]*\n?/, '').replace(new RegExp('^\\s*' + sender.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*'), ''); }
+  else if (/reminder/i.test(subject)) kind = 'remind';
+  else if (/^New (game|event)/i.test(subject)) kind = 'new';
+  else if (/^(Deleted|Cancel)/i.test(subject) || /event deleted|cancell?ed/i.test(t.slice(0, 80))) kind = 'deleted';
+  else if (/^Updated|updated/i.test(subject)) kind = 'changed';
+  else if (/assignment/i.test(subject)) kind = 'assign';
+  if (!team) { m = subject.match(/(?:for|Updated) (U\d+[^,]*?)(?: Event)?$/i) || t.match(/(?:A new|The new|upcoming) (.+?) (?:game|event)/i); if (m) team = m[1].trim(); }
+  if (kind !== 'msg' && kind !== 'club') {  // event emails: "Arrival Time / 7:45 PM" becomes "Arrival Time: 7:45 PM", empty fields go
+    const L = ['Arrival Time', 'Location', 'Label', 'Uniform', 'Notes', 'Score', 'Opponent', 'Home or Away'], ln = t.replace(/ View map/g, '').split('\n').map(x => x.trim()).filter(String), o = [];
+    for (let i = 0; i < ln.length; i++) {
+      if (/^(event (updated|deleted)|The new .* event details are below:|A new .* has been created:)$/i.test(ln[i])) continue;
+      if (L.indexOf(ln[i]) >= 0) { if (ln[i + 1] && L.indexOf(ln[i + 1]) < 0) o.push(ln[i] + ': ' + ln[++i]); continue; }
+      o.push(ln[i]);
+    }
+    t = o.join('\n');
+    if (kind === 'changed' && o[0]) title = 'Changed: ' + o[0];
+    if (kind === 'deleted') title = 'Cancelled: ' + title.replace(/^Deleted (event|game)\s*/i, '');
+  }
+  return { kind: kind, team: team, from: kind === 'club' ? '' : sender, title: title, kid: kidM ? kidM[1] : '', text: t.slice(0, 1500) };
+}
+
+/** Run this once from the editor to grant Calendar, Drive and Gmail (TeamSnap emails) access. */
+function authorize() { CalendarApp.getAllCalendars(); file_(); GmailApp.search(TEAMSNAP_QUERY, 0, 1); }

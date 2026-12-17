@@ -14,6 +14,7 @@ Built the same way as Snowglass: one static web page (`index.html`), no build st
 | Chores | Weekly chore chart with a tick per day and a star score per person |
 | Tasks | Every to do, per person, with due dates |
 | Notes | Sticky notes for the whole family |
+| 📣 Team | TeamSnap messages and schedule changes from the last 30 days, per child (see "TeamSnap messages") |
 | 🛒 Groceries | Your Microsoft To Do grocery list (OK ticks an item off), plus a QR code for dinner ideas from a fridge photo |
 | ⚙ | Family members, Google connection, which calendar belongs to whom, phone QR code |
 
@@ -113,6 +114,21 @@ Paprika has no official way in, so this uses the same sync its apps use, read on
 **5. Redeploy**: **Deploy**, then **Manage deployments**, edit (pencil), **Version: New version**, **Deploy**. The address stays the same.
 
 Photos are sent to Claude to be read and are not saved anywhere.
+
+## TeamSnap messages
+
+The 📣 **Team** tab shows the last 30 days of TeamSnap: coach and manager messages, new, changed and cancelled games and events, volunteer sign-ups, reminders and association news. On **Today**, each child's column shows their team's messages and changes from the last 3 days. Press OK on one to read it.
+
+How it works: TeamSnap emails every message and schedule change. The Google script (Code.gs) reads only the emails from TeamSnap's sending address in the Gmail of the Google account the script runs as, and leaves out TeamSnap's ads, invites and account emails. Nothing is stored; the TV asks every 2 minutes and the script keeps the answer for 5 minutes.
+
+To turn it on:
+1. Update Code.gs in Apps Script (or run `tv\Push-Script.ps1`) and deploy a new version.
+2. In the Apps Script editor, pick **authorize** in the function list and press **Run**. Google asks you to allow Gmail access: allow it. This is a one-time step.
+3. The TeamSnap emails must arrive in that Google account's Gmail. If they go to another address, set that address to forward TeamSnap mail to this Gmail.
+
+Each team goes to the child named in TeamSnap's emails ("Add Sam's Availability"). To change it, open ⚙ → 📣 TeamSnap teams. "Hide association news" there takes club announcements off the Team tab.
+
+TeamSnap's team chat doesn't send emails, so chat messages can't show.
 
 ## Putting it on a TV
 
