@@ -34,8 +34,8 @@ button.on{background:rgba(92,196,255,.25);border-color:var(--focus)}
 p.mut{margin:6px 0 0;font-size:13px;color:var(--mut)}
 [hidden]{display:none!important}
 /* Add card */
-.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.seg button{min-height:46px;font-size:15px;padding:0 4px}
+.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.seg button{min-height:46px;font-size:14px;padding:0 2px;line-height:1.15}
 .add label{display:block;font-size:13px;color:var(--mut);margin:12px 0 6px}
 .add textarea,.add input[type=date]{width:100%;font:inherit;font-size:17px;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .add textarea{min-height:64px;resize:vertical}
@@ -55,7 +55,7 @@ p.mut{margin:6px 0 0;font-size:13px;color:var(--mut)}
 <main id="app">
   <header><b>🏠 Family Planner</b><a class="edit" id="edit" hidden>✏️ Edit on my phone</a><span class="st" id="st"><i></i><span>Connecting to the TV…</span></span></header>
   <section class="card add" id="addCard"><h2>＋ Add to the planner</h2>
-    <div class="seg" id="kind"><button data-k="task" class="on">✅ To do</button><button data-k="chore">⭐ Chore</button><button data-k="meal">🍽 Meal</button><button data-k="note">📝 Note</button></div>
+    <div class="seg" id="kind"><button data-k="task" class="on">✅ To do</button><button data-k="chore">⭐ Chore</button><button data-k="meal">🍽 Meal</button><button data-k="note">📝 Note</button><button data-k="grocery">🛒 Grocery</button></div>
     <label for="aT" id="aTl">What needs doing?</label>
     <textarea id="aT" rows="2" placeholder="Type, or tap 🎤 on your keyboard to talk" enterkeyhint="done"></textarea>
     <div id="fWho"><label>Who</label><div class="chips" id="aWho"></div></div>
@@ -127,8 +127,8 @@ const pad=n=>String(n).padStart(2,'0'),dk=d=>d.getFullYear()+'-'+pad(d.getMonth(
 $('#aDay').value=inDays(0);
 function aRender(){const k=A.kind;
   document.querySelectorAll('#kind button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
-  $('#aTl').textContent={task:'What needs doing?',chore:'What’s the chore?',meal:'What’s for the meal?',note:'Note'}[k];
-  $('#fWho').hidden=k==='meal';if(k==='meal')rxLoad();$('#fDue').hidden=k!=='task';$('#fDays').hidden=k!=='chore';$('#fMeal').hidden=k!=='meal';
+  $('#aTl').textContent={task:'What needs doing?',chore:'What’s the chore?',meal:'What’s for the meal?',note:'Note',grocery:'What do we need? (commas between several)'}[k];
+  $('#fWho').hidden=k==='meal'||k==='grocery';if(k==='meal')rxLoad();$('#fDue').hidden=k!=='task';$('#fDays').hidden=k!=='chore';$('#fMeal').hidden=k!=='meal';
   $('#fWho label').textContent=k==='note'?'From':'Who';
   const ppl=(state&&state.people||[]).map(p=>k==='chore'&&!p.id?{...p,emoji:'🙌',name:'Anyone'}:p);
   $('#aWho').innerHTML=ppl.length?ppl.map(p=>`<button data-w="${esc(p.id)}" style="--c:${esc(p.color)}" class="${p.id===A.who?'on':''}">${esc(p.emoji)} ${esc(p.name)}</button>`).join(''):'<span class="mut">Waiting for the TV…</span>';

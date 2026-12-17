@@ -185,6 +185,8 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 .shop .item{background:rgba(255,255,255,.045);border:1px solid var(--line);font-size:1.3rem;font-weight:600;padding:.7rem .8rem}
 .shop .item.done .lbl{text-decoration:line-through;opacity:.5}
 .shop .side{text-align:center}.shop .side p{font-size:1rem}
+.shop .gtop{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin:.2rem 0 .8rem}.shop .gtop h2{margin:0}.shop .gtop .btn{font-weight:700}
+@media (max-width:760px){.shop{grid-template-columns:1fr}.shop .glist{grid-template-columns:1fr}.shop .item{font-size:1.15rem}}
 #gqr svg{background:#fff;padding:.6rem;border-radius:.6rem;width:12rem;height:12rem}
 .card{background:var(--panel);border-radius:1.1rem;padding:1rem 1.2rem}
 .card h3{margin:0 0 .7rem;font-size:1.35rem}
@@ -739,8 +741,8 @@ const ACT={
     data.choreDone[k]=1;toast(`Nice! +${c.pts||1} ⭐`);change()},
   task(b){const x=data.tasks.find(t=>t.id===b.dataset.id);if(!x)return;
     x.done=!x.done;x.doneAt=x.done?dkey(new Date()):'';change()},
-  addItem(){form('Add',[{name:'kind',type:'pick',label:'What would you like to add?',value:'task',options:[{v:'task',l:'✅ To do'},{v:'chore',l:'⭐ Chore'},{v:'note',l:'📝 Note'},{v:'meal',l:'🍽 Meal'},{v:'person',l:'🙂 Person'}]}],
-    v=>{setTimeout(()=>{if(v.kind==='meal')go('meals');else if(v.kind==='chore')ACT.addChore();else if(v.kind==='note')ACT.addNote();else if(v.kind==='person')ACT.addMember();else ACT.addTask({dataset:{m:''}})},0)})},
+  addItem(){form('Add',[{name:'kind',type:'pick',label:'What would you like to add?',value:'task',options:[{v:'task',l:'✅ To do'},{v:'chore',l:'⭐ Chore'},{v:'note',l:'📝 Note'},{v:'meal',l:'🍽 Meal'},{v:'grocery',l:'🛒 Grocery item'},{v:'person',l:'🙂 Person'}]}],
+    v=>{setTimeout(()=>{if(v.kind==='meal')go('meals');else if(v.kind==='chore')ACT.addChore();else if(v.kind==='note')ACT.addNote();else if(v.kind==='person')ACT.addMember();else if(v.kind==='grocery'){if(!cfg.backend){toast('Connect the Google script first');return}if(view!=='shop')go('shop');ACT.grocAdd()}else ACT.addTask({dataset:{m:''}})},0)})},
   go(b){go(b.dataset.v)},
   editMeal(b){const day=b.dataset.day,k=b.dataset.m,lab=MEALS.find(x=>x[0]===k),dd=new Date(day+'T12:00'),cur=mealDay(dd),when=lab[1]+' · '+DNL[dd.getDay()]+' '+dd.getDate();
     const typeOwn=()=>form(when,[{name:'t',label:'What’s for '+lab[1].toLowerCase()+'?',value:(cur[k]||''),ph:'e.g. Tacos'}],v=>setMeal(day,k,v.t,v.t===cur[k]?cur[k+'r']:''),cur[k]&&(()=>setMeal(day,k,'')));
@@ -856,13 +858,14 @@ function grocUrl(){return location.origin+location.pathname.replace(/[^/]*$/,'')
 function renderShop(M){
   if(!cfg.backend){M.innerHTML='<div class="set"><div class="card"><h3>🛒 Groceries</h3><p>Connect the Google script in ⚙ Settings first. The grocery list comes from Microsoft To Do through it.</p></div></div>';return}
   if(!groc.at&&!groc.err&&!groc.busy)loadGroc();
-  M.innerHTML=`<div class="shop"><div><h2 style="margin:.2rem 0 .8rem">🛒 ${esc(groc.list)}${groc.items.length?` · ${groc.items.length}`:''}</h2>
+  M.innerHTML=`<div class="shop"><div><div class="gtop"><h2>🛒 ${esc(groc.list)}${groc.items.length?` · ${groc.items.length}`:''}</h2><button class="btn pri" data-f data-k="gadd0" data-act="grocAdd">＋ Add to list</button></div>
     ${groc.err?`<div class="card"><p>${esc(groc.err)}</p></div>`:''}
     <div class="glist">${groc.items.map(x=>`<button class="item${groc.pend.has(x.id)?' done':''}" data-f data-k="g-${esc(x.id)}" data-act="grocDone" data-id="${esc(x.id)}"><span class="box">${groc.pend.has(x.id)?'✓':''}</span><span class="lbl">${esc(x.title)}${x.note?`<small>${esc(x.note.split('\n')[0])}</small>`:''}</span></button>`).join('')||(groc.err?'':groc.at?'<div class="emptyc">🎉 The list is empty</div>':'<div class="emptyc">Loading…</div>')}
     <button class="add" data-f data-k="gadd" data-act="grocAdd">+ Add item</button><button class="add" data-f data-k="grx" data-act="recipes">📖 Recipes</button></div></div>
-    <div class="card side"><h3>📸 Dinner ideas</h3><p>Scan to photograph the fridge, pick Paprika recipes and add what's missing.</p><div id="gqr"></div></div></div>`;
+    <div class="card side"><h3>📸 Dinner ideas</h3><p>Scan to add items from your phone, or photograph the fridge and pick Paprika recipes to fill in what's missing.</p><div id="gqr"></div></div></div>`;
   try{const q=qrcode(0,'M');q.addData(grocUrl());q.make();$('#gqr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}
 }
+const grocSplit=t=>String(t||'').split(/[,\n]+/).map(x=>x.trim()).filter(Boolean).slice(0,30);
 async function grocPost(body){const r=await fetch(cfg.backend,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const j=await r.json();if(j.error)throw new Error(j.error);return j}
 Object.assign(ACT,{
   // OK ticks an item; it's sent to To Do after 4 seconds, so pressing OK again undoes a slip.
@@ -871,8 +874,8 @@ Object.assign(ACT,{
     setTimeout(async()=>{if(!groc.pend.has(id))return;
       try{await grocPost({a:'g_done',id});groc.items=groc.items.filter(x=>x.id!==id)}catch(e){toast('Could not update To Do')}
       groc.pend.delete(id);if(view==='shop')render()},4000)},
-  grocAdd(){form('Add to '+groc.list,[{name:'t',label:'Item',value:'',ph:'e.g. milk'}],v=>{if(!v.t)return false;
-    grocPost({a:'g_add',items:[{title:v.t}]}).then(j=>{toast(j.added.length?'Added':'Already on the list');loadGroc()}).catch(()=>toast('Could not add to To Do'))})}
+  grocAdd(){form('Add to '+groc.list,[{name:'t',label:'Item (put commas between several)',value:'',ph:'e.g. milk, eggs, bread'}],v=>{const it=grocSplit(v.t);if(!it.length)return false;
+    grocPost({a:'g_add',items:it.map(title=>({title}))}).then(j=>{toast(j.added.length?'Added '+j.added.join(', '):'Already on the list');loadGroc()}).catch(()=>toast('Could not add to To Do'))})}
 });
 setTimeout(loadGroc,3000);setInterval(()=>{if(!document.hidden)loadGroc()},5*60e3);
 /* ---------- recipes (Paprika, copied into Drive by google/Groceries.gs) ---------- */
@@ -1124,8 +1127,10 @@ function rCmd(c){if(locked())return;
   else if(c.startsWith('v:')){if(modal)close();if(VIEWS.some(v=>v[0]===c.slice(2)))go(c.slice(2))}
   else if(c.startsWith('wk:')){if(modal)close();if(view!=='week'&&view!=='meals')go('week');const d=+c.slice(3);weekOff=d?weekOff+d:0;if(!d)dayOff=0;render()}
   else if(c.startsWith('p:')){if(view!=='week')go('week');ACT.hideWho({dataset:{m:c.slice(2)}})}
-  else if(c.startsWith('add:')){let r;try{r=phoneAdd(JSON.parse(c.slice(4)))}catch(e){r='Could not add that'}
-    fetch(RELAY+rTopic,{method:'POST',body:'a:'+JSON.stringify({msg:r})}).catch(()=>{});toast('📱 '+r)}
+  else if(c.startsWith('add:')){const reply=r=>{fetch(RELAY+rTopic,{method:'POST',body:'a:'+JSON.stringify({msg:r})}).catch(()=>{});toast('📱 '+r)};let a=null;try{a=JSON.parse(c.slice(4))}catch(e){}
+    if(a&&a.kind==='grocery'){const it=grocSplit(a.title);if(!it.length)reply('Type something first');else if(!cfg.backend)reply('Could not add: the Google script isn’t connected');
+      else grocPost({a:'g_add',items:it.map(title=>({title}))}).then(j=>{reply(j.added.length?'🛒 '+j.added.join(', ')+(j.skipped.length?' (already had '+j.skipped.join(', ')+')':''):'🛒 Already on the list');loadGroc()}).catch(()=>reply('Could not add to the grocery list'))}
+    else{let r;try{r=a?phoneAdd(a):'Could not add that'}catch(e){r='Could not add that'}reply(r)}}
   else if(c.startsWith('t:')){if(el&&el.matches('input,textarea')){el.value=c.slice(2);el.dispatchEvent(new Event('input',{bubbles:true}))}else toast('Pick a text box on the TV first')}
   rSoon()}
 function rListen(){try{const es=new EventSource(RELAY+rTopic+'/sse');
