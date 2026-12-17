@@ -731,10 +731,10 @@ const ACT={
   camShow(){camsOpen()},
   gearMenu(){gearMenu()},
   login(){const u=($('#lgu').value||'').trim();if(!/^https:\/\/script\.google(usercontent)?\.com\/.+[?&]k=/.test(u)){toast('Paste the whole link, ending in ?k=…');return}
-    cfg.backend=u;cfg.demo=false;saveLocal();lastSync='';syncErr='';dataLoaded=false;evLoaded=false;render();pull().then(pullEvents)},
-  demo(){cfg.demo=true;saveLocal();data=sample();render()},
+    cfg.backend=u;cfg.demo=false;saveLocal();lastSync='';syncErr='';dataLoaded=false;evLoaded=false;render();pull().then(()=>{weather();pullEvents()})},
+  demo(){cfg.demo=true;saveLocal();data=sample();render();weather()},
   signOut(b){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Press again to sign this screen out';return}
-    cfg.backend='';cfg.demo=false;cfg.useGoogle=false;saveLocal();try{localStorage.removeItem(LS)}catch(e){}data=sample();events=[];calendars=[];baseEv=[];extra={};render()},
+    cfg.backend='';cfg.demo=false;cfg.useGoogle=false;saveLocal();try{localStorage.removeItem(LS)}catch(e){}data=sample();events=[];calendars=[];baseEv=[];extra={};camsClose();$('#wx').innerHTML='';$('#wxs').innerHTML='';render()},
   tripRefresh(){trip.at=0;trip.wx=null;trip.ev=null;render()},
   camMenu(b){const r=b.getBoundingClientRect(),M=$('#modal');modalReturn='camsbtn';
     M.className='gm';M.innerHTML=`<div class="gmenu" style="top:${Math.round(r.bottom+6)}px;left:${Math.round(Math.min(r.left,innerWidth-330))}px"><button class="gi" data-f data-k="cm-local" data-cm="local">📷 Local cams (Tsawwassen)</button><button class="gi" data-f data-k="cm-trip" data-cm="trip">🏔 Coquihalla → 97C to Kelowna</button></div>`;
@@ -1048,7 +1048,7 @@ const camList=()=>data.cams&&data.cams.length?data.cams:CAMS_DEFAULT;
 const camsOn=()=>!data.camsOff&&camList().length>0;
 const camCfg=()=>({idle:data.camIdle||10,show:data.camShow||60});
 let idleSince=Date.now(),camPage=0,camTimer=0,camRefresh=0;
-function camsOpen(){const el=$('#cams'),L=camList(),n=Math.max(1,Math.ceil(L.length/4)),set=L.slice((camPage%n)*4,(camPage%n)*4+4);camPage++;
+function camsOpen(){if(locked())return;const el=$('#cams'),L=camList(),n=Math.max(1,Math.ceil(L.length/4)),set=L.slice((camPage%n)*4,(camPage%n)*4+4);camPage++;
   const src=u=>u+(u.includes('?')?'&':'?')+'t='+Math.floor(Date.now()/3e4);
   el.innerHTML=set.map(c=>`<figure><img src="${esc(src(c.url))}" data-u="${esc(c.url)}" alt="" onerror="this.parentNode.classList.add('bad')" onload="this.parentNode.classList.remove('bad')"><figcaption>${esc(c.name)}<small>live</small></figcaption></figure>`).join('')+`<div class="clk">${hm(new Date())}</div><div class="cbar">${n>1?'<button data-cam="prev">‹ More</button>':''}<button data-cam="exit" class="cx">✕ Exit cams</button>${n>1?'<button data-cam="next">More ›</button>':''}<span>OK or Back exits · ◀ ▶ more cameras</span></div>`;
   el.style.gridTemplateRows=set.length>2?'1fr 1fr':'1fr';el.style.gridTemplateColumns=set.length>1?'1fr 1fr':'1fr';
@@ -1081,13 +1081,13 @@ function phoneAdd(a){const t=String(a.title||'').trim().slice(0,200),who=data.me
   if(a.kind==='note'){data.notes.unshift({id:uid(),text:t,member:who,color:NOTE_COLORS[data.notes.length%NOTE_COLORS.length]});change();return `📝 Note added`}
   if(a.kind==='meal'){const k=MEALS.find(x=>x[0]===a.meal)||MEALS[2],d=okDay(a.day)?a.day:dkey(new Date());setMeal(d,k[0],t,typeof a.rid==='string'&&a.rid.length<80?a.rid:'');return `🍽 ${k[1]} ${new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}: ${t}`}
   data.tasks.push({id:uid(),done:false,title:t,member:who,due:okDay(a.due)?a.due:''});change();return `✅ To do for ${name}: ${t}`}
-function rState(){if(!rLast||Date.now()-rLast>10*60e3)return;
+function rState(){if(locked())return;if(!rLast||Date.now()-rLast>10*60e3)return;
   const ws=addD(weekStart(new Date()),weekOff*7+dayOff),hid=cfg.hide||[];
   const s={view,weekTxt:ws.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' – '+addD(ws,6).toLocaleDateString(undefined,{month:'short',day:'numeric'}),
     people:[...data.members,FAMILY].map(p=>({id:p.id,name:p.name,emoji:p.emoji,color:p.color,hidden:hid.includes(p.id)}))};
   fetch(RELAY+rTopic,{method:'POST',body:'s:'+JSON.stringify(s)}).catch(()=>{})}
 let rTimer=0;const rSoon=()=>{clearTimeout(rTimer);rTimer=setTimeout(rState,400)};
-function rCmd(c){
+function rCmd(c){if(locked())return;
   if(c!=='hello'){lastKey=performance.now();if(c!=='cams'&&c!=='camnext'&&activity())return}
   if(c==='hello'){rLast=Date.now();rState();return}
   rLast=Date.now();
@@ -1133,7 +1133,7 @@ let WXD={},WXH=[];
 const wxIcon=c=>WX[c]||'';
 const hh=x=>{const h=+x.slice(11,13);return (h%12||12)+(h<12?'a':'p')};
 function dayWx(d){const w=WXD[dkey(d)];if(!w)return '';return `<div class="dwx">${wxIcon(w.code)} ${w.hi}°/${w.lo}° <i>💧${w.pop!=null?w.pop+'%':''}${w.mm>=.2?' · '+w.mm+' mm':''}</i></div>`}
-async function weather(){const p=data.place===undefined?HOME:data.place,el=$('#wx');if(!p||p.lat==null){el.hidden=true;$('#wxs').innerHTML='';$('#wxs').hidden=true;return}
+async function weather(){if(locked())return;const p=data.place===undefined?HOME:data.place,el=$('#wx');if(!p||p.lat==null){el.hidden=true;$('#wxs').innerHTML='';$('#wxs').hidden=true;return}
   try{const j=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,weather_code,relative_humidity_2m,wind_speed_10m,wind_gusts_10m&hourly=temperature_2m,precipitation,precipitation_probability,weather_code&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min,weather_code,precipitation_sum,precipitation_probability_max&timezone=auto&forecast_days=8`)).json();
     const c=j.current||{},d=j.daily||{},h=j.hourly||{},r1=n=>Math.round(n*10)/10;
     WXD={};(d.time||[]).forEach((k,i)=>WXD[k]={code:d.weather_code[i],hi:Math.round(d.temperature_2m_max[i]),lo:Math.round(d.temperature_2m_min[i]),mm:r1(d.precipitation_sum[i]||0),pop:d.precipitation_probability_max[i]});
