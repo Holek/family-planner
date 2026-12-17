@@ -228,6 +228,8 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
 body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #sync{display:none!important}
 .login{display:grid;place-items:center;min-height:60vh}.lcard{background:var(--panel);border:1px solid var(--line);border-radius:1.3rem;padding:1.6rem 1.8rem;width:min(44rem,94vw);display:grid;gap:.9rem}
 .lcard h2{margin:0;font-size:2rem}.lcard p{margin:0;color:var(--mut);font-size:1.15rem}.lcard label{display:grid;gap:.3rem;color:var(--mut)}
+.lpair{display:flex;gap:1.2rem;align-items:center;background:var(--panel2);border-radius:1rem;padding:.9rem}.lpair p{margin:.3rem 0 0}
+#lqr{background:#fff;border-radius:.5rem;line-height:0;flex:none}#lqr svg{width:11rem;height:11rem;display:block}
 .lcard input{background:var(--panel2);border:2px solid var(--line);border-radius:.7rem;padding:.7rem .9rem;font-size:1.2rem;color:var(--txt)}
 .trip .twxs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.6rem;margin:.6rem 0}
 .twx{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.6rem .8rem;display:flex;flex-direction:column;gap:.15rem}
@@ -544,7 +546,16 @@ if(hadLocal&&!cfg.backend&&!cfg.useGoogle&&cfg.demo==null)cfg.demo=true; /* a sc
 function renderLogin(M){M.innerHTML=`<div class="login"><div class="lcard"><h2>🏠 Family Planner</h2><p>Sign in with your family’s private link to see your calendar, chores and meals.</p>
   <label>Your family link<input id="lgu" data-f data-k="lgu" placeholder="https://script.google.com/macros/s/…/exec?k=…" autocomplete="off"></label>
   <div class="chips"><button class="btn pri" data-f data-k="lgo" data-act="login">Sign in</button><button class="btn" data-f data-k="ldemo" data-act="demo">Try it with sample data</button></div>
-  <p class="hint">Already set up on another screen? Scan the “Scan me” code there with your phone and tap ✏️ Edit on my phone: that signs the phone in.<br>Setting up a new family: see the README for the 10-minute Google script setup.</p></div></div>`}
+  <div class="lpair"><div id="lqr"></div><div><b>📱 Or sign in with your phone</b><p>Scan this with a phone that already has your planner open, then tap “Sign this screen in”. No typing on the TV.</p><p class="hint" id="lpst"></p></div></div>
+  <p class="hint">Setting up a new family: see the README for the 10-minute Google script setup.</p></div></div>`;pairListen()}
+/* phone-to-TV sign in: the TV shows a one-time code; a signed-in phone sends the family link to it over a private ntfy channel */
+let pairTopic='',pairES=null;
+function pairListen(){if(!pairTopic)pairTopic='fp-'+Array.from(crypto.getRandomValues(new Uint8Array(20)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');
+  try{const q=qrcode(0,'L');q.addData(location.origin+location.pathname.replace(/[^/]*$/,'')+'link.html#'+pairTopic);q.make();$('#lqr').innerHTML=q.createSvgTag({cellSize:4,margin:8})}catch(e){}
+  if(pairES)return;try{pairES=new EventSource(RELAY+pairTopic+'/sse');pairES.onmessage=e=>{try{const m=JSON.parse(e.data).message||'';if(!m.startsWith('l:'))return;const u=m.slice(2).trim();
+    if(!/^https:\/\/script\.google(usercontent)?\.com\/.+[?&]k=/.test(u)||!locked())return;
+    pairES.close();pairES=null;pairTopic='';
+    cfg.backend=u;cfg.demo=false;saveLocal();lastSync='';syncErr='';dataLoaded=false;evLoaded=false;render();toast('📱 Signed in from your phone');pull().then(()=>{weather();pullEvents()})}catch(x){}}}catch(e){}}
 function render(){
   const ae=document.activeElement,fk=ae&&ae.dataset&&ae.dataset.k;
   document.body.classList.toggle('locked',locked());
