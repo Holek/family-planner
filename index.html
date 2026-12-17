@@ -21,6 +21,7 @@ header>.hr{grid-row:1/3;grid-column:5;margin:0}
 #clock{font-size:3.2rem;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.05}
 #date{font-size:1.15rem;color:var(--mut);margin-top:.2rem;white-space:nowrap}
 #wx{font-size:1.1rem;color:var(--mut);line-height:1.5;border-left:1px solid var(--line);padding-left:1.4rem}
+#wx .wloc{font-size:.95rem;color:var(--acc);font-weight:650;letter-spacing:.02em}
 #wx b{color:var(--txt);font-size:1.45rem;font-weight:700}
 #wx span{white-space:nowrap}
 .hr{margin-left:auto;display:flex;align-items:center;gap:1rem}
@@ -1139,11 +1140,11 @@ async function weather(){const p=data.place===undefined?HOME:data.place,el=$('#w
     const nowH=(c.time||'').slice(0,13),start=Math.max(0,(h.time||[]).findIndex(x=>x.slice(0,13)===nowH));
     WXH=(h.time||[]).slice(start,start+24).map((x,i)=>({t:x,temp:Math.round(h.temperature_2m[start+i]),mm:r1(h.precipitation[start+i]||0),pop:h.precipitation_probability[start+i]||0,code:h.weather_code[start+i]}));
     const t0=WXD[(d.time||[])[0]]||{};
-    el.innerHTML=`<b>${wxIcon(c.weather_code)} ${Math.round(c.temperature_2m)}°C</b> · High ${t0.hi}° / Low ${t0.lo}°<br><span>🌅 ${hm24(d.sunrise[0])}</span> · <span>🌇 ${hm24(d.sunset[0])}</span> · <span style="color:#9fdcff">💧 ${t0.pop!=null?t0.pop+'%':''}${t0.mm>=.2?' · '+t0.mm+' mm':''}</span><br><span>💨 ${Math.round(c.wind_speed_10m)} km/h${c.wind_gusts_10m>=40?', gusts '+Math.round(c.wind_gusts_10m):''}</span> · <span>Humidity ${c.relative_humidity_2m}%</span>`;el.hidden=false;
+    el.innerHTML=`<span class="wloc">📍 ${esc(String(p.name||'').split(',')[0])}</span><br><b>${wxIcon(c.weather_code)} ${Math.round(c.temperature_2m)}°C</b> · High ${t0.hi}° / Low ${t0.lo}°<br><span>🌅 ${hm24(d.sunrise[0])}</span> · <span>🌇 ${hm24(d.sunset[0])}</span> · <span style="color:#9fdcff">💧 ${t0.pop!=null?t0.pop+'%':''}${t0.mm>=.2?' · '+t0.mm+' mm':''}</span><br><span>💨 ${Math.round(c.wind_speed_10m)} km/h${c.wind_gusts_10m>=40?', gusts '+Math.round(c.wind_gusts_10m):''}</span> · <span>Humidity ${c.relative_humidity_2m}%</span>`;el.hidden=false;
     const tot=r1(WXH.reduce((a,x)=>a+x.mm,0)),Y=v=>(58-v*.52).toFixed(1);
     let path='M0 60';WXH.forEach((x,i)=>{path+=` L${i*10} ${Y(x.pop)} L${i*10+10} ${Y(x.pop)}`});path+=` L${WXH.length*10} 60 Z`;
     const line=path.replace(/^M0 60 L/,'M').replace(/ L[\d.]+ 60 Z$/,'');
-    $('#wxs').innerHTML=`<div class="hrs"><div class="lg"><span>Chance of rain · next 24 hours</span><i>${tot?'about '+tot+' mm expected':'Dry for the next 24 hours'}</i></div>
+    $('#wxs').innerHTML=`<div class="hrs"><div class="lg"><span>${esc(String(p.name||'').split(',')[0])} · chance of rain · next 24 hours</span><i>${tot?'about '+tot+' mm expected':'Dry for the next 24 hours'}</i></div>
       <div class="hp">${WXH.map((x,i)=>`<span class="${i?'':'now'}">${i%3===0?x.pop+'%':''}</span>`).join('')}</div>
       <svg class="hs" viewBox="0 0 ${WXH.length*10} 60" preserveAspectRatio="none"><path d="${path}" fill="rgba(143,216,255,.2)"/><path d="${line}" fill="none" stroke="#5cc8ff" stroke-width="1.6" vector-effect="non-scaling-stroke"/><line x1="0" y1="59.5" x2="${WXH.length*10}" y2="59.5" stroke="#5cc8ff" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>
       <div class="hl">${WXH.map((x,i)=>`<span class="${i?'':'now'}">${i%3===0?(i?hh(x.t):'Now')+'<br>'+wxIcon(x.code)+' '+x.temp+'°':''}</span>`).join('')}</div></div>
