@@ -224,6 +224,10 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
 .gi{background:transparent;border:2px solid transparent;border-radius:.7rem;text-align:left;padding:.6rem .9rem;font-size:1.2rem;color:var(--txt);cursor:pointer;white-space:nowrap}
 .gi:focus,.gi:hover{border-color:var(--focus);background:rgba(92,196,255,.12);outline:none}
 .sethd{grid-column:1/-1}
+body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #sync{display:none!important}
+.login{display:grid;place-items:center;min-height:60vh}.lcard{background:var(--panel);border:1px solid var(--line);border-radius:1.3rem;padding:1.6rem 1.8rem;width:min(44rem,94vw);display:grid;gap:.9rem}
+.lcard h2{margin:0;font-size:2rem}.lcard p{margin:0;color:var(--mut);font-size:1.15rem}.lcard label{display:grid;gap:.3rem;color:var(--mut)}
+.lcard input{background:var(--panel2);border:2px solid var(--line);border-radius:.7rem;padding:.7rem .9rem;font-size:1.2rem;color:var(--txt)}
 .trip .twxs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.6rem;margin:.6rem 0}
 .twx{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.6rem .8rem;display:flex;flex-direction:column;gap:.15rem}
 .twx b{font-size:1.15rem}.twx .tnow{font-size:1.8rem;font-weight:750}.twx small{color:var(--mut);font-size:.95rem}.twx small.snowy{color:#9fdcff;font-weight:700}
@@ -533,8 +537,17 @@ function gearMenu(){const g=$('[data-k="tab-settings"]'),r=g.getBoundingClientRe
 function tabStep(dir){const row=[...document.querySelectorAll('#tabs .tab')],i=row.indexOf(document.activeElement),n=row[i+(dir==='right'?1:-1)];
   if(!n){if(dir==='left'){const a=$('[data-k="additem"]');a&&a.focus()}return}
   if(n.dataset.tab)go(n.dataset.tab);else n.focus()}
+/* each family signs in with its own private link (its Google script + key); nothing of anyone's shows until then */
+const locked=()=>!store()&&!cfg.demo;
+if(hadLocal&&!cfg.backend&&!cfg.useGoogle&&cfg.demo==null)cfg.demo=true; /* a screen already used on its own keeps working */
+function renderLogin(M){M.innerHTML=`<div class="login"><div class="lcard"><h2>🏠 Family Planner</h2><p>Sign in with your family’s private link to see your calendar, chores and meals.</p>
+  <label>Your family link<input id="lgu" data-f data-k="lgu" placeholder="https://script.google.com/macros/s/…/exec?k=…" autocomplete="off"></label>
+  <div class="chips"><button class="btn pri" data-f data-k="lgo" data-act="login">Sign in</button><button class="btn" data-f data-k="ldemo" data-act="demo">Try it with sample data</button></div>
+  <p class="hint">Already set up on another screen? Scan the “Scan me” code there with your phone and tap ✏️ Edit on my phone: that signs the phone in.<br>Setting up a new family: see the README for the 10-minute Google script setup.</p></div></div>`}
 function render(){
   const ae=document.activeElement,fk=ae&&ae.dataset&&ae.dataset.k;
+  document.body.classList.toggle('locked',locked());
+  if(locked()){renderLogin($('#main'));$('#wxs').hidden=true;const f=document.querySelector('#lgu');if(f&&!TOUCH&&document.activeElement!==f)f.focus();return}
   try{rSoon()}catch(e){}
   tabs();$('#wxs').hidden=view!=='today'||!$('#wxs').innerHTML;
   const t=new Date(),M=$('#main');
@@ -624,7 +637,7 @@ function renderSettings(M){
     ${gOn()?`<p>${gValid()?'Signed in with Google.':'Signed in with Google, but the sign-in needs renewing. Press Sign in again.'} Calendar events come from your Google Calendar, and chores, to dos and notes are kept in your Google Drive, so every screen signed in to the same Google account shares them.</p>
       <div class="chips"><button class="btn pri" data-f data-k="gin" data-act="gSignIn">Sign in again</button><button class="btn" data-f data-k="syncnow" data-act="syncNow">Sync now</button><button class="btn" data-f data-k="gout" data-act="gSignOut">Sign out</button></div>`
     :cfg.backend?`<p>Connected to your Google script. Calendar events, chores, to dos and notes sync between this TV and your phone.</p><p><code>${esc(cfg.backend.replace(/k=[^&]+/,'k=•••'))}</code></p>
-      <div class="chips"><button class="btn" data-f data-k="setb" data-act="setBackend">Change Google script</button><button class="btn" data-f data-k="syncnow" data-act="syncNow">Sync now</button></div>`
+      <div class="chips"><button class="btn" data-f data-k="setb" data-act="setBackend">Change Google script</button><button class="btn" data-f data-k="syncnow" data-act="syncNow">Sync now</button><button class="btn red" data-f data-k="signout" data-act="signOut">Sign this screen out</button></div>`
     :`<p>Not connected. Everything is saved on this screen only, and the calendar shows sample events.</p>
       <div class="chips"><button class="btn pri" data-f data-k="setb" data-act="setBackend">Connect Google script</button>${clientId()?'<button class="btn" data-f data-k="gin" data-act="gSignIn">Sign in with Google</button>':''}<button class="btn" data-f data-k="setg" data-act="setClient">${clientId()?'Change':'Set'} Google Client ID</button><button class="btn" data-f data-k="samp" data-act="toggleSample">${cfg.sampleEvents?'Hide':'Show'} sample events</button></div>`}
   </div>
@@ -716,6 +729,11 @@ const ACT={
   camToggle(){data.camsOff=!data.camsOff;change()},
   camShow(){camsOpen()},
   gearMenu(){gearMenu()},
+  login(){const u=($('#lgu').value||'').trim();if(!/^https:\/\/script\.google(usercontent)?\.com\/.+[?&]k=/.test(u)){toast('Paste the whole link, ending in ?k=…');return}
+    cfg.backend=u;cfg.demo=false;saveLocal();lastSync='';syncErr='';dataLoaded=false;evLoaded=false;render();pull().then(pullEvents)},
+  demo(){cfg.demo=true;saveLocal();data=sample();render()},
+  signOut(b){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Press again to sign this screen out';return}
+    cfg.backend='';cfg.demo=false;cfg.useGoogle=false;saveLocal();try{localStorage.removeItem(LS)}catch(e){}data=sample();events=[];calendars=[];baseEv=[];extra={};render()},
   tripRefresh(){trip.at=0;trip.wx=null;trip.ev=null;render()},
   camMenu(b){const r=b.getBoundingClientRect(),M=$('#modal');modalReturn='camsbtn';
     M.className='gm';M.innerHTML=`<div class="gmenu" style="top:${Math.round(r.bottom+6)}px;left:${Math.round(Math.min(r.left,innerWidth-330))}px"><button class="gi" data-f data-k="cm-local" data-cm="local">📷 Local cams (Tsawwassen)</button><button class="gi" data-f data-k="cm-trip" data-cm="trip">🏔 Coquihalla → 97C to Kelowna</button></div>`;
