@@ -135,6 +135,8 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 .cell.na{background:transparent;border-style:dashed;border-color:rgba(255,255,255,.08)}.cell.na.on{background:var(--c);border-style:solid}
 /* a dashed box is a day the chore isn't due: it can still be done for the stars */
 .score{display:flex;gap:1rem;margin-bottom:1rem;flex-wrap:wrap}
+.chwrap .score{position:sticky;top:-.6rem;z-index:3;background:var(--bg);padding:.6rem 0 .5rem;margin:-.6rem 0 .3rem}
+.chwrap .chart tr:first-child th{position:sticky;top:var(--sh,6rem);z-index:2;background:var(--bg);padding:.3rem 0}
 .score div{background:var(--panel);border-radius:1rem;padding:.6rem 1.1rem;font-size:1.3rem;border-top:.3rem solid var(--c)}
 .score div{display:grid;grid-template-columns:auto auto;align-items:baseline;column-gap:.6rem;min-width:13rem}
 .score .pc{color:var(--mut);font-size:1.1rem}
@@ -197,10 +199,10 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
 .rx .rlist .messy{color:#ffb020;font-weight:600}
 .rx .chip small{opacity:.6;margin-left:.3rem}
 #modal form.rv{width:min(72rem,96vw);max-height:94vh;grid-template-rows:auto auto 1fr auto}
-.rv .cols2{display:grid;grid-template-columns:minmax(16rem,1fr) 1.4fr;gap:1.2rem;overflow:auto;min-height:0}
+.rv .cols2{display:grid;grid-template-columns:minmax(16rem,1fr) minmax(0,1.4fr);gap:1.2rem;overflow:auto;min-height:0}
 .rv .ing{display:grid;gap:.35rem;align-content:start}
 .rv .ing .chip{text-align:left;border-radius:.7rem;font-size:1.1rem}
-.rv .dir{white-space:pre-wrap;font-size:1.15rem;line-height:1.5;color:var(--txt)}
+.rv .dir{white-space:pre-wrap;overflow-wrap:anywhere;font-size:1.15rem;line-height:1.5;color:var(--txt)}
 .rv .meta{color:var(--mut);font-size:1.05rem}
 .mcell .rb{font-size:.8em;opacity:.7}
 .mcell{overflow:hidden;overflow-wrap:anywhere}
@@ -559,10 +561,11 @@ function render(){
   else if(view==='chores'){
     const ws=weekStart(t),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
     const rows=[...data.members,FAMILY].flatMap(m=>data.chores.filter(c=>c.member===m.id).map(c=>({c,m:m.id?m:{...FAMILY,emoji:'🙌',name:'Up for grabs'}})));
-    M.innerHTML=`<div class="score">${data.members.map(m=>{const e=earned(m,ws);return `<div style="--c:${m.color}">${m.emoji} ${esc(m.name)} <b>⭐ ${e.st}</b>${e.min?`<span class="pc"> / ${e.min} needed${e.st>=e.min?' ✓':` · ${e.min-e.st} to go`}</span>`:e.p?`<span class="pc"> / ${e.p} so far · ${e.pc}%</span>`:''}${e.a?`<span class="al">${money(e.amt)}${e.min&&e.st<e.min?` · unlocks at ${e.min} ⭐`:' earned'}</span>`:''}<i class="meter"><i style="width:${e.pc}%"></i></i></div>`}).join('')}</div>
+    M.innerHTML=`<div class="chwrap"><div class="score">${data.members.map(m=>{const e=earned(m,ws);return `<div style="--c:${m.color}">${m.emoji} ${esc(m.name)} <b>⭐ ${e.st}</b>${e.min?`<span class="pc"> / ${e.min} needed${e.st>=e.min?' ✓':` · ${e.min-e.st} to go`}</span>`:e.p?`<span class="pc"> / ${e.p} so far · ${e.pc}%</span>`:''}${e.a?`<span class="al">${money(e.amt)}${e.min&&e.st<e.min?` · unlocks at ${e.min} ⭐`:' earned'}</span>`:''}<i class="meter"><i style="width:${e.pc}%"></i></i></div>`}).join('')}</div>
     <table class="chart"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}">${DN[d.getDay()]} ${d.getDate()}</th>`).join('')}</tr>
     ${rows.map(({c,m})=>`<tr style="--c:${m.color}"><td class="name"><button class="item" style="padding:0" data-f data-k="ec-${c.id}" data-act="editChore" data-id="${c.id}">${esc(c.title)}</button><small>${m.emoji} ${esc(m.name)} · ${c.pts||1}⭐</small></td>${days.map(d=>`<td><button class="cell${dueOn(c,d)?'':' na'}${data.choreDone[choreKey(d,c)]?' on':''}" data-f data-k="cc-${c.id}-${d.getDay()}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}">${data.choreDone[choreKey(d,c)]?(c.member?'✓':who(doneBy(c,d)).emoji):''}</button></td>`).join('')}</tr>`).join('')}
-    </table><button class="btn pri" style="margin-top:1rem" data-f data-k="addc" data-act="addChore">+ Add chore</button>`;
+    </table><button class="btn pri" style="margin-top:1rem" data-f data-k="addc" data-act="addChore">+ Add chore</button></div>`;
+    {const s=M.querySelector('.score');if(s)M.style.setProperty('--sh',(s.offsetHeight-10)+'px')}
   }
   else if(view==='tasks'){
     const people=[...data.members,FAMILY];
@@ -710,8 +713,12 @@ function binsForm(){const c=data.chores.find(x=>x.pickup)||{title:'🗑 Bins out
     {name:'member',type:'member',label:'Who takes them out',value:c.member,family:'grabs'},{name:'title',label:'Chore name',value:c.title},{name:'pts',type:'pick',label:'Stars',value:c.pts||1,options:[1,2,3,5].map(n=>({v:n,l:n+' ⭐'}))}],
     v=>{if(!v.pickup)return false;v.member=v.member||'';v.pts=+v.pts;v.pickup=+v.pickup;v.days=[];if(c.id)Object.assign(c,v);else data.chores.push(Object.assign({id:uid()},v));change();toast('Garbage night is set')},
     c.id&&(()=>{data.chores=data.chores.filter(x=>x!==c);change()}))}
-function choreForm(c){form(c.id?'Edit chore':'New chore',[{name:'title',label:'Chore',value:c.title},{name:'member',type:'member',label:'Who (🙌 Anyone = up for grabs: whoever does it gets the stars)',value:c.id?c.member:'',family:'grabs'},{name:'days',type:'days',label:'Which days',value:c.days},{name:'pts',type:'pick',label:'Stars',value:c.pts||1,options:[1,2,3,5].map(n=>({v:n,l:n+' ⭐'}))}],
-  v=>{if(!v.title)return false;v.member=v.member||'';v.pts=+v.pts;if(c.id)Object.assign(c,v);else data.chores.push(Object.assign({id:uid()},v));change()},c.id&&(()=>{data.chores=data.chores.filter(x=>x!==c);change()}))}
+/* reorder within the chores of the same person (that's how the chart groups them) */
+function moveChore(c,mv){const L=data.chores,grp=L.filter(x=>x.member===c.member),i=grp.indexOf(c);if(i<0)return;
+  const target=mv==='top'?grp[0]:mv==='bottom'?grp[grp.length-1]:mv==='up'?grp[i-1]:grp[i+1];if(!target||target===c)return;
+  L.splice(L.indexOf(c),1);const j=L.indexOf(target);L.splice(mv==='up'||mv==='top'?j:j+1,0,c)}
+function choreForm(c){form(c.id?'Edit chore':'New chore',[{name:'title',label:'Chore',value:c.title},{name:'member',type:'member',label:'Who (🙌 Anyone = up for grabs: whoever does it gets the stars)',value:c.id?c.member:'',family:'grabs'},{name:'days',type:'days',label:'Which days',value:c.days},{name:'pts',type:'pick',label:'Stars',value:c.pts||1,options:[1,2,3,5].map(n=>({v:n,l:n+' ⭐'}))}].concat(c.id?[{name:'move',type:'pick',label:'Order in the list',value:'',options:[{v:'',l:'Keep'},{v:'top',l:'⏫ Top'},{v:'up',l:'⬆ Up one'},{v:'down',l:'⬇ Down one'},{v:'bottom',l:'⏬ Bottom'}]}]:[]),
+  v=>{if(!v.title)return false;const mv=v.move;delete v.move;v.member=v.member||'';v.pts=+v.pts;if(c.id)Object.assign(c,v);else data.chores.push(Object.assign({id:uid()},v));if(mv)moveChore(c,mv);change()},c.id&&(()=>{data.chores=data.chores.filter(x=>x!==c);change()}))}
 function noteForm(n){form(n.id?'Edit note':'New note',[{name:'text',type:'textarea',label:'Note',value:n.text},{name:'member',type:'member',label:'From',value:n.member,family:true},{name:'color',type:'pick',label:'Colour',value:n.color,options:NOTE_COLORS.map(c=>({v:c,c,sw:1}))}],
   v=>{if(!v.text)return false;if(n.id)Object.assign(n,v);else data.notes.unshift(Object.assign({id:uid()},v));change()},n.id&&(()=>{data.notes=data.notes.filter(x=>x!==n);change()}))}
 function memberForm(m){form(m.id?'Edit '+m.name:'Add person',[{name:'name',label:'Name',value:m.name},{name:'aka',label:'Nicknames in event titles (comma separated, e.g. Hayd, Nic)',value:m.aka||''},{name:'earns',type:'pick',label:'Earns money for stars (each ⭐ = '+money(starVal())+')',value:earns(m)?'1':'0',options:[{v:'1',l:'💵 Yes'},{v:'0',l:'No'}]},{name:'minPts',type:'number',label:'Stars needed each week before any money is paid (leave empty for none)',value:m.minPts||''},{name:'emoji',type:'pick',label:'Picture',value:m.emoji,options:EMOJI.map(e=>({v:e,l:e}))},{name:'color',type:'pick',label:'Colour',value:m.color,options:COLORS.map(c=>({v:c,c,sw:1}))}],
@@ -884,7 +891,7 @@ Object.assign(ACT,{recipes(){browseRecipes()}});
 function go(v){setSec='';view=v;weekOff=0;dayOff=0;render();const t=document.querySelector(`[data-tab="${v}"]`)||(v==='settings'&&$('[data-k="tab-settings"]'));t&&t.focus()}
 
 /* ---------- remote control (d-pad spatial navigation) ---------- */
-function focusables(){const scope=$('#modal').hidden?document:$('#modal');return [...scope.querySelectorAll('[data-f]')].filter(el=>{const r=el.getBoundingClientRect();return r.width&&r.height})}
+function focusables(){const scope=$('#modal').hidden?document:$('#modal');return [...scope.querySelectorAll('[data-f]')].filter(el=>{if(el.disabled)return false;const r=el.getBoundingClientRect();return r.width&&r.height})}
 const TOUCH=matchMedia('(hover:none) and (pointer:coarse)').matches;
 function focusFirst(){if(TOUCH&&$('#modal').hidden)return;const f=focusables(),el=f.find(x=>x.closest('#main'))||f.find(x=>!x.classList.contains('tab'))||f[0];el&&el.focus()}
 function move(dir){
