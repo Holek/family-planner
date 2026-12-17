@@ -228,6 +228,7 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
 body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #sync{display:none!important}
 .login{display:grid;place-items:center;min-height:60vh}.lcard{background:var(--panel);border:1px solid var(--line);border-radius:1.3rem;padding:1.6rem 1.8rem;width:min(44rem,94vw);display:grid;gap:.9rem}
 .lcard h2{margin:0;font-size:2rem}.lcard p{margin:0;color:var(--mut);font-size:1.15rem}.lcard label{display:grid;gap:.3rem;color:var(--mut)}
+.lnew{display:flex;gap:1rem;align-items:center;justify-content:space-between}.lnew p{margin:.2rem 0 0}.lnew a{color:var(--acc);font-weight:650}#lsq{background:#fff;border-radius:.4rem;line-height:0;flex:none}#lsq svg{width:6.5rem;height:6.5rem;display:block}
 .lpair{display:flex;gap:1.2rem;align-items:center;background:var(--panel2);border-radius:1rem;padding:.9rem}.lpair p{margin:.3rem 0 0}
 #lqr{background:#fff;border-radius:.5rem;line-height:0;flex:none}#lqr svg{width:11rem;height:11rem;display:block}
 .lcard input{background:var(--panel2);border:2px solid var(--line);border-radius:.7rem;padding:.7rem .9rem;font-size:1.2rem;color:var(--txt)}
@@ -547,7 +548,8 @@ function renderLogin(M){M.innerHTML=`<div class="login"><div class="lcard"><h2>�
   <label>Your family link<input id="lgu" data-f data-k="lgu" placeholder="https://script.google.com/macros/s/…/exec?k=…" autocomplete="off"></label>
   <div class="chips"><button class="btn pri" data-f data-k="lgo" data-act="login">Sign in</button><button class="btn" data-f data-k="ldemo" data-act="demo">Try it with sample data</button></div>
   <div class="lpair"><div id="lqr"></div><div><b>📱 Or sign in with your phone</b><p>Scan this with a phone that already has your planner open, then tap “Sign this screen in”. No typing on the TV.</p><p class="hint" id="lpst"></p></div></div>
-  <p class="hint">Setting up a new family: see the README for the 10-minute Google script setup.</p></div></div>`;pairListen()}
+  <div class="lnew"><div><b>🆕 New family?</b><p>Set up your own planner in about 10 minutes on a computer: <a href="setup.html">setup.html</a></p></div><div id="lsq"></div></div></div></div>`;pairListen();
+  try{const q=qrcode(0,'L');q.addData(location.origin+location.pathname.replace(/[^/]*$/,'')+'setup.html');q.make();$('#lsq').innerHTML=q.createSvgTag({cellSize:3,margin:6})}catch(e){}}
 /* phone-to-TV sign in: the TV shows a one-time code; a signed-in phone sends the family link to it over a private ntfy channel */
 let pairTopic='',pairES=null;
 function pairListen(){if(!pairTopic)pairTopic='fp-'+Array.from(crypto.getRandomValues(new Uint8Array(20)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');
