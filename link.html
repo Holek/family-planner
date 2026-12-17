@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1622">
+<title>Sign a screen in · Family Planner</title>
+<style>
+:root{--bg:#0e1622;--panel:#16212f;--panel2:#1c2a3b;--line:rgba(255,255,255,.12);--txt:#eef3f8;--mut:#93a4b8;--acc:#ffd166}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:460px;margin:0 auto;padding:24px 16px;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+h1{font-size:22px;margin:0}p{margin:0;color:var(--mut)}
+button{font:inherit;min-height:52px;border-radius:12px;border:0;background:var(--acc);color:#1a1300;font-weight:750;font-size:18px}
+input{font:inherit;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:12px;width:100%}
+.ok{color:#7ef0a0}.err{color:#ff9b9b}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>🏠 Sign a screen in</h1>
+  <div class="card" id="has" hidden><p>This phone is signed in to your family planner. Tap below to sign the TV (or other screen) in with the same family.</p><button id="go">Sign this screen in</button></div>
+  <div class="card" id="none" hidden><p>This phone isn’t signed in to the planner yet. Paste your family link (the Google script address ending in <b>?k=…</b>):</p><input id="u" placeholder="https://script.google.com/macros/s/…/exec?k=…" autocomplete="off"><button id="go2">Sign the screen in</button></div>
+  <p id="msg"></p>
+</main>
+<script>
+(function(){
+const $=s=>document.querySelector(s),topic=decodeURIComponent(location.hash.slice(1)).trim(),ok=u=>/^https:\/\/script\.google(usercontent)?\.com\/.+[?&]k=/.test(u||'');
+if(!/^fp-[a-z0-9]{20}$/.test(topic)){$('#msg').textContent='Open this page by scanning the code on the TV’s sign-in screen.';return}
+let saved='';try{saved=(JSON.parse(localStorage.getItem('fp-config-v1')||'{}').backend)||''}catch(e){}
+(ok(saved)?$('#has'):$('#none')).hidden=false;
+function send(u){if(!ok(u)){$('#msg').className='err';$('#msg').textContent='That doesn’t look like a family link. It should end in ?k=…';return}
+  fetch('https://ntfy.sh/'+topic,{method:'POST',body:'l:'+u}).then(()=>{$('#msg').className='ok';$('#msg').textContent='✅ Sent. The screen should open your planner in a moment.';
+    try{const c=JSON.parse(localStorage.getItem('fp-config-v1')||'{}');if(!c.backend){c.backend=u;localStorage.setItem('fp-config-v1',JSON.stringify(c))}}catch(e){}})
+  .catch(()=>{$('#msg').className='err';$('#msg').textContent='Couldn’t reach the screen. Check this phone’s internet and try again.'})}
+$('#go').onclick=()=>send(saved);$('#go2').onclick=()=>send($('#u').value.trim());
+})();
+</script>
+</body>
+</html>

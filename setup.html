@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1622">
+<title>Set up your family · Family Planner</title>
+<style>
+:root{--bg:#0e1622;--panel:#16212f;--panel2:#1c2a3b;--line:rgba(255,255,255,.12);--txt:#eef3f8;--mut:#93a4b8;--acc:#ffd166}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:28px 18px 60px;display:flex;flex-direction:column;gap:16px}
+h1{margin:0;font-size:28px}h2{margin:0 0 6px;font-size:19px}p,li{color:var(--mut)}p{margin:6px 0}b,strong{color:var(--txt)}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#1a1300;font-weight:800;margin-right:8px}
+button,.btn{font:inherit;min-height:46px;border-radius:12px;border:0;background:var(--acc);color:#1a1300;font-weight:750;padding:0 16px;cursor:pointer;text-decoration:none;display:inline-grid;place-items:center}
+.sec{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
+input{font:inherit;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:12px;width:100%}
+code{background:var(--panel2);padding:2px 6px;border-radius:6px;color:var(--txt)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.ok{color:#7ef0a0}.err{color:#ff9b9b}
+ol{margin:6px 0;padding-left:22px}
+</style>
+</head>
+<body>
+<main>
+  <h1>🏠 Set up the Family Planner for your family</h1>
+  <p>About 10 minutes on a computer. Your family’s calendar, chores and meals stay in <b>your own Google account</b>: a small Google script reads your calendars and keeps the planner’s list in your Google Drive. Nobody else, including whoever made this app, can see them.</p>
+
+  <div class="step"><h2><span class="n">1</span>Copy your script</h2>
+    <p>This makes a private key for your family and puts it into the script for you.</p>
+    <div class="row"><button id="copy">📋 Copy my script</button><span id="cmsg"></span></div>
+    <p style="margin-top:10px">Your key: <code id="key">…</code> (it’s also inside the copied script; you don’t need to write it down).</p></div>
+
+  <div class="step"><h2><span class="n">2</span>Paste it into Google</h2>
+    <ol><li>Open <a class="btn sec" style="display:inline-grid;min-height:36px" href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com → New project</a> (sign in with the Google account that has your family calendar).</li>
+      <li>Select everything in the editor, delete it, and paste.</li>
+      <li>Name it <b>Family Planner</b> (top left) and press 💾 Save.</li></ol></div>
+
+  <div class="step"><h2><span class="n">3</span>Turn it on</h2>
+    <ol><li>Press <b>Deploy → New deployment</b>. Click ⚙ next to “Select type” and pick <b>Web app</b>.</li>
+      <li>Execute as: <b>Me</b>. Who has access: <b>Anyone</b>. Press <b>Deploy</b>.</li>
+      <li>Google asks for permission: <b>Authorize access</b>, pick your account, then <b>Advanced → Go to Family Planner (unsafe)</b> → <b>Allow</b>. (“Unsafe” only means Google hasn’t reviewed your own script.)</li>
+      <li>Copy the <b>Web app URL</b> it shows (it ends in <code>/exec</code>).</li></ol>
+    <p>“Anyone” is needed so your TV can reach it, but the script answers only when your private key is in the link.</p></div>
+
+  <div class="step"><h2><span class="n">4</span>Open your planner</h2>
+    <input id="url" placeholder="Paste the Web app URL (https://script.google.com/macros/s/…/exec)" autocomplete="off">
+    <div class="row"><button id="open">Open my planner</button></div>
+    <p id="omsg"></p>
+    <p>That signs this browser in. To put it on the TV, open the planner on the TV and scan its sign-in code with this phone, or use the TV app from the README.</p></div>
+
+  <div class="step"><h2>Want more?</h2><p>Hide private calendars or words, the grocery list, Paprika recipes and the TV app are all in the <a href="https://github.com/OutlandishDal/family-planner#readme" style="color:var(--acc)">full guide (README)</a>.</p></div>
+</main>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+let key=sessionStorage.getItem('fp-setup-key');
+if(!key){key=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join('');sessionStorage.setItem('fp-setup-key',key)}
+$('#key').textContent=key;
+$('#copy').onclick=async()=>{const m=$('#cmsg');m.textContent='…';
+  try{let t=await (await fetch('google/Code.gs',{cache:'no-store'})).text();t=t.replace("const KEY = 'change-me-to-a-long-random-word';","const KEY = '"+key+"';");
+    if(!t.includes(key))throw new Error('key');await navigator.clipboard.writeText(t);m.className='ok';m.textContent='✅ Copied. Now paste it in step 2.'}
+  catch(e){m.className='err';m.textContent='Couldn’t copy automatically. Open google/Code.gs from the guide and change the KEY line to your key.'}};
+$('#open').onclick=()=>{const u=$('#url').value.trim().replace(/\?.*$/,''),m=$('#omsg');
+  if(!/^https:\/\/script\.google(usercontent)?\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){m.className='err';m.textContent='That doesn’t look right. It should start with https://script.google.com/macros/s/ and end in /exec.';return}
+  location.href='index.html#b='+encodeURIComponent(u+'?k='+key)};
+})();
+</script>
+</body>
+</html>
