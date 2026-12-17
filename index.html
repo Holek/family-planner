@@ -224,6 +224,17 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
 .gi{background:transparent;border:2px solid transparent;border-radius:.7rem;text-align:left;padding:.6rem .9rem;font-size:1.2rem;color:var(--txt);cursor:pointer;white-space:nowrap}
 .gi:focus,.gi:hover{border-color:var(--focus);background:rgba(92,196,255,.12);outline:none}
 .sethd{grid-column:1/-1}
+.trip .twxs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.6rem;margin:.6rem 0}
+.twx{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.6rem .8rem;display:flex;flex-direction:column;gap:.15rem}
+.twx b{font-size:1.15rem}.twx .tnow{font-size:1.8rem;font-weight:750}.twx small{color:var(--mut);font-size:.95rem}.twx small.snowy{color:#9fdcff;font-weight:700}
+.tevs{display:flex;flex-direction:column;gap:.3rem;margin-bottom:.6rem}.tevr,.tev0{background:var(--panel);border-radius:.7rem;padding:.45rem .8rem;font-size:1.02rem;color:var(--mut)}
+.tevr{border-left:.3rem solid #ffb020;color:var(--txt)}.tevr.maj{border-left-color:#ff6b6b}
+.tcams{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
+.tcams figure{margin:0;position:relative;border-radius:.7rem;overflow:hidden;background:#0b1119;aspect-ratio:4/3}
+.tcams img{width:100%;height:100%;object-fit:cover;display:block}.tcams figure.bad img{opacity:0}.tcams figure.bad::after{content:'Camera not available';position:absolute;inset:0;display:grid;place-items:center;color:var(--mut)}
+.tcams figcaption{position:absolute;left:.4rem;bottom:.4rem;right:.4rem;background:rgba(0,0,0,.6);padding:.25rem .55rem;border-radius:.45rem;font-weight:650;font-size:1rem}
+.tcams figcaption small{display:block;font-weight:400;opacity:.8;font-size:.8rem}.tcams .no{position:absolute;left:.4rem;top:.4rem;background:var(--acc);color:#1a1300;font-weight:800;border-radius:999px;padding:0 .5rem;font-size:.9rem}
+@media (max-width:760px){.trip .twxs{grid-template-columns:repeat(2,minmax(0,1fr))}.tcams{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #modal form{background:var(--panel);border-radius:1.3rem;padding:1.4rem 1.6rem;width:min(44rem,94vw);max-height:92vh;overflow:auto;display:grid;gap:.9rem}
 #modal h3{margin:0;font-size:1.6rem}
 #modal label{display:grid;gap:.3rem;font-size:1.05rem;color:var(--mut)}
@@ -506,7 +517,7 @@ const boxIcons=(c,d)=>entries(c,d).map(x=>c.member&&x===c.member?'✓':who(x).em
 /* ---------- views ---------- */
 const VIEWS=[['today','Today'],['week','Week'],['meals','Meals'],['chores','Chores'],['tasks','Tasks'],['notes','Notes'],['shop','🛒 Shop'],['settings','⚙']];
 function tabs(){$('#tabs').innerHTML=VIEWS.filter(v=>v[0]!=='settings').map(([k,l])=>`<button class="tab${view===k?' on':''}" data-f data-k="tab-${k}" data-tab="${k}">${l}</button>`).join('')
-  +`<button class="tab" data-f data-k="camsbtn" data-act="camShow">📷 Cams</button><button class="tab gear${view==='settings'?' on':''}" data-f data-k="tab-settings" data-act="gearMenu">⚙ ▾</button>`}
+  +`<button class="tab${view==='trip'?' on':''}" data-f data-k="camsbtn" data-act="camMenu">📷 Cams ▾</button><button class="tab gear${view==='settings'?' on':''}" data-f data-k="tab-settings" data-act="gearMenu">⚙ ▾</button>`}
 /* ⚙ drop-down: each line opens just that part of Settings */
 const SET_SECS=[['fam','👪 Family members'],['sync','🔗 Google sync'],['cals','📅 Whose calendar is whose'],['wx','🌦 Weather town'],['phone','📱 Phone and remote'],['cams','📷 Webcams'],['bins','🗑 Garbage night'],['fresh','🧹 Start fresh'],['','⚙ All settings']];
 const SEC_OF={'Family members':'fam','Google Calendar and sync':'sync','Whose calendar is whose':'cals','Weather, sunrise and sunset':'wx','Your phone':'phone','Remote control':'phone','Webcams when idle':'cams','Start fresh':'fresh','Exit':'exit'};
@@ -586,6 +597,7 @@ function render(){
   }
   else if(view==='shop') renderShop(M);
   else if(view==='settings') renderSettings(M);
+  else if(view==='trip') renderTrip(M);
   if(busyD()&&['chores','tasks','notes','meals'].includes(view))M.insertAdjacentHTML('afterbegin',`<div class="emptyc loading" style="margin-bottom:1rem">⏳ Loading your family’s chores, to dos, notes and meals from Google…</div>`);
   const back=fk&&M.parentNode.querySelector(`[data-k="${CSS.escape(fk)}"]`);
   if(back)back.focus({preventScroll:false});else if(!ae||ae===document.body||!document.contains(ae))focusFirst();
@@ -630,6 +642,30 @@ function renderSettings(M){
   try{const q=qrcode(0,'L');q.addData(remoteUrl());q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}
 }
 
+/* ---------- road trip page: DriveBC cameras from Hope over the Coquihalla, then the Okanagan Connector (97C) to Kelowna ---------- */
+const TRIP_CAMS=[[675,'Box Canyon','Hwy 5 · south of the summit'],[2,'Great Bear Snowshed','Hwy 5 · 980 m'],[379,'Zopkios (southbound)','Hwy 5 · near the summit'],[685,'Coquihalla Summit','Hwy 5 · 1244 m'],
+  [687,'Britton Creek','Hwy 5'],[657,'Mine Creek','Hwy 5 · toward Merritt'],[287,'Comstock','Hwy 5 · south of Merritt'],[370,'Aspen Grove','97C · Hwy 5A junction'],
+  [867,'Pothole Lake','97C · east of Aspen Grove'],[251,'Pennask Summit','97C · 1728 m'],[637,'Hwy 97 at 97C','West Kelowna end']];
+const TRIP_WX=[{n:'Hope',lat:49.38,lon:-121.44},{n:'Coquihalla Summit',lat:49.6,lon:-121.08},{n:'Merritt',lat:50.11,lon:-120.79},{n:'Pennask Summit',lat:49.93,lon:-120.13},{n:'West Kelowna',lat:49.86,lon:-119.58}];
+const trip={wx:null,ev:null,at:0,err:''};
+function loadTrip(force){if(!force&&Date.now()-trip.at<10*60e3)return;trip.at=Date.now();
+  const q='latitude='+TRIP_WX.map(x=>x.lat).join(',')+'&longitude='+TRIP_WX.map(x=>x.lon).join(',');
+  fetch('https://api.open-meteo.com/v1/forecast?'+q+'&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_probability_max&hourly=snowfall&forecast_days=2&timezone=America%2FVancouver')
+    .then(r=>r.json()).then(j=>{trip.wx=Array.isArray(j)?j:[j];if(view==='trip')render()}).catch(()=>{trip.err='Can’t load the mountain forecast right now.';if(view==='trip')render()});
+  /* DriveBC road events (closures, incidents, chain-ups) from the BC Open511 feed */
+  fetch('https://api.open511.gov.bc.ca/events?format=json&status=ACTIVE&bbox=-121.6,49.3,-119.4,50.3&limit=100')
+    .then(r=>r.json()).then(j=>{trip.ev=(j.events||[]).filter(e=>(e.roads||[]).some(r=>/Highway 5(?![0-9A-Z])|97C/i.test(r.name||'')));if(view==='trip')render()})
+    .catch(()=>{trip.ev='err';if(view==='trip')render()})}
+function renderTrip(M){loadTrip();const src=id=>`https://www.drivebc.ca/images/${id}.jpg?t=${Math.floor(Date.now()/3e5)}`;
+  const wx=trip.wx?TRIP_WX.map((p,i)=>{const w=trip.wx[i];if(!w||!w.daily)return '';const d=w.daily,c=w.current||{},h=(w.hourly&&w.hourly.snowfall||[]),now=new Date().getHours(),snow12=Math.round(h.slice(now,now+12).reduce((a,b)=>a+(b||0),0)*10)/10;
+    return `<div class="twx"><b>${esc(p.n)}</b><div class="tnow">${wxIcon(c.weather_code)} ${Math.round(c.temperature_2m)}°</div><small>Today ${Math.round(d.temperature_2m_max[0])}° / ${Math.round(d.temperature_2m_min[0])}° · 💧${d.precipitation_probability_max[0]||0}%</small>
+      <small class="${snow12>=2?'snowy':''}">❄ ${snow12} cm next 12 h · tomorrow ${Math.round(d.snowfall_sum[1]*10)/10} cm</small><small>💨 ${Math.round(c.wind_speed_10m||0)} km/h</small></div>`}).join(''):`<div class="emptyc">${trip.err||'⏳ Loading mountain forecast…'}</div>`;
+  const ev=trip.ev==='err'?'<div class="tev0">Road reports didn’t load here. Check <b>drivebc.ca</b> before you go.</div>':!trip.ev?'<div class="tev0">⏳ Loading DriveBC road reports…</div>'
+    :trip.ev.length?trip.ev.slice(0,6).map(e=>`<div class="tevr ${/MAJOR/.test(e.severity)?'maj':''}"><b>${esc((e.roads||[])[0]?.name||'')}</b> · ${esc(e.event_type==='CONSTRUCTION'?'🚧':'⚠')} ${esc((e.headline||'').replace(/_/g,' ').toLowerCase())} — ${esc(String(e.description||'').slice(0,160))}</div>`).join(''):'<div class="tev0">✅ No DriveBC road events reported on Hwy 5 or 97C right now.</div>';
+  M.innerHTML=`<div class="trip"><div class="wkbar"><button class="btn" data-f data-k="trback" data-act="go" data-v="today">‹ Back</button><b>🏔 Hope → Coquihalla → 97C → Kelowna</b><button class="btn" data-f data-k="trlocal" data-act="camShow">📷 Local cams</button><button class="btn" data-f data-k="trre" data-act="tripRefresh">🔄 Refresh</button></div>
+    <div class="twxs">${wx}</div><div class="tevs">${ev}</div>
+    <div class="tcams">${TRIP_CAMS.map(([id,n,s],i)=>`<figure data-f data-k="tc-${id}" tabindex="-1"><span class="no">${i+1}</span><img src="${src(id)}" alt="" onerror="this.parentNode.classList.add('bad')" onload="this.parentNode.classList.remove('bad')"><figcaption>${esc(n)}<small>${esc(s)}</small></figcaption></figure>`).join('')}</div>
+    <p class="hint">DriveBC cameras update every 15–30 minutes. Forecast: Open-Meteo for each spot along the drive. Always check drivebc.ca before you leave.</p></div>`}
 /* ---------- modal forms ---------- */
 let modalReturn=null;
 function form(title,fields,onSave,onDelete){
@@ -679,6 +715,11 @@ const ACT={
   camToggle(){data.camsOff=!data.camsOff;change()},
   camShow(){camsOpen()},
   gearMenu(){gearMenu()},
+  tripRefresh(){trip.at=0;trip.wx=null;trip.ev=null;render()},
+  camMenu(b){const r=b.getBoundingClientRect(),M=$('#modal');modalReturn='camsbtn';
+    M.className='gm';M.innerHTML=`<div class="gmenu" style="top:${Math.round(r.bottom+6)}px;left:${Math.round(Math.min(r.left,innerWidth-330))}px"><button class="gi" data-f data-k="cm-local" data-cm="local">📷 Local cams (Tsawwassen)</button><button class="gi" data-f data-k="cm-trip" data-cm="trip">🏔 Coquihalla → 97C to Kelowna</button></div>`;
+    M.hidden=false;M.onclick=e=>{const x=e.target.closest('[data-cm]');if(!x){if(!e.target.closest('.gmenu'))close();return}close();if(x.dataset.cm==='local')camsOpen();else go('trip')};
+    M.querySelector('.gi').focus()},
   starValue(){form('Money per star',[{name:'v',type:'number',label:'Dollars for each ⭐ (a 2 ⭐ chore pays double)',value:starVal()}],v=>{const n=Math.max(0,+v.v||0);data.starValue=n;change();toast('⭐ = '+money(n))})},
   setAll(){setSec='';render();focusFirst()},
   camEdit(){const c=camCfg();form('Webcams',[{name:'list',type:'textarea',label:'One camera per line: Name | image address (a .jpg that updates)',value:camList().map(x=>x.name+' | '+x.url).join('\n')},{name:'idle',type:'number',label:'Minutes idle before showing',value:c.idle},{name:'show',type:'number',label:'Seconds to show each time',value:c.show}],
