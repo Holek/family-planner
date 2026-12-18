@@ -7,6 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Family Planner remote</title>
 <style>
 :root{--bg:#0e1622;--panel:#16212f;--panel2:#1c2a3b;--line:rgba(255,255,255,.12);--txt:#eef3f8;--mut:#93a4b8;--acc:#ffd166;--focus:#5cc8ff}
@@ -102,6 +103,11 @@ if(!/^fp-[a-z0-9]{20}$/.test(topic)){document.getElementById('app').innerHTML='<
 const R='https://ntfy.sh/'+topic,$=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let state=null,seen=0;
 {const a=$('#edit');a.href='index.html'+(rest?'#'+rest:'');a.hidden=false}
+/* Remember this TV so the phone planner can offer "🎮 TV remote", and sign the phone planner in, so opening
+   the planner (or a home-screen shortcut) shows the edit view. The remote is only for scanning the TV's code. */
+try{localStorage.setItem('fp-tv-remote',location.href);
+  const P0=new URLSearchParams(rest),sc=P0.get('s')&&P0.get('k')?'https://script.google.com/macros/s/'+P0.get('s')+'/exec?k='+P0.get('k'):P0.get('b')||'';
+  const c=JSON.parse(localStorage.getItem('fp-config-v1')||'{}');if(sc&&!c.backend){c.backend=sc;c.demo=false;localStorage.setItem('fp-config-v1',JSON.stringify(c))}}catch(e){}
 function send(c){fetch(R,{method:'POST',body:'c:'+c}).catch(()=>status(false,'Could not reach the TV relay'));if(navigator.vibrate)navigator.vibrate(12)}
 function status(ok,txt){$('#st').classList.toggle('ok',ok);$('#st span').textContent=txt}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)send(b.dataset.c)});
