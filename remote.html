@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e1622">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Family Planner remote</title>
 <style>
 :root{--bg:#0e1622;--panel:#16212f;--panel2:#1c2a3b;--line:rgba(255,255,255,.12);--txt:#eef3f8;--mut:#93a4b8;--acc:#ffd166;--focus:#5cc8ff}
@@ -34,8 +38,8 @@ button.on{background:rgba(92,196,255,.25);border-color:var(--focus)}
 p.mut{margin:6px 0 0;font-size:13px;color:var(--mut)}
 [hidden]{display:none!important}
 /* Add card */
-.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.seg button{min-height:46px;font-size:15px;padding:0 4px}
+.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.seg button{min-height:46px;font-size:14px;padding:0 2px;line-height:1.15}
 .add label{display:block;font-size:13px;color:var(--mut);margin:12px 0 6px}
 .add textarea,.add input[type=date]{width:100%;font:inherit;font-size:17px;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .add textarea{min-height:64px;resize:vertical}
@@ -55,7 +59,7 @@ p.mut{margin:6px 0 0;font-size:13px;color:var(--mut)}
 <main id="app">
   <header><b>🏠 Family Planner</b><a class="edit" id="edit" hidden>✏️ Edit on my phone</a><span class="st" id="st"><i></i><span>Connecting to the TV…</span></span></header>
   <section class="card add" id="addCard"><h2>＋ Add to the planner</h2>
-    <div class="seg" id="kind"><button data-k="task" class="on">✅ To do</button><button data-k="chore">⭐ Chore</button><button data-k="meal">🍽 Meal</button><button data-k="note">📝 Note</button></div>
+    <div class="seg" id="kind"><button data-k="task" class="on">✅ To do</button><button data-k="chore">⭐ Chore</button><button data-k="meal">🍽 Meal</button><button data-k="note">📝 Note</button><button data-k="grocery">🛒 Grocery</button></div>
     <label for="aT" id="aTl">What needs doing?</label>
     <textarea id="aT" rows="2" placeholder="Type, or tap 🎤 on your keyboard to talk" enterkeyhint="done"></textarea>
     <div id="fWho"><label>Who</label><div class="chips" id="aWho"></div></div>
@@ -99,6 +103,11 @@ if(!/^fp-[a-z0-9]{20}$/.test(topic)){document.getElementById('app').innerHTML='<
 const R='https://ntfy.sh/'+topic,$=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let state=null,seen=0;
 {const a=$('#edit');a.href='index.html'+(rest?'#'+rest:'');a.hidden=false}
+/* Remember this TV so the phone planner can offer "🎮 TV remote", and sign the phone planner in, so opening
+   the planner (or a home-screen shortcut) shows the edit view. The remote is only for scanning the TV's code. */
+try{localStorage.setItem('fp-tv-remote',location.href);
+  const P0=new URLSearchParams(rest),sc=P0.get('s')&&P0.get('k')?'https://script.google.com/macros/s/'+P0.get('s')+'/exec?k='+P0.get('k'):P0.get('b')||'';
+  const c=JSON.parse(localStorage.getItem('fp-config-v1')||'{}');if(sc&&!c.backend){c.backend=sc;c.demo=false;localStorage.setItem('fp-config-v1',JSON.stringify(c))}}catch(e){}
 function send(c){fetch(R,{method:'POST',body:'c:'+c}).catch(()=>status(false,'Could not reach the TV relay'));if(navigator.vibrate)navigator.vibrate(12)}
 function status(ok,txt){$('#st').classList.toggle('ok',ok);$('#st span').textContent=txt}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)send(b.dataset.c)});
@@ -127,8 +136,8 @@ const pad=n=>String(n).padStart(2,'0'),dk=d=>d.getFullYear()+'-'+pad(d.getMonth(
 $('#aDay').value=inDays(0);
 function aRender(){const k=A.kind;
   document.querySelectorAll('#kind button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
-  $('#aTl').textContent={task:'What needs doing?',chore:'What’s the chore?',meal:'What’s for the meal?',note:'Note'}[k];
-  $('#fWho').hidden=k==='meal';if(k==='meal')rxLoad();$('#fDue').hidden=k!=='task';$('#fDays').hidden=k!=='chore';$('#fMeal').hidden=k!=='meal';
+  $('#aTl').textContent={task:'What needs doing?',chore:'What’s the chore?',meal:'What’s for the meal?',note:'Note',grocery:'What do we need? (commas between several)'}[k];
+  $('#fWho').hidden=k==='meal'||k==='grocery';if(k==='meal')rxLoad();$('#fDue').hidden=k!=='task';$('#fDays').hidden=k!=='chore';$('#fMeal').hidden=k!=='meal';
   $('#fWho label').textContent=k==='note'?'From':'Who';
   const ppl=(state&&state.people||[]).map(p=>k==='chore'&&!p.id?{...p,emoji:'🙌',name:'Anyone'}:p);
   $('#aWho').innerHTML=ppl.length?ppl.map(p=>`<button data-w="${esc(p.id)}" style="--c:${esc(p.color)}" class="${p.id===A.who?'on':''}">${esc(p.emoji)} ${esc(p.name)}</button>`).join(''):'<span class="mut">Waiting for the TV…</span>';

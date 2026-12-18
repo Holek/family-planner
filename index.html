@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e1622">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Family Planner</title>
 <style>
 :root{--bg:#0e1622;--panel:#16212f;--panel2:#1c2a3b;--line:rgba(255,255,255,.09);--txt:#eef3f8;--mut:#93a4b8;--acc:#ffd166;--focus:#5cc8ff}
@@ -31,6 +35,7 @@ header>.hr{grid-row:1/3;grid-column:5;margin:0}
 #sync::before{content:'';width:.6rem;height:.6rem;border-radius:50%;background:#ffb020}
 #sync.ok::before{background:#36e06a;box-shadow:0 0 .4rem #36e06a}
 #sync.bad::before{background:#ff6b6b}
+.tvr{display:flex;align-items:center;text-decoration:none;color:inherit;font-weight:700;border:1px solid var(--line)}.tvr[hidden]{display:none}body.locked .tvr{display:none!important}
 .addi{border:1px solid var(--line);white-space:nowrap;display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;padding:.45rem .9rem;flex:none}.addi b{font-size:1.2rem;font-weight:700}.addi small{font-size:.8rem;color:var(--mut)}
 /* weather strip (Today): next 24 hours of rain like the Snowglass snow chart, then the next days */
 #wxs{display:flex;gap:1rem;padding:0 2rem .6rem;align-items:stretch}
@@ -45,7 +50,7 @@ header>.hr{grid-row:1/3;grid-column:5;margin:0}
 .hl .now,.hp .now{color:var(--txt)}
 .dys{display:grid;grid-template-columns:repeat(8,5.6rem);gap:.4rem}
 .dy{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.45rem .3rem;display:flex;flex-direction:column;align-items:center;gap:.1rem;font-size:.95rem}
-.dy.on{background:color-mix(in srgb,var(--focus) 16%,var(--panel));border-color:color-mix(in srgb,var(--focus) 55%,transparent)}
+.dy.on{background:color-mix(in srgb,var(--acc) 14%,var(--panel));border:2px solid var(--acc)}.dy.on b{color:var(--acc)}
 .dy b{font-size:1rem}
 .dy .ic{font-size:1.7rem;line-height:1.2}
 .dy .tp{font-weight:700;white-space:nowrap}.dy .tp span{color:var(--mut);font-weight:500}
@@ -112,7 +117,7 @@ main{flex:1;min-height:0;padding:.6rem 2rem 1.4rem;overflow:auto}
 .pchip .box{width:1.1rem;height:1.1rem;border-radius:.3rem;border:2px solid var(--c);display:grid;place-items:center;font-size:.8rem;font-weight:900;color:#0e1622}
 .pchip.on .box{background:var(--c)}
 .day{background:var(--panel);border-radius:1.1rem;padding:.7rem;display:flex;flex-direction:column;min-height:0;border:2px solid transparent}
-.day.today{border-color:var(--acc)}
+.day.today{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 0 1.2rem rgba(255,209,102,.18);background:color-mix(in srgb,var(--acc) 7%,var(--panel))}
 .day h3{margin:0 0 .5rem;font-size:1.35rem;display:flex;align-items:center}
 .day h3 span{margin-left:auto}
 .day h3 span{color:var(--mut);font-weight:500}
@@ -128,7 +133,9 @@ main{flex:1;min-height:0;padding:.6rem 2rem 1.4rem;overflow:auto}
 table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:.35rem;font-size:1.25rem}
 .chart th:first-child{width:24%}
 .chart th{color:var(--mut);font-weight:600;font-size:1.1rem}
-.chart th.today{color:var(--acc)}
+.chart th.today{color:#1a1300;background:var(--acc)!important;border-radius:.6rem;font-weight:800}
+.cell.today{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.cell.na.today{border-color:color-mix(in srgb,var(--acc) 60%,transparent)}
+.mday.today{background:color-mix(in srgb,var(--acc) 7%,var(--panel))}
 .chart td.name{background:var(--panel);border-radius:.8rem;padding:.4rem .8rem;border-left:.4rem solid var(--c)}
 .chart td.name small{color:var(--mut);display:block;font-size:.95rem}
 .cell{width:100%;height:3rem;border-radius:.7rem;border:2px solid var(--line);background:var(--panel);cursor:pointer;font-size:1.5rem;font-weight:800}
@@ -168,7 +175,7 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 /* Meals */
 .mcell{width:100%;min-height:3.6rem;border-radius:.7rem;border:2px dashed var(--line);background:transparent;color:var(--mut);cursor:pointer;font-size:1.1rem;padding:.4rem .5rem;line-height:1.2}
 .mcell.on{border:1px solid rgba(255,209,102,.35);background:rgba(255,209,102,.1);color:var(--txt);font-weight:600}
-.mcell.today{border-color:var(--acc)}
+.mcell.today{border-color:var(--acc);border-style:solid;box-shadow:0 0 0 1px var(--acc)}
 .meals th:first-child{width:13%}
 .hint{color:var(--mut);font-size:1rem;margin-top:.8rem}
 /* Notes */
@@ -182,7 +189,10 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 .shop .glist{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:.6rem;align-content:start}
 .shop .item{background:rgba(255,255,255,.045);border:1px solid var(--line);font-size:1.3rem;font-weight:600;padding:.7rem .8rem}
 .shop .item.done .lbl{text-decoration:line-through;opacity:.5}
+.inv{display:flex;gap:1.2rem;align-items:flex-start}.inv #invqr{flex:none;background:#fff;border-radius:.6rem;line-height:0}.inv #invqr svg{width:11rem;height:11rem}@media (max-width:760px){.inv{flex-direction:column}}
 .shop .side{text-align:center}.shop .side p{font-size:1rem}
+.shop .gtop{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin:.2rem 0 .8rem}.shop .gtop h2{margin:0}.shop .gtop .btn{font-weight:700}
+@media (max-width:760px){.shop{grid-template-columns:1fr}.shop .glist{grid-template-columns:1fr}.shop .item{font-size:1.15rem}}
 #gqr svg{background:#fff;padding:.6rem;border-radius:.6rem;width:12rem;height:12rem}
 .card{background:var(--panel);border-radius:1.1rem;padding:1rem 1.2rem}
 .card h3{margin:0 0 .7rem;font-size:1.35rem}
@@ -277,9 +287,16 @@ body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #
  table.chart:not(.meals),table.chart:not(.meals) tbody{display:block}
  table.chart:not(.meals) tr{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.3rem;margin-bottom:.6rem}
  table.chart:not(.meals) th:first-child{display:none}table.chart:not(.meals) td.name{grid-column:1/-1}
- table.chart:not(.meals) td,table.chart:not(.meals) th{padding:0;min-width:0}
+ table.chart:not(.meals) td,table.chart:not(.meals) th{padding:0;min-width:0}table.chart:not(.meals) td.name{padding:.35rem .7rem}
  .wk2{height:auto}.bars{grid-template-columns:1fr;max-height:none}.bar{grid-column:auto!important;grid-row:auto!important}
  .chart{font-size:1.05rem}
+ .chwrap .score{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin:0 0 .6rem;padding:0}
+ .score div{min-width:0;padding:.45rem .6rem;font-size:1.05rem;border-radius:.8rem;column-gap:.3rem;grid-template-columns:1fr auto}
+ .score b{font-size:1.2rem}.score .pc{grid-column:1/-1;font-size:.9rem}.score .al{font-size:1rem}.score .meter{height:.3rem;margin-top:.25rem}
+ .chwrap table.chart:not(.meals) tr:first-child{position:sticky;top:0;z-index:3;background:var(--bg);padding:.35rem 0;margin-bottom:.4rem}
+ .chwrap .chart tr:first-child th{position:static;font-size:.95rem;line-height:1.15;padding:.25rem 0;border-radius:.6rem}
+ .chwrap .chart th .dl{display:block}
+ .wkbar{gap:.5rem}.wkbar>b{order:-1;flex-basis:100%;font-size:1.2rem}.who{margin-left:0}
 }
 </style>
 </head>
@@ -288,6 +305,7 @@ body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #
   <div class="clk"><div id="clock">--:--</div><div id="date"></div><div id="sync"></div></div>
   <div id="wx" hidden></div>
   <button class="btn addi" data-f data-k="additem" data-act="addItem"><b>＋ Add new</b><small>chore · to do · meal · note</small></button>
+  <a class="btn tvr" id="tvr" hidden>🎮 TV remote</a>
   <nav id="tabs"></nav>
   <div class="hr"><div id="hqr"></div></div>
 </header>
@@ -529,8 +547,8 @@ const VIEWS=[['today','Today'],['week','Week'],['meals','Meals'],['chores','Chor
 function tabs(){$('#tabs').innerHTML=VIEWS.filter(v=>v[0]!=='settings').map(([k,l])=>`<button class="tab${view===k?' on':''}" data-f data-k="tab-${k}" data-tab="${k}">${l}</button>`).join('')
   +`<button class="tab${view==='trip'?' on':''}" data-f data-k="camsbtn" data-act="camMenu">📷 Cams ▾</button><button class="tab gear${view==='settings'?' on':''}" data-f data-k="tab-settings" data-act="gearMenu">⚙ ▾</button>`}
 /* ⚙ drop-down: each line opens just that part of Settings */
-const SET_SECS=[['fam','👪 Family members'],['sync','🔗 Google sync'],['cals','📅 Whose calendar is whose'],['ts','📣 TeamSnap teams'],['wx','🌦 Weather town'],['phone','📱 Phone and remote'],['cams','📷 Webcams'],['bins','🗑 Garbage night'],['fresh','🧹 Start fresh'],['','⚙ All settings']];
-const SEC_OF={'Family members':'fam','Google Calendar and sync':'sync','Whose calendar is whose':'cals','TeamSnap teams':'ts','Weather, sunrise and sunset':'wx','Your phone':'phone','Remote control':'phone','Webcams when idle':'cams','Start fresh':'fresh','Exit':'exit'};
+const SET_SECS=[['fam','👪 Family members'],['invite','📨 Invite family'],['sync','🔗 Google sync'],['cals','📅 Whose calendar is whose'],['ts','📣 TeamSnap teams'],['wx','🌦 Weather town'],['phone','📱 Phone and remote'],['cams','📷 Webcams'],['bins','🗑 Garbage night'],['fresh','🧹 Start fresh'],['','⚙ All settings']];
+const SEC_OF={'Family members':'fam','Invite family':'invite','Google Calendar and sync':'sync','Whose calendar is whose':'cals','TeamSnap teams':'ts','Weather, sunrise and sunset':'wx','Your phone':'phone','Remote control':'phone','Webcams when idle':'cams','Start fresh':'fresh','Exit':'exit'};
 let setSec='';
 function gearMenu(){const g=$('[data-k="tab-settings"]'),r=g.getBoundingClientRect(),M=$('#modal');modalReturn='tab-settings';
   const items=SET_SECS.filter(([s])=>(s!=='cals'||calendars.length)&&(s!=='ts'||cfg.backend));if(window.FPApp)items.push(['exit','🚪 Exit planner']);
@@ -600,18 +618,18 @@ function render(){
   }
   else if(view==='meals'){
     const ws=addD(weekStart(t),weekOff*7+dayOff),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
-    M.innerHTML=`<div class="wkbar"><button class="btn" data-f data-k="mprev" data-act="wk" data-d="-1">‹ Prev</button><b>Meals · ${ws.toLocaleDateString(undefined,{month:'long',day:'numeric'})} – ${addD(ws,6).toLocaleDateString(undefined,{month:'long',day:'numeric'})}</b><button class="btn" data-f data-k="mnext" data-act="wk" data-d="1">Next ›</button>${weekOff||dayOff?'<button class="btn" data-f data-k="mnow" data-act="wk" data-d="0">This week</button>':''}${cfg.backend?'<button class="btn" data-f data-k="mrx" data-act="recipes">📖 Recipes</button>':''}</div>
+    M.innerHTML=`<div class="wkbar"><button class="btn" data-f data-k="mprev" data-act="wk" data-d="-1">‹ Prev</button><b>Meals · ${ws.toLocaleDateString(undefined,{month:'long',day:'numeric'})} – ${addD(ws,6).toLocaleDateString(undefined,{month:'long',day:'numeric'})}</b><button class="btn" data-f data-k="mnext" data-act="wk" data-d="1">Next ›</button>${weekOff||dayOff?'<button class="btn" data-f data-k="mnow" data-act="wk" data-d="0">This week</button>':''}${cfg.backend?'<button class="btn" data-f data-k="mrx" data-act="recipes">📖 Recipes</button>':''}${cfg.backend&&mealsToBuy(7).length?`<button class="btn" data-f data-k="mbuy" data-act="mealsToList">🛒 Add ${mealsToBuy(7).length} meal${mealsToBuy(7).length>1?'s':''} to ${esc(groc.list)}</button>`:''}</div>
     ${narrow()?`<div class="mlist">${days.map(d=>`<div class="mday${dkey(d)===dkey(t)?' today':''}"><h4>${DNL[d.getDay()]} ${d.getDate()}${dkey(d)===dkey(t)?' · today':''}</h4>${MEALS.map(([k,l,e])=>{const v=mealDay(d)[k]||'';return `<button class="mrow2${v?' on':''}" data-f data-k="ml-${k}-${dkey(d)}" data-act="editMeal" data-day="${dkey(d)}" data-m="${k}"><span class="ml">${e} ${l}</span><span class="mv">${v?esc(v)+(mealDay(d)[k+'r']?' 📖':''):'+ Add'}</span></button>`}).join('')}</div>`).join('')}</div>`:`
     <table class="chart meals"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}">${DN[d.getDay()]} ${d.getDate()}</th>`).join('')}</tr>
     ${MEALS.map(([k,l,e])=>`<tr><td class="name" style="--c:#ffd166">${e} ${l}</td>${days.map(d=>{const v=mealDay(d)[k]||'';return `<td><button class="mcell${v?' on':''}${dkey(d)===dkey(t)?' today':''}" data-f data-k="ml-${k}-${dkey(d)}" data-act="editMeal" data-day="${dkey(d)}" data-m="${k}">${v?esc(v)+(mealDay(d)[k+'r']?' <span class="rb">📖</span>':''):'+'}</button></td>`}).join('')}</tr>`).join('')}
-    </table>`}<p class="hint">Press OK on a box to pick a Paprika recipe (browse by category or search) or type the meal. 📖 means it’s a recipe: OK opens it. Dinner also shows on each day of the Week screen, and today’s meals show in the Family column on Today.</p>`;
+    </table>`}<p class="hint">Press OK on a box to pick a Paprika recipe (browse by category or search) or type the meal. A recipe you pick from today on puts its ingredients on the grocery list (except your staples and anything already there). 📖 means it’s a recipe: OK opens it. Dinner also shows on each day of the Week screen, and today’s meals show in the Family column on Today.</p>`;
   }
   else if(view==='chores'){
     const ws=weekStart(t),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
     const rows=[...data.members,FAMILY].flatMap(m=>data.chores.filter(c=>c.member===m.id).map(c=>({c,m:m.id?m:{...FAMILY,emoji:'🙌',name:'Up for grabs'}})));
     M.innerHTML=`<div class="chwrap"><div class="score">${data.members.map(m=>{const e=earned(m,ws);return `<div style="--c:${m.color}">${m.emoji} ${esc(m.name)} <b>⭐ ${e.st}</b>${e.min?`<span class="pc"> / ${e.min} needed${e.st>=e.min?' ✓':` · ${e.min-e.st} to go`}</span>`:e.p?`<span class="pc"> / ${e.p} so far · ${e.pc}%</span>`:''}${e.a?`<span class="al">${money(e.amt)}${e.min&&e.st<e.min?` · unlocks at ${e.min} ⭐`:' earned'}</span>`:''}<i class="meter"><i style="width:${e.pc}%"></i></i></div>`}).join('')}</div>
-    <table class="chart"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}">${DN[d.getDay()]} ${d.getDate()}</th>`).join('')}</tr>
-    ${rows.map(({c,m})=>`<tr style="--c:${m.color}"><td class="name"><button class="item" style="padding:0" data-f data-k="ec-${c.id}" data-act="editChore" data-id="${c.id}">${esc(c.title)}</button><small>${m.emoji} ${esc(m.name)} · ${c.pts||1}⭐${timesOf(c)>1?` · ${timesOf(c)}× a day${c.split?' (split)':' each'}`:''}</small></td>${days.map(d=>`<td><button class="cell${dueOn(c,d)?'':' na'}${entries(c,d).length?' on':''}${entries(c,d).length>1?' multi':''}" data-f data-k="cc-${c.id}-${d.getDay()}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}">${boxIcons(c,d)}${timesOf(c)>1&&entries(c,d).length<timesOf(c)&&(dueOn(c,d)||entries(c,d).length)?`<small>${entries(c,d).length}/${timesOf(c)}</small>`:''}</button></td>`).join('')}</tr>`).join('')}
+    <table class="chart"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}"><span class="dl">${DN[d.getDay()]}</span> ${d.getDate()}</th>`).join('')}</tr>
+    ${rows.map(({c,m})=>`<tr style="--c:${m.color}"><td class="name"><button class="item" style="padding:0" data-f data-k="ec-${c.id}" data-act="editChore" data-id="${c.id}">${esc(c.title)}</button><small>${m.emoji} ${esc(m.name)} · ${c.pts||1}⭐${timesOf(c)>1?` · ${timesOf(c)}× a day${c.split?' (split)':' each'}`:''}</small></td>${days.map(d=>`<td><button class="cell${dkey(d)===dkey(t)?' today':''}${dueOn(c,d)?'':' na'}${entries(c,d).length?' on':''}${entries(c,d).length>1?' multi':''}" data-f data-k="cc-${c.id}-${d.getDay()}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}">${boxIcons(c,d)}${timesOf(c)>1&&entries(c,d).length<timesOf(c)&&(dueOn(c,d)||entries(c,d).length)?`<small>${entries(c,d).length}/${timesOf(c)}</small>`:''}</button></td>`).join('')}</tr>`).join('')}
     </table><button class="btn pri" style="margin-top:1rem" data-f data-k="addc" data-act="addChore">+ Add chore</button></div>`;
     {const s=M.querySelector('.score');if(s)M.style.setProperty('--sh',(s.offsetHeight-10)+'px')}
   }
@@ -638,6 +656,10 @@ function taskItem(x){const due=x.due?new Date(x.due+'T00:00'):null,today=sod(new
   let late=false;if(due&&!x.done){const n=Math.round((due-today)/DAY);late=n<0;s=n<0?'⚠ Overdue':n===0?'Today':n===1?'Tomorrow':n<7?DN[due.getDay()]:due.toLocaleDateString(undefined,{month:'short',day:'numeric'})}
   const c=who(x.member).color;return `<button class="item${x.done?' done':''}" style="--c:${c}" data-f data-k="t-${x.id}" data-act="task" data-id="${x.id}"><span class="box">${x.done?'✓':''}</span><span class="lbl">${esc(x.title)}${s?`<small class="${late?'late':''}">📅 ${s}</small>`:''}</span></button>`}
 
+/* invite link: the planner address with the family's script link in it (short #s= form keeps the QR small) */
+function inviteUrl(){const b=cfg.backend||'',m=b.match(/^https:\/\/script\.google\.com\/macros\/s\/([\w-]+)\/exec\?k=([^&]+)$/);
+  return location.origin+location.pathname+(m?'#s='+m[1]+'&k='+m[2]:'#b='+encodeURIComponent(b))}
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}a.remove();return ok}}
 function editUrl(){return location.origin+location.pathname+(gOn()?(GOOGLE_CLIENT_ID?'':'#g='+encodeURIComponent(clientId())):cfg.backend?'#b='+encodeURIComponent(cfg.backend):'')}
 /* small QR codes in the header on every screen: edit on your phone, and the phone remote */
 let hqrKey='';
@@ -649,7 +671,10 @@ function renderSettings(M){
   const phoneUrl=editUrl();
   M.innerHTML=`<div class="set">
   <div class="card"><h3>Family members</h3>${data.members.map(m=>`<div class="mrow" style="--c:${m.color}"><span class="dot"></span><span class="grow">${m.emoji} ${esc(m.name)}</span><button class="btn" data-f data-k="em-${m.id}" data-act="editMember" data-id="${m.id}">Edit</button></div>`).join('')}
-    <div class="chips" style="margin-top:.6rem"><button class="btn pri" data-f data-k="addm" data-act="addMember">+ Add person</button><button class="btn" data-f data-k="starv" data-act="starValue">⭐ = ${money(starVal())} · Change</button></div></div>
+    <div class="chips" style="margin-top:.6rem"><button class="btn pri" data-f data-k="addm" data-act="addMember">+ Add person</button><button class="btn" data-f data-k="invm" data-act="invite">📨 Invite to their phone</button><button class="btn" data-f data-k="starv" data-act="starValue">⭐ = ${money(starVal())} · Change</button></div></div>
+  ${cfg.backend?`<div class="card"><h3>Invite family</h3><div class="inv"><div id="invqr"></div><div><p>Get the planner on someone’s phone: they scan this code with their camera, or press <b>📤 Send invite</b> on your phone to text or email them the link. It opens the planner already signed in. On their phone they can choose “Add to Home screen” to keep it like an app.</p>
+    <div class="chips"><button class="btn pri" data-f data-k="invs" data-act="invite">📤 Send invite</button><button class="btn" data-f data-k="invc" data-act="inviteCopy">📋 Copy link</button></div>
+    <p class="hint">🔒 The link is your family’s key: anyone who has it can see and change the planner. Only send it to family. To cut everyone off, change the KEY in your Google script and sign each screen in again.</p></div></div></div>`:''}
   <div class="card"><h3>Google Calendar and sync</h3>
     ${gOn()?`<p>${gValid()?'Signed in with Google.':'Signed in with Google, but the sign-in needs renewing. Press Sign in again.'} Calendar events come from your Google Calendar, and chores, to dos and notes are kept in your Google Drive, so every screen signed in to the same Google account shares them.</p>
       <div class="chips"><button class="btn pri" data-f data-k="gin" data-act="gSignIn">Sign in again</button><button class="btn" data-f data-k="syncnow" data-act="syncNow">Sync now</button><button class="btn" data-f data-k="gout" data-act="gSignOut">Sign out</button></div>`
@@ -670,6 +695,7 @@ function renderSettings(M){
   <div class="card"><h3>Start fresh</h3><p>Delete everything in one list, for example the examples the planner started with. This changes every screen.</p><div class="chips"><button class="btn red" data-f data-k="clrc" data-act="clearKind" data-kind="chores">Delete all chores</button><button class="btn red" data-f data-k="clrt" data-act="clearKind" data-kind="tasks">Delete all to dos</button><button class="btn red" data-f data-k="clrn" data-act="clearKind" data-kind="notes">Delete all notes</button></div></div>
   ${window.FPApp?'<div class="card"><h3>Exit</h3><p>Close the planner and go back to the TV’s home screen. Open it again from the TV’s apps.</p><button class="btn red" data-f data-k="exitapp" data-act="exitApp">Exit Family Planner</button></div>':''}
   </div>`;
+  {const q=$('#invqr');if(q)try{const c=qrcode(0,'L');c.addData(inviteUrl());c.make();q.innerHTML=c.createSvgTag({cellSize:4,margin:6})}catch(e){}}
   if(setSec){M.querySelectorAll('.set>.card').forEach(c=>{const t=(c.querySelector('h3')||{}).textContent||'';c.hidden=(SEC_OF[t.trim()]||'')!==setSec});
     M.querySelector('.set').insertAdjacentHTML('afterbegin',`<div class="sethd"><button class="btn" data-f data-k="setall" data-act="setAll">⚙ All settings</button></div>`)}
   try{const q=qrcode(0,'L');q.addData(remoteUrl());q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}
@@ -774,8 +800,8 @@ const ACT={
     data.choreDone[k]=1;toast(`Nice! +${c.pts||1} ⭐`);change()},
   task(b){const x=data.tasks.find(t=>t.id===b.dataset.id);if(!x)return;
     x.done=!x.done;x.doneAt=x.done?dkey(new Date()):'';change()},
-  addItem(){form('Add',[{name:'kind',type:'pick',label:'What would you like to add?',value:'task',options:[{v:'task',l:'✅ To do'},{v:'chore',l:'⭐ Chore'},{v:'note',l:'📝 Note'},{v:'meal',l:'🍽 Meal'},{v:'person',l:'🙂 Person'}]}],
-    v=>{setTimeout(()=>{if(v.kind==='meal')go('meals');else if(v.kind==='chore')ACT.addChore();else if(v.kind==='note')ACT.addNote();else if(v.kind==='person')ACT.addMember();else ACT.addTask({dataset:{m:''}})},0)})},
+  addItem(){form('Add',[{name:'kind',type:'pick',label:'What would you like to add?',value:'task',options:[{v:'task',l:'✅ To do'},{v:'chore',l:'⭐ Chore'},{v:'note',l:'📝 Note'},{v:'meal',l:'🍽 Meal'},{v:'grocery',l:'🛒 Grocery item'},{v:'person',l:'🙂 Person'}]}],
+    v=>{setTimeout(()=>{if(v.kind==='meal')go('meals');else if(v.kind==='chore')ACT.addChore();else if(v.kind==='note')ACT.addNote();else if(v.kind==='person')ACT.addMember();else if(v.kind==='grocery'){if(!cfg.backend){toast('Connect the Google script first');return}if(view!=='shop')go('shop');ACT.grocAdd()}else ACT.addTask({dataset:{m:''}})},0)})},
   go(b){go(b.dataset.v)},
   editMeal(b){const day=b.dataset.day,k=b.dataset.m,lab=MEALS.find(x=>x[0]===k),dd=new Date(day+'T12:00'),cur=mealDay(dd),when=lab[1]+' · '+DNL[dd.getDay()]+' '+dd.getDate();
     const typeOwn=()=>form(when,[{name:'t',label:'What’s for '+lab[1].toLowerCase()+'?',value:(cur[k]||''),ph:'e.g. Tacos'}],v=>setMeal(day,k,v.t,v.t===cur[k]?cur[k+'r']:''),cur[k]&&(()=>setMeal(day,k,'')));
@@ -799,6 +825,12 @@ const ACT={
     M.querySelector('.gi').focus()},
   starValue(){form('Money per star',[{name:'v',type:'number',label:'Dollars for each ⭐ (a 2 ⭐ chore pays double)',value:starVal()}],v=>{const n=Math.max(0,+v.v||0);data.starValue=n;change();toast('⭐ = '+money(n))})},
   setAll(){setSec='';render();focusFirst()},
+  async invite(b){if(!cfg.backend){toast('Connect the Google script first');return}
+    if(b&&b.dataset.k==='invm'&&!navigator.share){setSec='invite';view='settings';render();focusFirst();return}
+    const url=inviteUrl();
+    if(navigator.share){try{await navigator.share({title:'Our Family Planner',text:'Here’s our family planner (calendar, chores, meals and groceries). Open this link to sign in. It’s just for our family, so please don’t pass it on.',url});return}catch(e){if(e&&e.name==='AbortError')return}}
+    toast(await copyText(url)?'Link copied. Paste it into a text or email.':'Scan the code instead');if(view!=='settings'||setSec!=='invite'){setSec='invite';view='settings';render();focusFirst()}},
+  async inviteCopy(){toast(await copyText(inviteUrl())?'Link copied. Paste it into a text or email.':'Could not copy. Scan the code instead.')},
   camEdit(){const c=camCfg();form('Webcams',[{name:'list',type:'textarea',label:'One camera per line: Name | image address (a .jpg that updates)',value:camList().map(x=>x.name+' | '+x.url).join('\n')},{name:'idle',type:'number',label:'Minutes idle before showing',value:c.idle},{name:'show',type:'number',label:'Seconds to show each time',value:c.show}],
     v=>{data.cams=v.list.split('\n').map(l=>l.split('|')).filter(x=>x.length>1&&/^https:\/\//.test(x[1].trim())).map(x=>({name:x[0].trim(),url:x[1].trim()}));data.camIdle=Math.max(1,+v.idle||10);data.camShow=Math.max(10,+v.show||60);change()})},
   exitApp(){try{window.FPApp.exit()}catch(e){}},
@@ -896,13 +928,14 @@ function grocUrl(){return location.origin+location.pathname.replace(/[^/]*$/,'')
 function renderShop(M){
   if(!cfg.backend){M.innerHTML='<div class="set"><div class="card"><h3>🛒 Groceries</h3><p>Connect the Google script in ⚙ Settings first. The grocery list comes from Microsoft To Do through it.</p></div></div>';return}
   if(!groc.at&&!groc.err&&!groc.busy)loadGroc();
-  M.innerHTML=`<div class="shop"><div><h2 style="margin:.2rem 0 .8rem">🛒 ${esc(groc.list)}${groc.items.length?` · ${groc.items.length}`:''}</h2>
+  M.innerHTML=`<div class="shop"><div><div class="gtop"><h2>🛒 ${esc(groc.list)}${groc.items.length?` · ${groc.items.length}`:''}</h2><button class="btn pri" data-f data-k="gadd0" data-act="grocAdd">＋ Add to list</button>${(n=>n?`<button class="btn" data-f data-k="gmeals" data-act="mealsToList">🍽 Add ${n} planned meal${n>1?'s':''}</button>`:'')(mealsToBuy(7).length)}</div>
     ${groc.err?`<div class="card"><p>${esc(groc.err)}</p></div>`:''}
     <div class="glist">${groc.items.map(x=>`<button class="item${groc.pend.has(x.id)?' done':''}" data-f data-k="g-${esc(x.id)}" data-act="grocDone" data-id="${esc(x.id)}"><span class="box">${groc.pend.has(x.id)?'✓':''}</span><span class="lbl">${esc(x.title)}${x.note?`<small>${esc(x.note.split('\n')[0])}</small>`:''}</span></button>`).join('')||(groc.err?'':groc.at?'<div class="emptyc">🎉 The list is empty</div>':'<div class="emptyc">Loading…</div>')}
     <button class="add" data-f data-k="gadd" data-act="grocAdd">+ Add item</button><button class="add" data-f data-k="grx" data-act="recipes">📖 Recipes</button></div></div>
-    <div class="card side"><h3>📸 Dinner ideas</h3><p>Scan to photograph the fridge, pick Paprika recipes and add what's missing.</p><div id="gqr"></div></div></div>`;
+    <div class="card side"><h3>📸 Dinner ideas</h3><p>Scan to add items from your phone, or photograph the fridge and pick Paprika recipes to fill in what's missing.</p><div id="gqr"></div></div></div>`;
   try{const q=qrcode(0,'M');q.addData(grocUrl());q.make();$('#gqr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}
 }
+const grocSplit=t=>String(t||'').split(/[,\n]+/).map(x=>x.trim()).filter(Boolean).slice(0,30);
 async function grocPost(body){const r=await fetch(cfg.backend,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const j=await r.json();if(j.error)throw new Error(j.error);return j}
 Object.assign(ACT,{
   // OK ticks an item; it's sent to To Do after 4 seconds, so pressing OK again undoes a slip.
@@ -911,8 +944,8 @@ Object.assign(ACT,{
     setTimeout(async()=>{if(!groc.pend.has(id))return;
       try{await grocPost({a:'g_done',id});groc.items=groc.items.filter(x=>x.id!==id)}catch(e){toast('Could not update To Do')}
       groc.pend.delete(id);if(view==='shop')render()},4000)},
-  grocAdd(){form('Add to '+groc.list,[{name:'t',label:'Item',value:'',ph:'e.g. milk'}],v=>{if(!v.t)return false;
-    grocPost({a:'g_add',items:[{title:v.t}]}).then(j=>{toast(j.added.length?'Added':'Already on the list');loadGroc()}).catch(()=>toast('Could not add to To Do'))})}
+  grocAdd(){form('Add to '+groc.list,[{name:'t',label:'Item (put commas between several)',value:'',ph:'e.g. milk, eggs, bread'}],v=>{const it=grocSplit(v.t);if(!it.length)return false;
+    grocPost({a:'g_add',items:it.map(title=>({title}))}).then(j=>{toast(j.added.length?'Added '+j.added.join(', '):'Already on the list');loadGroc()}).catch(()=>toast('Could not add to To Do'))})}
 });
 setTimeout(loadGroc,3000);setInterval(()=>{if(!document.hidden)loadGroc()},5*60e3);
 /* ---------- recipes (Paprika, copied into Drive by google/Groceries.gs) ---------- */
@@ -1031,10 +1064,31 @@ function planRecipe(r){
     {name:'m',type:'pick',label:'Meal',value:'d',options:MEALS.map(([k,l,e])=>({v:k,l:e+' '+l}))}],
     v=>{setMeal(v.day,v.m,r.name,r.id);toast('Planned for '+(MEALS.find(x=>x[0]===v.m)||[])[1])})
 }
-function setMeal(day,k,text,rid){const ms=data.meals||(data.meals={}),m=ms[day]||(ms[day]={});
+function setMeal(day,k,text,rid){const ms=data.meals||(data.meals={}),m=ms[day]||(ms[day]={}),was=m[k+'r'];
+  /* a newly picked recipe sends its ingredients to the grocery list (anything already there is skipped) */
+  if(text&&rid&&rid!==was&&cfg.backend&&day>=dkey(new Date()))setTimeout(()=>mealsToList([{day,k,rid,name:text}]),50);
   if(text){m[k]=text;if(rid)m[k+'r']=rid;else delete m[k+'r']}else{delete m[k];delete m[k+'r']}
   if(!MEALS.some(([x])=>m[x]))delete ms[day];
   const old=dkey(addD(new Date(),-56));Object.keys(ms).forEach(x=>{if(x<old)delete ms[x]});change()}
+/* planned recipe meals from today on that haven't been sent to the grocery list yet */
+function mealsToBuy(n){const out=[],sent=data.mealsAdded||{},t=new Date();
+  for(let i=0;i<(n||7);i++){const d=addD(t,i),dk=dkey(d),m=mealDay(d);MEALS.forEach(([k])=>{if(m[k]&&m[k+'r']&&sent[dk+'|'+k]!==m[k+'r'])out.push({day:dk,k,rid:m[k+'r'],name:m[k]})})}
+  return out}
+/* Adds every ingredient of these meals to the grocery list, except staples you always have (STAPLES in the script)
+   and anything already on the list. With the Claude key the script tidies "1 tbsp grated parmesan per plate" into "parmesan". */
+let mtlBusy=false;
+async function mealsToList(ms){if(!ms.length){toast('All planned meals are already on the list');return}if(mtlBusy){toast('Still adding the last meal…');return}
+  mtlBusy=true;const lab=x=>{const d=new Date(x.day+'T12:00');return cleanName(x.name)+' ('+(x.day===dkey(new Date())?'today':DN[d.getDay()])+' '+(MEALS.find(m=>m[0]===x.k)||[,''])[1].toLowerCase()+')'};
+  toast('🛒 Adding ingredients for '+(ms.length===1?cleanName(ms[0].name):ms.length+' meals')+'…');
+  try{const j=await grocPost({a:'g_restock',images:[],stock:[],meals:ms.map(x=>({id:x.rid,label:x.k}))});
+    const items=[],seen=new Set();
+    ms.forEach(x=>{const m=(j.meals||[]).find(y=>y.id===x.rid);(m&&m.need||[]).forEach(n=>{if(n.have)return;const k=n.item.toLowerCase().trim();if(seen.has(k))return;seen.add(k);items.push({title:n.item,note:'For: '+lab(x)})})});
+    const r=items.length?await grocPost({a:'g_add',items}):{added:[],skipped:[]};
+    const sent=data.mealsAdded||(data.mealsAdded={}),old=dkey(addD(new Date(),-14));ms.forEach(x=>sent[x.day+'|'+x.k]=x.rid);Object.keys(sent).forEach(x=>{if(x<old)delete sent[x]});change();
+    toast(`🛒 Added ${r.added.length} item${r.added.length===1?'':'s'} to ${groc.list}`+(r.skipped.length?` · ${r.skipped.length} already there`:''));loadGroc()}
+  catch(e){const m=String(e.message||e);toast(/unknown action|bad key/.test(m)?'Update the Google script to add meals to the list':'Could not add the ingredients: '+m.slice(0,80))}
+  finally{mtlBusy=false;if(view==='shop'||view==='meals')render()}}
+Object.assign(ACT,{mealsToList(){mealsToList(mealsToBuy(7))}});
 function browseRecipes(){pickRecipe(x=>showRecipe(x.id,[{label:'📅 Plan it',fn:()=>planRecipe(x)}]))}
 Object.assign(ACT,{recipes(){browseRecipes()}});
 function go(v){setSec='';view=v;weekOff=0;dayOff=0;render();const t=document.querySelector(`[data-tab="${v}"]`)||(v==='settings'&&$('[data-k="tab-settings"]'));t&&t.focus()}
@@ -1042,6 +1096,8 @@ function go(v){setSec='';view=v;weekOff=0;dayOff=0;render();const t=document.que
 /* ---------- remote control (d-pad spatial navigation) ---------- */
 function focusables(){const scope=$('#modal').hidden?document:$('#modal');return [...scope.querySelectorAll('[data-f]')].filter(el=>{if(el.disabled)return false;const r=el.getBoundingClientRect();return r.width&&r.height})}
 const TOUCH=matchMedia('(hover:none) and (pointer:coarse)').matches;
+/* on a phone that has scanned a TV's code, a button goes back to that TV's remote */
+{const u=TOUCH&&localStorage.getItem('fp-tv-remote'),a=$('#tvr');if(a&&u&&/remote\.html#fp-[a-z0-9]{20}/.test(u)){a.href=u;a.hidden=false}}
 function focusFirst(){if(TOUCH&&$('#modal').hidden)return;const f=focusables(),el=f.find(x=>x.closest('#main'))||f.find(x=>!x.classList.contains('tab'))||f[0];el&&el.focus()}
 function move(dir){
   const cur=document.activeElement,list=focusables();
@@ -1164,8 +1220,10 @@ function rCmd(c){if(locked())return;
   else if(c.startsWith('v:')){if(modal)close();if(VIEWS.some(v=>v[0]===c.slice(2)))go(c.slice(2))}
   else if(c.startsWith('wk:')){if(modal)close();if(view!=='week'&&view!=='meals')go('week');const d=+c.slice(3);weekOff=d?weekOff+d:0;if(!d)dayOff=0;render()}
   else if(c.startsWith('p:')){if(view!=='week')go('week');ACT.hideWho({dataset:{m:c.slice(2)}})}
-  else if(c.startsWith('add:')){let r;try{r=phoneAdd(JSON.parse(c.slice(4)))}catch(e){r='Could not add that'}
-    fetch(RELAY+rTopic,{method:'POST',body:'a:'+JSON.stringify({msg:r})}).catch(()=>{});toast('📱 '+r)}
+  else if(c.startsWith('add:')){const reply=r=>{fetch(RELAY+rTopic,{method:'POST',body:'a:'+JSON.stringify({msg:r})}).catch(()=>{});toast('📱 '+r)};let a=null;try{a=JSON.parse(c.slice(4))}catch(e){}
+    if(a&&a.kind==='grocery'){const it=grocSplit(a.title);if(!it.length)reply('Type something first');else if(!cfg.backend)reply('Could not add: the Google script isn’t connected');
+      else grocPost({a:'g_add',items:it.map(title=>({title}))}).then(j=>{reply(j.added.length?'🛒 '+j.added.join(', ')+(j.skipped.length?' (already had '+j.skipped.join(', ')+')':''):'🛒 Already on the list');loadGroc()}).catch(()=>reply('Could not add to the grocery list'))}
+    else{let r;try{r=a?phoneAdd(a):'Could not add that'}catch(e){r='Could not add that'}reply(r)}}
   else if(c.startsWith('t:')){if(el&&el.matches('input,textarea')){el.value=c.slice(2);el.dispatchEvent(new Event('input',{bubbles:true}))}else toast('Pick a text box on the TV first')}
   rSoon()}
 function rListen(){try{const es=new EventSource(RELAY+rTopic+'/sse');
@@ -1210,7 +1268,7 @@ async function weather(){if(locked())return;const p=data.place===undefined?HOME:
       <div class="hp">${WXH.map((x,i)=>`<span class="${i?'':'now'}">${i%3===0?x.pop+'%':''}</span>`).join('')}</div>
       <svg class="hs" viewBox="0 0 ${WXH.length*10} 60" preserveAspectRatio="none"><path d="${path}" fill="rgba(143,216,255,.2)"/><path d="${line}" fill="none" stroke="#5cc8ff" stroke-width="1.6" vector-effect="non-scaling-stroke"/><line x1="0" y1="59.5" x2="${WXH.length*10}" y2="59.5" stroke="#5cc8ff" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>
       <div class="hl">${WXH.map((x,i)=>`<span class="${i?'':'now'}">${i%3===0?(i?hh(x.t):'Now')+'<br>'+wxIcon(x.code)+' '+x.temp+'°':''}</span>`).join('')}</div></div>
-      <div class="dys">${(d.time||[]).slice(0,8).map((k,i)=>{const w=WXD[k],dd=new Date(k+'T12:00');return `<div class="dy${i?'':' on'}"><b>${DN[dd.getDay()]}</b><span class="ic">${wxIcon(w.code)}</span><span class="tp">${w.hi}° <span>${w.lo}°</span></span><span class="rn">💧${w.pop!=null?w.pop+'%':''}${w.mm>=1?' '+Math.round(w.mm)+'mm':''}</span></div>`}).join('')}</div>`;
+      <div class="dys">${(d.time||[]).slice(0,8).map((k,i)=>{const w=WXD[k],dd=new Date(k+'T12:00');return `<div class="dy${i?'':' on'}"><b>${i?DN[dd.getDay()]:'Today'}</b><span class="ic">${wxIcon(w.code)}</span><span class="tp">${w.hi}° <span>${w.lo}°</span></span><span class="rn">💧${w.pop!=null?w.pop+'%':''}${w.mm>=1?' '+Math.round(w.mm)+'mm':''}</span></div>`}).join('')}</div>`;
     $('#wxs').hidden=view!=='today';if(view==='week')render()}
   catch(e){}}
 setInterval(weather,30*60e3);
