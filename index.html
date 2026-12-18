@@ -184,6 +184,7 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 .shop .glist{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:.6rem;align-content:start}
 .shop .item{background:rgba(255,255,255,.045);border:1px solid var(--line);font-size:1.3rem;font-weight:600;padding:.7rem .8rem}
 .shop .item.done .lbl{text-decoration:line-through;opacity:.5}
+.inv{display:flex;gap:1.2rem;align-items:flex-start}.inv #invqr{flex:none;background:#fff;border-radius:.6rem;line-height:0}.inv #invqr svg{width:11rem;height:11rem}@media (max-width:760px){.inv{flex-direction:column}}
 .shop .side{text-align:center}.shop .side p{font-size:1rem}
 .shop .gtop{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin:.2rem 0 .8rem}.shop .gtop h2{margin:0}.shop .gtop .btn{font-weight:700}
 @media (max-width:760px){.shop{grid-template-columns:1fr}.shop .glist{grid-template-columns:1fr}.shop .item{font-size:1.15rem}}
@@ -539,8 +540,8 @@ const VIEWS=[['today','Today'],['week','Week'],['meals','Meals'],['chores','Chor
 function tabs(){$('#tabs').innerHTML=VIEWS.filter(v=>v[0]!=='settings').map(([k,l])=>`<button class="tab${view===k?' on':''}" data-f data-k="tab-${k}" data-tab="${k}">${l}</button>`).join('')
   +`<button class="tab${view==='trip'?' on':''}" data-f data-k="camsbtn" data-act="camMenu">📷 Cams ▾</button><button class="tab gear${view==='settings'?' on':''}" data-f data-k="tab-settings" data-act="gearMenu">⚙ ▾</button>`}
 /* ⚙ drop-down: each line opens just that part of Settings */
-const SET_SECS=[['fam','👪 Family members'],['sync','🔗 Google sync'],['cals','📅 Whose calendar is whose'],['wx','🌦 Weather town'],['phone','📱 Phone and remote'],['cams','📷 Webcams'],['bins','🗑 Garbage night'],['fresh','🧹 Start fresh'],['','⚙ All settings']];
-const SEC_OF={'Family members':'fam','Google Calendar and sync':'sync','Whose calendar is whose':'cals','Weather, sunrise and sunset':'wx','Your phone':'phone','Remote control':'phone','Webcams when idle':'cams','Start fresh':'fresh','Exit':'exit'};
+const SET_SECS=[['fam','👪 Family members'],['invite','📨 Invite family'],['sync','🔗 Google sync'],['cals','📅 Whose calendar is whose'],['wx','🌦 Weather town'],['phone','📱 Phone and remote'],['cams','📷 Webcams'],['bins','🗑 Garbage night'],['fresh','🧹 Start fresh'],['','⚙ All settings']];
+const SEC_OF={'Family members':'fam','Invite family':'invite','Google Calendar and sync':'sync','Whose calendar is whose':'cals','Weather, sunrise and sunset':'wx','Your phone':'phone','Remote control':'phone','Webcams when idle':'cams','Start fresh':'fresh','Exit':'exit'};
 let setSec='';
 function gearMenu(){const g=$('[data-k="tab-settings"]'),r=g.getBoundingClientRect(),M=$('#modal');modalReturn='tab-settings';
   const items=SET_SECS.filter(([s])=>s!=='cals'||calendars.length);if(window.FPApp)items.push(['exit','🚪 Exit planner']);
@@ -646,6 +647,10 @@ function taskItem(x){const due=x.due?new Date(x.due+'T00:00'):null,today=sod(new
   let late=false;if(due&&!x.done){const n=Math.round((due-today)/DAY);late=n<0;s=n<0?'⚠ Overdue':n===0?'Today':n===1?'Tomorrow':n<7?DN[due.getDay()]:due.toLocaleDateString(undefined,{month:'short',day:'numeric'})}
   const c=who(x.member).color;return `<button class="item${x.done?' done':''}" style="--c:${c}" data-f data-k="t-${x.id}" data-act="task" data-id="${x.id}"><span class="box">${x.done?'✓':''}</span><span class="lbl">${esc(x.title)}${s?`<small class="${late?'late':''}">📅 ${s}</small>`:''}</span></button>`}
 
+/* invite link: the planner address with the family's script link in it (short #s= form keeps the QR small) */
+function inviteUrl(){const b=cfg.backend||'',m=b.match(/^https:\/\/script\.google\.com\/macros\/s\/([\w-]+)\/exec\?k=([^&]+)$/);
+  return location.origin+location.pathname+(m?'#s='+m[1]+'&k='+m[2]:'#b='+encodeURIComponent(b))}
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}a.remove();return ok}}
 function editUrl(){return location.origin+location.pathname+(gOn()?(GOOGLE_CLIENT_ID?'':'#g='+encodeURIComponent(clientId())):cfg.backend?'#b='+encodeURIComponent(cfg.backend):'')}
 /* small QR codes in the header on every screen: edit on your phone, and the phone remote */
 let hqrKey='';
@@ -657,7 +662,10 @@ function renderSettings(M){
   const phoneUrl=editUrl();
   M.innerHTML=`<div class="set">
   <div class="card"><h3>Family members</h3>${data.members.map(m=>`<div class="mrow" style="--c:${m.color}"><span class="dot"></span><span class="grow">${m.emoji} ${esc(m.name)}</span><button class="btn" data-f data-k="em-${m.id}" data-act="editMember" data-id="${m.id}">Edit</button></div>`).join('')}
-    <div class="chips" style="margin-top:.6rem"><button class="btn pri" data-f data-k="addm" data-act="addMember">+ Add person</button><button class="btn" data-f data-k="starv" data-act="starValue">⭐ = ${money(starVal())} · Change</button></div></div>
+    <div class="chips" style="margin-top:.6rem"><button class="btn pri" data-f data-k="addm" data-act="addMember">+ Add person</button><button class="btn" data-f data-k="invm" data-act="invite">📨 Invite to their phone</button><button class="btn" data-f data-k="starv" data-act="starValue">⭐ = ${money(starVal())} · Change</button></div></div>
+  ${cfg.backend?`<div class="card"><h3>Invite family</h3><div class="inv"><div id="invqr"></div><div><p>Get the planner on someone’s phone: they scan this code with their camera, or press <b>📤 Send invite</b> on your phone to text or email them the link. It opens the planner already signed in. On their phone they can choose “Add to Home screen” to keep it like an app.</p>
+    <div class="chips"><button class="btn pri" data-f data-k="invs" data-act="invite">📤 Send invite</button><button class="btn" data-f data-k="invc" data-act="inviteCopy">📋 Copy link</button></div>
+    <p class="hint">🔒 The link is your family’s key: anyone who has it can see and change the planner. Only send it to family. To cut everyone off, change the KEY in your Google script and sign each screen in again.</p></div></div></div>`:''}
   <div class="card"><h3>Google Calendar and sync</h3>
     ${gOn()?`<p>${gValid()?'Signed in with Google.':'Signed in with Google, but the sign-in needs renewing. Press Sign in again.'} Calendar events come from your Google Calendar, and chores, to dos and notes are kept in your Google Drive, so every screen signed in to the same Google account shares them.</p>
       <div class="chips"><button class="btn pri" data-f data-k="gin" data-act="gSignIn">Sign in again</button><button class="btn" data-f data-k="syncnow" data-act="syncNow">Sync now</button><button class="btn" data-f data-k="gout" data-act="gSignOut">Sign out</button></div>`
@@ -676,6 +684,7 @@ function renderSettings(M){
   <div class="card"><h3>Start fresh</h3><p>Delete everything in one list, for example the examples the planner started with. This changes every screen.</p><div class="chips"><button class="btn red" data-f data-k="clrc" data-act="clearKind" data-kind="chores">Delete all chores</button><button class="btn red" data-f data-k="clrt" data-act="clearKind" data-kind="tasks">Delete all to dos</button><button class="btn red" data-f data-k="clrn" data-act="clearKind" data-kind="notes">Delete all notes</button></div></div>
   ${window.FPApp?'<div class="card"><h3>Exit</h3><p>Close the planner and go back to the TV’s home screen. Open it again from the TV’s apps.</p><button class="btn red" data-f data-k="exitapp" data-act="exitApp">Exit Family Planner</button></div>':''}
   </div>`;
+  {const q=$('#invqr');if(q)try{const c=qrcode(0,'L');c.addData(inviteUrl());c.make();q.innerHTML=c.createSvgTag({cellSize:4,margin:6})}catch(e){}}
   if(setSec){M.querySelectorAll('.set>.card').forEach(c=>{const t=(c.querySelector('h3')||{}).textContent||'';c.hidden=(SEC_OF[t.trim()]||'')!==setSec});
     M.querySelector('.set').insertAdjacentHTML('afterbegin',`<div class="sethd"><button class="btn" data-f data-k="setall" data-act="setAll">⚙ All settings</button></div>`)}
   try{const q=qrcode(0,'L');q.addData(remoteUrl());q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}
@@ -766,6 +775,12 @@ const ACT={
     M.querySelector('.gi').focus()},
   starValue(){form('Money per star',[{name:'v',type:'number',label:'Dollars for each ⭐ (a 2 ⭐ chore pays double)',value:starVal()}],v=>{const n=Math.max(0,+v.v||0);data.starValue=n;change();toast('⭐ = '+money(n))})},
   setAll(){setSec='';render();focusFirst()},
+  async invite(b){if(!cfg.backend){toast('Connect the Google script first');return}
+    if(b&&b.dataset.k==='invm'&&!navigator.share){setSec='invite';view='settings';render();focusFirst();return}
+    const url=inviteUrl();
+    if(navigator.share){try{await navigator.share({title:'Our Family Planner',text:'Here’s our family planner (calendar, chores, meals and groceries). Open this link to sign in. It’s just for our family, so please don’t pass it on.',url});return}catch(e){if(e&&e.name==='AbortError')return}}
+    toast(await copyText(url)?'Link copied. Paste it into a text or email.':'Scan the code instead');if(view!=='settings'||setSec!=='invite'){setSec='invite';view='settings';render();focusFirst()}},
+  async inviteCopy(){toast(await copyText(inviteUrl())?'Link copied. Paste it into a text or email.':'Could not copy. Scan the code instead.')},
   camEdit(){const c=camCfg();form('Webcams',[{name:'list',type:'textarea',label:'One camera per line: Name | image address (a .jpg that updates)',value:camList().map(x=>x.name+' | '+x.url).join('\n')},{name:'idle',type:'number',label:'Minutes idle before showing',value:c.idle},{name:'show',type:'number',label:'Seconds to show each time',value:c.show}],
     v=>{data.cams=v.list.split('\n').map(l=>l.split('|')).filter(x=>x.length>1&&/^https:\/\//.test(x[1].trim())).map(x=>({name:x[0].trim(),url:x[1].trim()}));data.camIdle=Math.max(1,+v.idle||10);data.camShow=Math.max(10,+v.show||60);change()})},
   exitApp(){try{window.FPApp.exit()}catch(e){}},
