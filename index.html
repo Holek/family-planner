@@ -609,11 +609,11 @@ function render(){
   }
   else if(view==='meals'){
     const ws=addD(weekStart(t),weekOff*7+dayOff),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
-    M.innerHTML=`<div class="wkbar"><button class="btn" data-f data-k="mprev" data-act="wk" data-d="-1">‹ Prev</button><b>Meals · ${ws.toLocaleDateString(undefined,{month:'long',day:'numeric'})} – ${addD(ws,6).toLocaleDateString(undefined,{month:'long',day:'numeric'})}</b><button class="btn" data-f data-k="mnext" data-act="wk" data-d="1">Next ›</button>${weekOff||dayOff?'<button class="btn" data-f data-k="mnow" data-act="wk" data-d="0">This week</button>':''}${cfg.backend?'<button class="btn" data-f data-k="mrx" data-act="recipes">📖 Recipes</button>':''}</div>
+    M.innerHTML=`<div class="wkbar"><button class="btn" data-f data-k="mprev" data-act="wk" data-d="-1">‹ Prev</button><b>Meals · ${ws.toLocaleDateString(undefined,{month:'long',day:'numeric'})} – ${addD(ws,6).toLocaleDateString(undefined,{month:'long',day:'numeric'})}</b><button class="btn" data-f data-k="mnext" data-act="wk" data-d="1">Next ›</button>${weekOff||dayOff?'<button class="btn" data-f data-k="mnow" data-act="wk" data-d="0">This week</button>':''}${cfg.backend?'<button class="btn" data-f data-k="mrx" data-act="recipes">📖 Recipes</button>':''}${cfg.backend&&mealsToBuy(7).length?`<button class="btn" data-f data-k="mbuy" data-act="mealsToList">🛒 Add ${mealsToBuy(7).length} meal${mealsToBuy(7).length>1?'s':''} to ${esc(groc.list)}</button>`:''}</div>
     ${narrow()?`<div class="mlist">${days.map(d=>`<div class="mday${dkey(d)===dkey(t)?' today':''}"><h4>${DNL[d.getDay()]} ${d.getDate()}${dkey(d)===dkey(t)?' · today':''}</h4>${MEALS.map(([k,l,e])=>{const v=mealDay(d)[k]||'';return `<button class="mrow2${v?' on':''}" data-f data-k="ml-${k}-${dkey(d)}" data-act="editMeal" data-day="${dkey(d)}" data-m="${k}"><span class="ml">${e} ${l}</span><span class="mv">${v?esc(v)+(mealDay(d)[k+'r']?' 📖':''):'+ Add'}</span></button>`}).join('')}</div>`).join('')}</div>`:`
     <table class="chart meals"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}">${DN[d.getDay()]} ${d.getDate()}</th>`).join('')}</tr>
     ${MEALS.map(([k,l,e])=>`<tr><td class="name" style="--c:#ffd166">${e} ${l}</td>${days.map(d=>{const v=mealDay(d)[k]||'';return `<td><button class="mcell${v?' on':''}${dkey(d)===dkey(t)?' today':''}" data-f data-k="ml-${k}-${dkey(d)}" data-act="editMeal" data-day="${dkey(d)}" data-m="${k}">${v?esc(v)+(mealDay(d)[k+'r']?' <span class="rb">📖</span>':''):'+'}</button></td>`}).join('')}</tr>`).join('')}
-    </table>`}<p class="hint">Press OK on a box to pick a Paprika recipe (browse by category or search) or type the meal. 📖 means it’s a recipe: OK opens it. Dinner also shows on each day of the Week screen, and today’s meals show in the Family column on Today.</p>`;
+    </table>`}<p class="hint">Press OK on a box to pick a Paprika recipe (browse by category or search) or type the meal. A recipe you pick from today on puts its ingredients on the grocery list (except your staples and anything already there). 📖 means it’s a recipe: OK opens it. Dinner also shows on each day of the Week screen, and today’s meals show in the Family column on Today.</p>`;
   }
   else if(view==='chores'){
     const ws=weekStart(t),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
@@ -858,7 +858,7 @@ function grocUrl(){return location.origin+location.pathname.replace(/[^/]*$/,'')
 function renderShop(M){
   if(!cfg.backend){M.innerHTML='<div class="set"><div class="card"><h3>🛒 Groceries</h3><p>Connect the Google script in ⚙ Settings first. The grocery list comes from Microsoft To Do through it.</p></div></div>';return}
   if(!groc.at&&!groc.err&&!groc.busy)loadGroc();
-  M.innerHTML=`<div class="shop"><div><div class="gtop"><h2>🛒 ${esc(groc.list)}${groc.items.length?` · ${groc.items.length}`:''}</h2><button class="btn pri" data-f data-k="gadd0" data-act="grocAdd">＋ Add to list</button></div>
+  M.innerHTML=`<div class="shop"><div><div class="gtop"><h2>🛒 ${esc(groc.list)}${groc.items.length?` · ${groc.items.length}`:''}</h2><button class="btn pri" data-f data-k="gadd0" data-act="grocAdd">＋ Add to list</button>${(n=>n?`<button class="btn" data-f data-k="gmeals" data-act="mealsToList">🍽 Add ${n} planned meal${n>1?'s':''}</button>`:'')(mealsToBuy(7).length)}</div>
     ${groc.err?`<div class="card"><p>${esc(groc.err)}</p></div>`:''}
     <div class="glist">${groc.items.map(x=>`<button class="item${groc.pend.has(x.id)?' done':''}" data-f data-k="g-${esc(x.id)}" data-act="grocDone" data-id="${esc(x.id)}"><span class="box">${groc.pend.has(x.id)?'✓':''}</span><span class="lbl">${esc(x.title)}${x.note?`<small>${esc(x.note.split('\n')[0])}</small>`:''}</span></button>`).join('')||(groc.err?'':groc.at?'<div class="emptyc">🎉 The list is empty</div>':'<div class="emptyc">Loading…</div>')}
     <button class="add" data-f data-k="gadd" data-act="grocAdd">+ Add item</button><button class="add" data-f data-k="grx" data-act="recipes">📖 Recipes</button></div></div>
@@ -994,10 +994,31 @@ function planRecipe(r){
     {name:'m',type:'pick',label:'Meal',value:'d',options:MEALS.map(([k,l,e])=>({v:k,l:e+' '+l}))}],
     v=>{setMeal(v.day,v.m,r.name,r.id);toast('Planned for '+(MEALS.find(x=>x[0]===v.m)||[])[1])})
 }
-function setMeal(day,k,text,rid){const ms=data.meals||(data.meals={}),m=ms[day]||(ms[day]={});
+function setMeal(day,k,text,rid){const ms=data.meals||(data.meals={}),m=ms[day]||(ms[day]={}),was=m[k+'r'];
+  /* a newly picked recipe sends its ingredients to the grocery list (anything already there is skipped) */
+  if(text&&rid&&rid!==was&&cfg.backend&&day>=dkey(new Date()))setTimeout(()=>mealsToList([{day,k,rid,name:text}]),50);
   if(text){m[k]=text;if(rid)m[k+'r']=rid;else delete m[k+'r']}else{delete m[k];delete m[k+'r']}
   if(!MEALS.some(([x])=>m[x]))delete ms[day];
   const old=dkey(addD(new Date(),-56));Object.keys(ms).forEach(x=>{if(x<old)delete ms[x]});change()}
+/* planned recipe meals from today on that haven't been sent to the grocery list yet */
+function mealsToBuy(n){const out=[],sent=data.mealsAdded||{},t=new Date();
+  for(let i=0;i<(n||7);i++){const d=addD(t,i),dk=dkey(d),m=mealDay(d);MEALS.forEach(([k])=>{if(m[k]&&m[k+'r']&&sent[dk+'|'+k]!==m[k+'r'])out.push({day:dk,k,rid:m[k+'r'],name:m[k]})})}
+  return out}
+/* Adds every ingredient of these meals to the grocery list, except staples you always have (STAPLES in the script)
+   and anything already on the list. With the Claude key the script tidies "1 tbsp grated parmesan per plate" into "parmesan". */
+let mtlBusy=false;
+async function mealsToList(ms){if(!ms.length){toast('All planned meals are already on the list');return}if(mtlBusy){toast('Still adding the last meal…');return}
+  mtlBusy=true;const lab=x=>{const d=new Date(x.day+'T12:00');return cleanName(x.name)+' ('+(x.day===dkey(new Date())?'today':DN[d.getDay()])+' '+(MEALS.find(m=>m[0]===x.k)||[,''])[1].toLowerCase()+')'};
+  toast('🛒 Adding ingredients for '+(ms.length===1?cleanName(ms[0].name):ms.length+' meals')+'…');
+  try{const j=await grocPost({a:'g_restock',images:[],stock:[],meals:ms.map(x=>({id:x.rid,label:x.k}))});
+    const items=[],seen=new Set();
+    ms.forEach(x=>{const m=(j.meals||[]).find(y=>y.id===x.rid);(m&&m.need||[]).forEach(n=>{if(n.have)return;const k=n.item.toLowerCase().trim();if(seen.has(k))return;seen.add(k);items.push({title:n.item,note:'For: '+lab(x)})})});
+    const r=items.length?await grocPost({a:'g_add',items}):{added:[],skipped:[]};
+    const sent=data.mealsAdded||(data.mealsAdded={}),old=dkey(addD(new Date(),-14));ms.forEach(x=>sent[x.day+'|'+x.k]=x.rid);Object.keys(sent).forEach(x=>{if(x<old)delete sent[x]});change();
+    toast(`🛒 Added ${r.added.length} item${r.added.length===1?'':'s'} to ${groc.list}`+(r.skipped.length?` · ${r.skipped.length} already there`:''));loadGroc()}
+  catch(e){const m=String(e.message||e);toast(/unknown action|bad key/.test(m)?'Update the Google script to add meals to the list':'Could not add the ingredients: '+m.slice(0,80))}
+  finally{mtlBusy=false;if(view==='shop'||view==='meals')render()}}
+Object.assign(ACT,{mealsToList(){mealsToList(mealsToBuy(7))}});
 function browseRecipes(){pickRecipe(x=>showRecipe(x.id,[{label:'📅 Plan it',fn:()=>planRecipe(x)}]))}
 Object.assign(ACT,{recipes(){browseRecipes()}});
 function go(v){setSec='';view=v;weekOff=0;dayOff=0;render();const t=document.querySelector(`[data-tab="${v}"]`)||(v==='settings'&&$('[data-k="tab-settings"]'));t&&t.focus()}
