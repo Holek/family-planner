@@ -600,10 +600,14 @@ function tabs(){$('#tabs').innerHTML=VIEWS.filter(v=>v[0]!=='settings').map(([k,
 const SET_SECS=[['fam','👪 Family members'],['invite','📨 Invite family'],['sync','🔗 Google sync'],['cals','📅 Whose calendar is whose'],['ts','📣 TeamSnap teams'],['wx','🌦 Weather town'],['theme','🎨 Theme'],['phone','📱 Phone and remote'],['cams','📷 Webcams'],['bins','🗑 Garbage night'],['fresh','🧹 Start fresh'],['','⚙ All settings']];
 const SEC_OF={'Family members':'fam','Invite family':'invite','Google Calendar and sync':'sync','Whose calendar is whose':'cals','TeamSnap teams':'ts','Weather, sunrise and sunset':'wx','Theme':'theme','Your phone':'phone','Remote control':'phone','Webcams when idle':'cams','Start fresh':'fresh','Exit':'exit'};
 let setSec='';
+/* keep a drop-down menu on screen: slide it left from the right edge (phones), and scroll it if it is taller than the room below */
+function fitMenu(M){const g=M.querySelector('.gmenu');if(!g)return;const w=g.offsetWidth,l=parseFloat(g.style.left)||0;
+  g.style.left=Math.max(8,Math.min(l,innerWidth-w-8))+'px';const t=parseFloat(g.style.top)||0;
+  if(t+g.offsetHeight>innerHeight-8){g.style.maxHeight=Math.max(160,innerHeight-t-8)+'px';g.style.overflowY='auto'}}
 function gearMenu(){const g=$('[data-k="tab-settings"]'),r=g.getBoundingClientRect(),M=$('#modal');modalReturn='tab-settings';
   const items=SET_SECS.filter(([s])=>(s!=='cals'||calendars.length)&&(s!=='ts'||cfg.backend));if(window.FPApp)items.push(['exit','🚪 Exit planner']);
   M.className='gm';M.innerHTML=`<div class="gmenu" style="top:${Math.round(r.bottom+6)}px;left:${Math.round(Math.min(r.left,innerWidth-r.width-10))}px">${items.map(([s,l])=>`<button class="gi" data-f data-k="gs-${s||'all'}" data-sec="${s}">${l}</button>`).join('')}</div>`;
-  M.hidden=false;M.onclick=e=>{const b=e.target.closest('[data-sec]');if(!b){if(!e.target.closest('.gmenu'))close();return}
+  M.hidden=false;fitMenu(M);M.onclick=e=>{const b=e.target.closest('[data-sec]');if(!b){if(!e.target.closest('.gmenu'))close();return}
     const s=b.dataset.sec;close();if(s==='exit'){ACT.exitApp();return}if(s==='bins'){go('chores');setTimeout(binsForm,0);return}setSec=s;view='settings';render();focusFirst()};
   const f=M.querySelector('.gi');f&&f.focus()}
 /* Left/Right along the tab row: switch pages; ⚙ → 📷 Cams; Today ← goes over to ＋ Add new */
@@ -887,7 +891,7 @@ const ACT={
   tripRev(){cfg.tripRev=!cfg.tripRev;saveLocal();render()},
   camMenu(b){const r=b.getBoundingClientRect(),M=$('#modal');modalReturn='camsbtn';
     M.className='gm';M.innerHTML=`<div class="gmenu" style="top:${Math.round(r.bottom+6)}px;left:${Math.round(Math.min(r.left,innerWidth-330))}px"><button class="gi" data-f data-k="cm-local" data-cm="local">📷 Local cams (Tsawwassen)</button><button class="gi" data-f data-k="cm-trip" data-cm="trip">🏔 Drive to Big White (Coquihalla)</button></div>`;
-    M.hidden=false;M.onclick=e=>{const x=e.target.closest('[data-cm]');if(!x){if(!e.target.closest('.gmenu'))close();return}close();if(x.dataset.cm==='local')camsOpen();else go('trip')};
+    M.hidden=false;fitMenu(M);M.onclick=e=>{const x=e.target.closest('[data-cm]');if(!x){if(!e.target.closest('.gmenu'))close();return}close();if(x.dataset.cm==='local')camsOpen();else go('trip')};
     M.querySelector('.gi').focus()},
   starValue(){form('Money per star',[{name:'v',type:'number',label:'Dollars for each ⭐ (a 2 ⭐ chore pays double)',value:starVal()}],v=>{const n=Math.max(0,+v.v||0);data.starValue=n;change();toast('⭐ = '+money(n))})},
   setAll(){setSec='';render();focusFirst()},
