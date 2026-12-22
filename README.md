@@ -150,12 +150,12 @@ Photos are sent to Claude to be read and are not saved anywhere.
 
 **MPK notices** need the Google script. They come from two places:
 
-- *Changes to lines*: MPK's own list at [mpk.wroc.pl](https://mpk.wroc.pl/strefa-pasazera/zaplanuj-podroz/zmiany-w-komunikacji), with line numbers and dates.
+- *Changes to lines*: MPK's own list at [mpk.wroc.pl](https://mpk.wroc.pl/strefa-pasazera/zaplanuj-podroz/zmiany-w-komunikacji), with line numbers, dates and the full text. If MPK's site doesn't answer, the list comes from [czynaczas.pl](https://czynaczas.pl/wroclaw/komunikaty) and says so. That copy can keep old dates and ended notices. Its address is not a documented public service, so it may stop working.
 - *Disruptions*: breaking news in the city's [transport RSS feed](https://www.wroclaw.pl/komunikacja/rss).
 
 Both show in an MPK column on Today. To turn it off on one screen, open 📷 Cams · 🚋 MPK → MPK notices → *Hide the column on Today*. New disruptions then show in the Family column for 12 hours.
 
-MPK posts #AlertMPK on X and Facebook only, and neither can be read without an account. The city news can be later and leaves out small delays. The script checks both places at most every 10 minutes.
+MPK posts #AlertMPK on X and Facebook only, and neither can be read without an account. The city news can be later and leaves out small delays. The script checks these places at most every 10 minutes.
 
 After updating `Code.gs`, run **authorize** once in the Apps Script editor (the script now reads web pages), then deploy a new version: **Deploy > Manage deployments > ✏️ Edit > Version: New version > Deploy**. Saving the code is not enough, and *New deployment* makes a different link.
 

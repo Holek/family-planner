@@ -40,6 +40,7 @@ function doGet(e) {
   if (a === 'load') return json_(load_());
   if (a === 'teamsnap') return json_(teamsnap_(Math.min(+e.parameter.days || 21, 60)));
   if (a === 'mpk') return json_(mpk_());
+  if (a === 'mpk_text') return json_(mpkText_(e.parameter.id));
   if (a.indexOf('g_') === 0) return json_(groceryGet_(a, e.parameter)); // Groceries.gs
   return json_({ error: 'unknown action' });
 }
@@ -237,30 +238,68 @@ function tsParse_(subject, sender, body) {
 
 /* ---------- MPK Wrocław: planned changes from MPK's own list, sudden disruptions from the city's transport news (RSS) ----------
  * MPK has no feed, and #AlertMPK posts can't be read without an X or Facebook account. The city's newsroom reports the bigger ones.
- * changes or alerts is null when that source did not answer, so the planner can say so instead of "no disruptions". */
+ * If MPK's site doesn't answer, the changes come from czynaczas.pl. It copies MPK's list, but can keep old dates and ended notices.
+ * changes or alerts is null when no source answered, so the planner can say so instead of "no disruptions". */
 const MPK_LIST = 'https://mpk.wroc.pl/strefa-pasazera/zaplanuj-podroz/zmiany-w-komunikacji';
 const MPK_NEWS = 'https://www.wroclaw.pl/komunikacja/rss';
+const MPK_BACKUP = 'https://czynaczas.pl/api/wroclaw/';
 function mpk_() {
   try {
-    return { changes: mpkSource_('mpkC', MPK_LIST, mpkChanges_), alerts: mpkSource_('mpkA', MPK_NEWS, mpkAlerts_) };
+    let via = 'mpk', changes = mpkSource_('mpkList', 600, mpkAll_);
+    if (!changes) { via = 'czynaczas'; changes = mpkSource_('mpkCopy', 600, () => mpkCopy_(web_(MPK_BACKUP + 'transport'))); }
+    return { v: 2, changes: changes, via: via, alerts: mpkSource_('mpkA', 600, () => mpkAlerts_(web_(MPK_NEWS))) };
+  } catch (err) { return { error: err.message }; }
+}
+/** The full text of one notice. The planner sends only its number, never an address. */
+function mpkText_(id) {
+  const n = (/^c(\d{1,8})$/.exec(id || '') || [])[1];
+  if (!n) return { error: 'no such notice' };
+  try {
+    return { text: mpkSource_('mpkT' + n, 3600, () => para_(web_('https://mpk.wroc.pl/komunikat/' + n + '/x').split('class="main__inner">')[1].split('</div>')[0]) || null)
+      || mpkSource_('mpkU' + n, 3600, () => para_(JSON.parse(web_(MPK_BACKUP + 'alerts/alert?id=' + encodeURIComponent('A/CHANGE/MPK/' + n)))[0].body) || null) || '' };
   } catch (err) { return { error: err.message }; }
 }
 // Google writes this error in the language of the account, but always names the permission.
 const NO_ACCESS = /permission|authori[sz]|external_request|uprawnie|autoryzac/i;
-function mpkSource_(key, url, parse) {
+function web_(url) {
+  const r = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw new Error('Answer ' + r.getResponseCode() + ' from ' + url);
+  return r.getContentText('UTF-8');
+}
+/** Reads a source at most once per `secs`. A source that fails gives null, and is left alone for 10 minutes. */
+function mpkSource_(key, secs, read) {
   const cache = CacheService.getScriptCache(), hit = cache.get(key);
   if (hit) return JSON.parse(hit);
   let out = null;
-  try {
-    const r = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
-    if (r.getResponseCode() === 200) out = parse(r.getContentText('UTF-8'));
-  } catch (err) { if (NO_ACCESS.test(err.message)) throw err; }
-  try { cache.put(key, JSON.stringify(out), 600); } catch (err) {}
+  try { out = read(); } catch (err) { if (NO_ACCESS.test(err.message)) throw err; }
+  try { cache.put(key, JSON.stringify(out), out === null ? 600 : secs); } catch (err) {}
   return out;
 }
 function text_(h) {
-  return String(h || '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"')
+  return String(h || '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&bdquo;/g, '„').replace(/&rdquo;/g, '”').replace(/&ldquo;/g, '“')
+    .replace(/&oacute;/g, 'ó').replace(/&Oacute;/g, 'Ó').replace(/&uuml;/g, 'ü').replace(/&ndash;/g, '–').replace(/&mdash;/g, '—').replace(/&hellip;/g, '…')
     .replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+}
+/** Text with its paragraphs. MPK also breaks lines in the middle of a sentence: those breaks become spaces. */
+function para_(h) {
+  return String(h || '').replace(/\s+/g, ' ').replace(/<br[^>]*>\s*(?=[a-ząćęłńóśźż(])/g, ' ').split(/<br[^>]*>|<\/(?:p|li|h\d|tr|div)>/i)
+    .map(text_).filter(x => x).join('\n').slice(0, 20000);
+}
+/** All pages of MPK's list. If one page fails, the list is not complete, so this fails too. */
+function mpkAll_() {
+  const first = web_(MPK_LIST), out = mpkChanges_(first);
+  const pages = Math.min(6, Math.max.apply(null, [1].concat((first.match(/zmiany-w-komunikacji\/p\/\d+/g) || []).map(x => +x.split('/').pop()))));
+  for (let n = 2; out && n <= pages; n++) {
+    const more = mpkChanges_(web_(MPK_LIST + '/p/' + n));
+    if (!more) return null;
+    more.forEach(x => { if (!out.some(y => y.id === x.id)) out.push(x); });
+  }
+  return out;
+}
+function mpkCopy_(json) {
+  return JSON.parse(json).alerts.alerts.filter(x => x.is_active && /^A\/CHANGE\/MPK\/\d+$/.test(x.alert_id) && /^https:\/\/mpk\.wroc\.pl\//.test(x.source_url))
+    .map(x => ({ id: 'c' + x.alert_id.split('/').pop(), title: text_(x.art_title), url: x.source_url, lines: (x.affected_lines || []).map(l => text_(l[0])).filter(l => /[0-9A-Z]/i.test(l)),
+      from: String(x.affected_from || '').slice(0, 10), to: String(x.affected_to || '').slice(0, 10) }));
 }
 function mpkChanges_(html) {
   const cards = html.split('class="message__card"').slice(1), out = [];
@@ -293,7 +332,7 @@ function authorize() {
   // Google asks for a permission only when the code that runs needs it. So this really reads a web page, before anything else.
   ScriptApp.requireScopes(ScriptApp.AuthMode.FULL, ['https://www.googleapis.com/auth/script.external_request']);
   const code = UrlFetchApp.fetch(MPK_NEWS, { muteHttpExceptions: true }).getResponseCode();
-  CacheService.getScriptCache().removeAll(['mpkA', 'mpkC']);
+  CacheService.getScriptCache().removeAll(['mpkA', 'mpkList', 'mpkCopy']);
   Logger.log('Web pages: allowed (wroclaw.pl answered ' + code + ').');
   CalendarApp.getAllCalendars(); file_();
   Logger.log('Calendar and Drive: allowed.');

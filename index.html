@@ -568,6 +568,7 @@ async function checkScript(u){
   if(/permission|authori[sz]|external_request|uprawnie|autoryzac/i.test(j.error||''))return {ok:true,msg:'⚠ Google has not let the script read web pages. Paste the newest Code.gs, run “authorize” in Apps Script and tick every permission. Then deploy a new version. Google said: '+j.error};
   if(j.error)return {ok:true,msg:'⚠ The script works, but MPK notices do not: '+j.error};
   const no=[j.changes===null&&'mpk.wroc.pl',j.alerts===null&&'wroclaw.pl'].filter(Boolean);
+  if(j.changes&&!j.v)return {ok:true,msg:'✅ The script works, but a newer Code.gs is available. It reads all MPK notices and their full text.'};
   return {ok:true,msg:no.length?'⚠ The script works, but '+no.join(' and ')+' did not answer it.':'✅ The script works and is up to date.'}}
 function connect(u){cfg.backend=u;if(u){cfg.useGoogle=false;cfg.demo=false}saveLocal();return reconnect()}
 function reconnect(){lastSync='';syncErr='';mpk.at=0;mpk.err='';mpk.changes=mpk.alerts=null;render();return cfg.backend?pull().then(pullEvents):pullEvents()}
@@ -880,16 +881,17 @@ function renderSettings(M){
 }
 
 /* ---------- MPK Wrocław: planned changes and sudden disruptions, fetched by the Google script (neither site lets a web page read it) ---------- */
-const mpk={changes:null,alerts:null,at:0,err:'',busy:false};
+const mpk={changes:null,alerts:null,via:'',at:0,err:'',busy:false};
 async function loadMPK(force){
   if(!cfg.backend||mpk.busy||(!force&&Date.now()-mpk.at<10*60e3))return;mpk.busy=true;mpk.at=Date.now();
-  try{const j=await S.get('mpk');mpk.changes=j.changes;mpk.alerts=j.alerts;mpk.err=''}
+  try{const j=await S.get('mpk');mpk.changes=j.changes;mpk.alerts=j.alerts;mpk.via=j.via||'';mpk.err=''}
   catch(e){const c=await checkScript(cfg.backend);mpk.err=c.msg.startsWith('✅')?'Can’t load MPK notices right now. The planner will try again in a minute.':c.msg;mpk.at=Date.now()-9*60e3}
   mpk.busy=false;if((view==='mpk'||view==='today')&&$('#modal').hidden)render();
 }
 const mpkNew=h=>(mpk.alerts||[]).filter(x=>x.at&&Date.now()-new Date(x.at)<h*36e5);
-/* not over yet; the ones that have started first */
+/* not over yet; the ones that have started first. Long works stay on MPK's list for months: after 30 days they get their own list */
 const mpkNow=()=>{const t=dkey(new Date());return (mpk.changes||[]).filter(x=>!x.to||x.to>=t).sort((a,b)=>(a.from>t)-(b.from>t))};
+const mpkOld=x=>!!x.from&&x.from<dkey(new Date(Date.now()-30*864e5));
 const mpkDay=s=>s?new Date(s+'T12:00').toLocaleDateString(undefined,{day:'numeric',month:'short'}):'';
 const mpkWhen=x=>x.at?new Date(x.at).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'}):(x.from>dkey(new Date())?'From '+mpkDay(x.from)+' to ':'Until ')+mpkDay(x.to);
 function mpkItem(x,k){const L=x.lines||[];return `<button class="item tsi" style="--c:${x.at?'#ff6b6b':'#ffb020'}" data-f data-k="${k}-${x.id}" data-act="mpkOpen" data-id="${esc(x.id)}"><span class="box">${x.at?'⚠️':'🚧'}</span><span class="lbl">${esc(x.title)}<small>${L.length?'🚋 '+esc(L.join(', '))+' · ':''}${esc(mpkWhen(x))}</small></span></button>`}
@@ -899,16 +901,21 @@ const mpkCol=()=>!!cfg.backend&&cfg.mpkCol!==false;
 const mpkWait=()=>!cfg.backend?'Connect the Google script (⚙) to see MPK notices.':mpk.err||(mpk.changes===null&&mpk.alerts===null&&mpk.busy?'⏳ Loading…':'');
 function mpkLists(k){const none=t=>`<div class="emptyc">${t}</div>`,w=mpkWait();if(w)return none(esc(w));
   return `<div class="sec">Disruptions · last 24 hours</div>${mpk.alerts===null?none('The city news didn’t load.'):mpkNew(24).map(x=>mpkItem(x,k+'a')).join('')||none('✅ None reported')}
-    <div class="sec">Changes to lines</div>${mpk.changes===null?none('MPK’s list didn’t load. See mpk.wroc.pl.'):mpkNow().map(x=>mpkItem(x,k+'c')).join('')||none('✅ No changes')}`}
+    <div class="sec">Changes to lines${mpk.via==='czynaczas'?' · copy from czynaczas.pl':''}</div>${mpk.changes===null?none('MPK’s list didn’t load. See mpk.wroc.pl.'):mpkNow().filter(x=>!mpkOld(x)).map(x=>mpkItem(x,k+'c')).join('')||none('✅ No new changes')}${mpkLong(k)}`}
+/* the page lists the long works; the column on Today only counts them */
+function mpkLong(k){const l=mpkNow().filter(mpkOld);if(!l.length)return '';
+  return k==='mt'?`<button class="item tsi" style="--c:#8fa3b8" data-f data-k="mt-long" data-act="go" data-v="mpk"><span class="box">🏗️</span><span class="lbl">${l.length} long-running change${l.length>1?'s':''}<small>Press OK to see ${l.length>1?'them':'it'}</small></span></button>`:`<div class="sec">Long-running, more than 30 days</div>${l.map(x=>mpkItem(x,k+'l')).join('')}`}
 function mpkColumn(){loadMPK();const n=mpkNew(24).length;return `<section class="col mpkc" style="--c:#ffb020"><h2><span class="em">🚋</span>MPK${n?`<span class="st">⚠️ ${n}</span>`:''}</h2><div class="body">${mpkLists('mt')}</div></section>`}
 function renderMPK(M){loadMPK();
   M.innerHTML=`<div class="tsp"><div class="wkbar"><button class="btn" data-f data-k="mpback" data-act="go" data-v="today">‹ Back</button><b>🚋 MPK Wrocław</b><button class="btn" data-f data-k="mpcams" data-act="camShow">📷 Local cams</button><button class="btn" data-f data-k="mpre" data-act="mpkRefresh">🔄 Refresh</button>${cfg.backend?`<button class="btn" data-f data-k="mpcol" data-act="mpkColumn">${mpkCol()?'Hide the column on Today':'Show as a column on Today'}</button>`:''}</div>
     <div class="tsl">${mpkLists('mp')}</div>
-    <p class="hint">Changes come from mpk.wroc.pl and disruptions from wroclaw.pl news, which can be later than #AlertMPK and leave out small delays. For the latest, see @alertmpk on X. Press OK on a notice to read more.</p></div>`}
+    <p class="hint">Changes come from mpk.wroc.pl (or czynaczas.pl when MPK does not answer), and disruptions from wroclaw.pl news, which can be later than #AlertMPK and leave out small delays. For the latest, see @alertmpk on X. Press OK on a notice to read more.</p></div>`}
 function mpkShow(x){if(!x)return;const ra=document.activeElement;modalReturn=ra&&ra.dataset&&ra.dataset.k||'';let q='';if(!TOUCH)try{const c=qrcode(0,'L');c.addData(x.url);c.make();q=c.createSvgTag({cellSize:4,margin:8})}catch(e){}
   const M=$('#modal'),L=x.lines||[];M.innerHTML=`<form class="rv tsv"><h3>${x.at?'⚠️':'🚧'} ${esc(x.title)}</h3><div class="meta">${L.length?'🚋 '+esc(L.join(', '))+' · ':''}${esc(mpkWhen(x))}</div>
-    <div class="dir mpq" tabindex="-1" data-f data-k="mpv-body">${x.text?`<p>${esc(x.text)}</p>`:''}${q?`<div>${q}<span>📱 Scan to read it all</span></div>`:''}</div><div class="mbtns"><a class="btn" data-f data-k="mpv-open" href="${esc(x.url)}" target="_blank" rel="noopener">Open page</a><button type="button" class="btn pri" data-f data-k="mpv-close">Close</button></div></form>`;
-  M.hidden=false;const f=M.querySelector('form');f.addEventListener('submit',ev=>ev.preventDefault());const b=f.querySelector('[data-k="mpv-close"]');b.addEventListener('click',close);b.focus()}
+    <div class="dir mpq" tabindex="-1" data-f data-k="mpv-body">${x.text||!x.at?`<p data-mpt>${esc(x.text||'⏳ Loading the full text…')}</p>`:''}${q?`<div>${q}<span>📱 Scan to open it on your phone</span></div>`:''}</div><div class="mbtns"><a class="btn" data-f data-k="mpv-open" href="${esc(x.url)}" target="_blank" rel="noopener">Open page</a><button type="button" class="btn pri" data-f data-k="mpv-close">Close</button></div></form>`;
+  M.hidden=false;const f=M.querySelector('form');f.addEventListener('submit',ev=>ev.preventDefault());const b=f.querySelector('[data-k="mpv-close"]');b.addEventListener('click',close);b.focus();
+  /* x.text stays empty when the script is older or no source answers: the link and the QR code still work */
+  if(!x.at&&!x.text)S.get('mpk_text','&id='+encodeURIComponent(x.id)).then(j=>x.text=j.text||'').catch(()=>{}).then(()=>{const p=f.querySelector('[data-mpt]');if(x.text)p.textContent=x.text;else p.remove()})}
 /* ---------- TeamSnap: coach messages and schedule changes, read by the Google script from TeamSnap's emails ---------- */
 const ts={items:[],at:0,err:'',busy:false};
 const TS_KIND={msg:['💬','Message'],club:['📢','Association'],new:['🆕','New'],changed:['✏️','Changed'],deleted:['❌','Cancelled'],assign:['🙋','Volunteers'],remind:['⏰','Reminder'],other:['📣','TeamSnap']};
@@ -1621,6 +1628,9 @@ document.addEventListener('keydown',e=>{
     if(e.target.tagName==='SELECT')return;
     e.preventDefault();
     if(document.activeElement.classList.contains('tab')&&(dir==='left'||dir==='right')){tabStep(dir);return}
+    /* a long text in a window: Up and Down scroll it first */
+    const tx=!$('#modal').hidden&&(dir==='up'||dir==='down')&&$('#modal .dir[data-f]');
+    if(tx){const y=tx.scrollTop;tx.scrollTop+=(dir==='down'?.6:-.6)*tx.clientHeight;if(Math.abs(tx.scrollTop-y)>=1)return}
     move(dir);return}
   if(!typing&&/^[1-9]$/.test(k)&&$('#modal').hidden){go(VIEWS[+k-1][0]);return}
   if(!typing&&(k==='Enter'||e.keyCode===23)){const el=document.activeElement;if(el&&el.matches('[data-f]')&&!el.matches('button')){e.preventDefault();if(el.dataset.act)el.click()}}
