@@ -1,22 +1,24 @@
 /**
  * Family Planner: groceries.
  * Version: dev  (tv\Push-Script.ps1 replaces this with the date, time and git commit when it uploads)
- * Shows your Microsoft To Do grocery list on the TV, reads fridge photos with Claude,
+ * Shows your grocery list (Google Tasks or Microsoft To Do) on the TV, reads fridge photos with Claude,
  * suggests Paprika recipes that use what you have, and adds what's missing to the list.
  *
  * Add this as a second file in the same Apps Script project as Code.gs (+ next to Files > Script).
  * Your passwords and keys go in Project Settings > Script properties, never in this file:
  *
- *   MS_CLIENT_ID       Application (client) ID of your Azure app registration
- *   MS_CLIENT_SECRET   Client secret "Value" from that app registration
- *   TODO_LIST          Name of the To Do list to use (default: Groceries)
+ *   TODO_LIST          Name of the list to use, in Google Tasks or Microsoft To Do (default: Groceries)
+ *   LIST_APP           google or microsoft (default). useGoogleTasks and connectMicrosoft set it for you.
+ *   MS_CLIENT_ID       Microsoft To Do only. Application (client) ID of your Azure app registration
+ *   MS_CLIENT_SECRET   Microsoft To Do only. Client secret "Value" from that app registration
  *   PAPRIKA_EMAIL      Your Paprika cloud sync email
  *   PAPRIKA_PASSWORD   Your Paprika cloud sync password
  *   ANTHROPIC_API_KEY  API key from console.anthropic.com
  *   STAPLES            Optional. Things you always have, comma separated (salt, pepper, oil...)
  *   CLAUDE_MODEL       Optional. Default claude-opus-5-5. claude-haiku-5-5 is much cheaper.
  *
- * Then run, from the editor: connectMicrosoft (open the link it logs), syncRecipes, installRecipeSync.
+ * Then run, from the editor: useGoogleTasks (add the Tasks service first) or connectMicrosoft (open the link it logs),
+ * then syncRecipes and installRecipeSync.
  * Full steps: README.md, "Groceries".
  */
 const MS_SCOPE = 'offline_access Tasks.ReadWrite';
@@ -58,7 +60,7 @@ function grocStatus_() {
   const r = recipesLoad_();
   return {
     version: typeof SCRIPT_VERSION === 'string' ? SCRIPT_VERSION : '',
-    microsoft: !!prop_('MS_REFRESH'), list: prop_('TODO_LIST', 'Groceries'),
+    app: google_() ? 'google' : 'microsoft', microsoft: !!prop_('MS_REFRESH'), list: prop_('TODO_LIST', 'Groceries'),
     paprika: !!prop_('PAPRIKA_EMAIL'), recipes: Object.keys(r.recipes).length, synced: r.synced || '',
     claude: !!prop_('ANTHROPIC_API_KEY'), staples: staples_()
   };
@@ -69,6 +71,57 @@ const DEFAULT_STOCK = ['eggs', 'milk', 'butter', 'bread', 'cheddar cheese', 'yog
 function stock_() { try { const j = JSON.parse(prop_('STOCK_LIST')); if (Array.isArray(j)) return j; } catch (e) {} return DEFAULT_STOCK.slice(); }
 
 function staples_() { return prop_('STAPLES', DEFAULT_STAPLES).split(',').map(s => s.trim()).filter(String); }
+
+/* ---------- Google Tasks ---------- */
+function google_() { return prop_('LIST_APP').trim().toLowerCase() === 'google'; }
+
+/** Run from the editor, after you add the Tasks service (+ next to Services). Uses the list named in TODO_LIST, or makes it. */
+function useGoogleTasks() {
+  const name = prop_('TODO_LIST', 'Groceries').trim(), lists = gLists_();
+  const l = findList_(lists, name) || gCall_(() => Tasks.Tasklists.insert({ title: name }));
+  setProp_('G_LIST_ID', l.id); setProp_('G_LIST_NAME', prop_('TODO_LIST', 'Groceries')); setProp_('LIST_APP', 'google');
+  Logger.log('The planner now uses the Google Tasks list "' + l.title + '". Redeploy the script to finish: Deploy > Manage deployments > Edit > New version.');
+}
+
+/** Run from the editor to go back to Microsoft To Do, if you connected it before. */
+function useMicrosoftToDo() {
+  setProp_('LIST_APP', 'microsoft');
+  Logger.log(prop_('MS_REFRESH') ? 'The planner now uses Microsoft To Do.' : 'Microsoft To Do is not connected yet. Run connectMicrosoft.');
+}
+
+function gCall_(fn) {
+  if (typeof Tasks === 'undefined') throw new Error('Google Tasks is not turned on in the script. Add the Tasks service, then run useGoogleTasks in the script editor.');
+  try { return fn(); } catch (err) { throw new Error('Google Tasks said: ' + String(err.message || err).slice(0, 200)); }
+}
+
+/* get(pageToken) -> one page of the API */
+function gAll_(get) {
+  let out = [], page;
+  do { const j = gCall_(() => get(page)); out = out.concat(j.items || []); page = j.nextPageToken; } while (page && out.length < 1000);
+  return out;
+}
+
+function gLists_() { return gAll_(page => Tasks.Tasklists.list(page ? { maxResults: 100, pageToken: page } : { maxResults: 100 })); }
+
+function findList_(lists, name) {
+  const want = name.trim().toLowerCase(), t = l => String(l.title || '').trim().toLowerCase();
+  return lists.find(l => t(l) === want) || lists.find(l => t(l).indexOf(want) >= 0);
+}
+
+function gListId_(fresh) {
+  const id = prop_('G_LIST_ID'), name = prop_('TODO_LIST', 'Groceries');
+  if (id && !fresh && prop_('G_LIST_NAME') === name) return id;
+  const lists = gLists_(), l = findList_(lists, name);
+  if (!l) throw new Error('No Google Tasks list called "' + name + '". Lists found: ' + lists.map(x => x.title).join(', '));
+  setProp_('G_LIST_ID', l.id); setProp_('G_LIST_NAME', name);
+  return l.id;
+}
+
+/* Tries again only when the list has a new id (deleted and made again). */
+function gWithList_(fn) {
+  const id = gListId_();
+  try { return fn(id); } catch (err) { const now = gListId_(true); if (now !== id) return fn(now); throw err; }
+}
 
 /* ---------- Microsoft To Do ---------- */
 function msRedirect_() { return 'https://script.google.com/macros/d/' + ScriptApp.getScriptId() + '/usercallback'; }
@@ -92,6 +145,7 @@ function msCallback(req) {
   if (p.error) return HtmlService.createHtmlOutput('<h2>Microsoft said no</h2><p>' + esc_(p.error_description || p.error) + '</p>');
   try {
     msToken_({ grant_type: 'authorization_code', code: p.code });
+    setProp_('LIST_APP', 'microsoft');
     const lists = msLists_().map(l => l.displayName);
     return HtmlService.createHtmlOutput('<h2>✅ Microsoft To Do is connected</h2><p>Lists found: ' + esc_(lists.join(', ')) +
       '</p><p>The planner will use <b>' + esc_(prop_('TODO_LIST', 'Groceries')) + '</b>. You can close this tab.</p>');
@@ -153,18 +207,36 @@ function listId_(fresh) {
 }
 
 function withList_(fn) {
+  if (google_()) return gWithList_(fn);
   try { return fn(listId_()); } catch (err) { if (err.code === 404) return fn(listId_(true)); throw err; }
 }
 
+/* The three things the planner does with a list, in either app. Newest first. */
 function openTasks_(id) {
-  return graphAll_('/me/todo/lists/' + id + "/tasks?$top=100&$filter=" + encodeURIComponent("status ne 'completed'"), 500);
+  if (google_()) return gAll_(page => Tasks.Tasks.list(id, Object.assign({ maxResults: 100, showCompleted: false }, page ? { pageToken: page } : {})))
+    .filter(t => String(t.title || '').trim()).sort((a, b) => a.position < b.position ? -1 : 1)
+    .map(t => ({ id: t.id, title: t.title, note: t.notes || '' }));
+  return graphAll_('/me/todo/lists/' + id + "/tasks?$top=100&$filter=" + encodeURIComponent("status ne 'completed'"), 500)
+    .sort((a, b) => a.createdDateTime < b.createdDateTime ? 1 : -1)
+    .map(t => ({ id: t.id, title: t.title, note: t.body && t.body.content || '' }));
+}
+
+function addTask_(id, title, note) {
+  if (google_()) { gCall_(() => Tasks.Tasks.insert(note ? { title: title, notes: note } : { title: title }, id)); return; }
+  const body = { title: title };
+  if (note) body.body = { content: note, contentType: 'text' };
+  graph_('/me/todo/lists/' + id + '/tasks', 'post', body);
+}
+
+function finishTask_(id, taskId) {
+  if (google_()) { gCall_(() => Tasks.Tasks.patch({ status: 'completed' }, id, taskId)); return; }
+  graph_('/me/todo/lists/' + id + '/tasks/' + encodeURIComponent(taskId), 'patch', { status: 'completed' });
 }
 
 function grocList_() {
   return withList_(id => ({
-    list: prop_('TODO_LIST', 'Groceries'),
-    items: openTasks_(id).map(t => ({ id: t.id, title: t.title, note: (t.body && t.body.content || '').trim().slice(0, 200), at: t.createdDateTime }))
-      .sort((a, b) => a.at < b.at ? 1 : -1)
+    app: google_() ? 'google' : 'microsoft', list: prop_('TODO_LIST', 'Groceries'),
+    items: openTasks_(id).map(t => ({ id: t.id, title: t.title, note: t.note.trim().slice(0, 200) }))
   }));
 }
 
@@ -187,9 +259,7 @@ function grocAdd_(items) {
       const k = norm_(title);
       if (have[k]) { skipped.push(title); return; }
       have[k] = 1;
-      const body = { title: title };
-      if (it.note) body.body = { content: String(it.note).slice(0, 1000), contentType: 'text' };
-      graph_('/me/todo/lists/' + id + '/tasks', 'post', body);
+      addTask_(id, title, String(it.note || '').slice(0, 1000));
       added.push(title);
     });
     return { ok: true, added: added, skipped: skipped };
@@ -198,7 +268,7 @@ function grocAdd_(items) {
 
 function grocDone_(taskId) {
   if (!taskId) return { error: 'no item' };
-  return withList_(id => { graph_('/me/todo/lists/' + id + '/tasks/' + encodeURIComponent(taskId), 'patch', { status: 'completed' }); return { ok: true }; });
+  return withList_(id => { finishTask_(id, taskId); return { ok: true }; });
 }
 
 /* ---------- Paprika (unofficial sync link, read only) ---------- */

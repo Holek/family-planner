@@ -15,7 +15,7 @@ Built the same way as Snowglass: one static web page (`index.html`), no build st
 | Tasks | Every to do, per person, with due dates |
 | Notes | Sticky notes for the whole family |
 | 📣 Team | TeamSnap messages and schedule changes from the last 30 days, per child (see "TeamSnap messages") |
-| 🛒 Groceries | Your Microsoft To Do grocery list (OK ticks an item off). For a fridge photo and dinner ideas, scan the “Scan me” code at the top and tap 🛒 Grocery list |
+| 🛒 Groceries | Your grocery list from Google Tasks or Microsoft To Do (OK ticks an item off). For a fridge photo and dinner ideas, scan the “Scan me” code at the top and tap 🛒 Grocery list |
 | 📷 Cams · 🚋 MPK | Wrocław webcams, and MPK Wrocław line changes and disruptions |
 | ⚙ | Family members, Google connection, which calendar belongs to whom, phone QR code |
 
@@ -37,7 +37,7 @@ English and Polish. Change it in ⚙ → 🌐 Język / Language, on the sign-in 
 
 In Polish, times are 24-hour (19:20), dates and decimals follow Polish rules, and money shows in zł. The amount itself is not converted: 2.50 per ⭐ is $2.50 in English and 2,50 zł in Polish.
 
-Some text stays as it was written: events, chores, notes, recipes, MPK notices and TeamSnap messages. The notes on grocery items ("For: Tacos (Tue dinner)") are saved in English, because every screen reads them back. The planner shows them in Polish, Microsoft To Do shows them in English.
+Some text stays as it was written: events, chores, notes, recipes, MPK notices and TeamSnap messages. The notes on grocery items ("For: Tacos (Tue dinner)") are saved in English, because every screen reads them back. The planner shows them in Polish, the Google Tasks and Microsoft To Do apps show them in English.
 
 To add or change text, see `js/i18n.js`. In the code, both languages sit together: `tr('English','Polski')`.
 
@@ -110,9 +110,9 @@ To disconnect a calendar, its owner stops sharing it in Google Calendar, or you 
 
 Already using the planner? Paste the new `Code.gs` over the old one, keep your `KEY`, fill in the lists and deploy a new version.
 
-## Groceries: To Do list, fridge photo, Paprika recipes
+## Groceries: shopping list, fridge photo, Paprika recipes
 
-The 🛒 Groceries tab shows your Microsoft To Do grocery list on the TV. On a phone, `groceries.html` (scan the “Scan me” code at the top of the TV, then tap 🛒 Grocery list) lets you photograph the fridge, see what's there, pick recipes from Paprika that use it, and add what's missing to the To Do list, with the recipe name on each item.
+The 🛒 Groceries tab shows your grocery list on the TV. The list lives in Google Tasks or Microsoft To Do; you choose one. On a phone, `groceries.html` (scan the “Scan me” code at the top of the TV, then tap 🛒 Grocery list) lets you photograph the fridge, see what's there, pick recipes from Paprika that use it, and add what's missing to the list, with the recipe name on each item.
 
 Everything goes through your Google script, so passwords and keys stay in your Google account. None of them are in this repo or on the TV.
 
@@ -121,7 +121,18 @@ Everything goes through your Google script, so passwords and keys stay in your G
 2. Click **+** next to Files, choose **Script**, name it `Groceries`, and paste in `google/Groceries.gs`.
 3. Choose `authorizeGroceries` in the function menu, click **Run**, and allow the new permissions.
 
-**2. Microsoft To Do (about 15 minutes, once)**
+**2. The list: Google Tasks or Microsoft To Do**
+
+Google Tasks is quicker to set up. The list belongs to the Google account that runs the script, so other people see it in the planner, not in their own Google Tasks app. With Microsoft To Do you can share the list, and everyone sees it in their own app.
+
+*Google Tasks (about 3 minutes)*
+1. In the script editor, click **+** next to **Services**, choose **Google Tasks API**, and click **Add**. Keep the name `Tasks`.
+2. If your list isn't called `Groceries`, open ⚙ **Project Settings** and add the script property `TODO_LIST` with its exact name.
+3. Choose `useGoogleTasks` in the function menu, click **Run**, and allow the new permission. It uses that list, or makes it if there isn't one.
+
+Do this before step 5 (Redeploy). To go back to Microsoft To Do later, run `useMicrosoftToDo`. Switching takes effect at once and doesn't move items from one app to the other.
+
+*Microsoft To Do (about 15 minutes, once)*
 1. Go to [portal.azure.com](https://portal.azure.com) and sign in with your Microsoft account. If it asks, create a free Azure account (it asks for a card to check you're a person; this costs nothing).
 2. Search for **App registrations**, then **New registration**. Name: `Family Planner`. Supported account types: **Accounts in any organizational directory and personal Microsoft accounts**. Redirect URI: choose **Web** and paste the address you get by running `connectMicrosoft` in the script now (it looks like `https://script.google.com/macros/d/…/usercallback`). Click **Register**.
 3. Copy the **Application (client) ID**.
@@ -135,11 +146,11 @@ If you add the Redirect URI after registering: **Authentication**, then **Add a 
 2. Add script properties `PAPRIKA_EMAIL` and `PAPRIKA_PASSWORD`.
 3. Run `syncRecipes`. It copies recipe names and ingredients into `family-planner-recipes.json` in your Drive, a few at a time. If the log says some are still left, run it again. Then run `installRecipeSync` so it refreshes every night.
 
-**Restock list (phone page):** keep an "Always in stock" list (eggs, milk, bread…), choose how many days of planned meals to shop for, optionally take fridge photos, and tap **Make my shopping list**. Claude marks stock items as out or low (an egg carton with 2 left counts as low) and turns each planned recipe's ingredients into shopping items, ticking off what's in the photo or in `STAPLES`. Untick or tick anything, then add it all to the To Do list with notes like "For: Tacos (Thu dinner)". Without the Claude key it still works: you tick things by hand.
+**Restock list (phone page):** keep an "Always in stock" list (eggs, milk, bread…), choose how many days of planned meals to shop for, optionally take fridge photos, and tap **Make my shopping list**. Claude marks stock items as out or low (an egg carton with 2 left counts as low) and turns each planned recipe's ingredients into shopping items, ticking off what's in the photo or in `STAPLES`. Untick or tick anything, then add it all to the list with notes like "For: Tacos (Thu dinner)". Without the Claude key it still works: you tick things by hand.
 
-**Browsing recipes:** on the Meals tab, press OK on a breakfast, lunch or dinner box to pick a recipe by category or search (or type the meal instead). A 📖 box opens the recipe: tick ingredients to add them to the grocery list. The 📖 Recipes button on Meals and Shop opens the same browser. If you clear or change a recipe meal (today or later), the planner asks whether to take the groceries it added off the list too. Things another planned meal also needs stay, and removed items are ticked off, so they're still under Completed in To Do. If an ingredient is already on the list, a new meal adds its amount to it (2 onions + 3 onions = 5 onions). Clearing a meal doesn't lower an amount other things still need.
+**Browsing recipes:** on the Meals tab, press OK on a breakfast, lunch or dinner box to pick a recipe by category or search (or type the meal instead). A 📖 box opens the recipe: tick ingredients to add them to the grocery list. The 📖 Recipes button on Meals and Shop opens the same browser. If you clear or change a recipe meal (today or later), the planner asks whether to take the groceries it added off the list too. Things another planned meal also needs stay, and removed items are ticked off, so they're still under Completed in the list app. If an ingredient is already on the list, a new meal adds its amount to it (2 onions + 3 onions = 5 onions). Clearing a meal doesn't lower an amount other things still need.
 
-**Merging duplicates:** 🔀 **Merge duplicate groceries** on the Meals tab finds items that are the same thing ("2 onions" and "3 onions"), shows what they would become ("5 onions"), and lets you untick any that shouldn't be merged. Afterwards it shows a report of what was merged. Amounts that can't be added up are kept side by side, like "onions (2 + 1 cup)". The old items are ticked off, so they're under Completed in To Do. If a merged item is for several meals, clearing one meal leaves it on the list.
+**Merging duplicates:** 🔀 **Merge duplicate groceries** on the Meals tab finds items that are the same thing ("2 onions" and "3 onions"), shows what they would become ("5 onions"), and lets you untick any that shouldn't be merged. Afterwards it shows a report of what was merged. Amounts that can't be added up are kept side by side, like "onions (2 + 1 cup)". The old items are ticked off, so they're under Completed in the list app. If a merged item is for several meals, clearing one meal leaves it on the list.
 
 After updating `Groceries.gs` to this version, run `syncRecipes` once (it re-copies every recipe to pick up categories and steps).
 
@@ -233,6 +244,6 @@ The app's source is in `tv/app` (build with `tv/app/build.sh`, same method as Sn
 - `js/i18n.js`: languages, dates and number formats for every page
 - `js/qrcode.js`: QR code generator (MIT, Kazuhiko Arase), same file as Snowglass
 - `google/Code.gs`: the Google Apps Script backend
-- `google/Groceries.gs`: the groceries part of the backend (Microsoft To Do, Paprika, Claude)
+- `google/Groceries.gs`: the groceries part of the backend (Google Tasks or Microsoft To Do, Paprika, Claude)
 - `groceries.html`: the phone page for the grocery list and fridge-photo dinner ideas
 - `tv/`: install scripts (Windows, Linux and Mac) and the Android TV app (`FamilyPlannerTV.apk`, source in `tv/app`)

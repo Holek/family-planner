@@ -43,6 +43,7 @@ const SRV={
 'The planner cannot change this calendar.':'Planer nie może zmieniać tego kalendarza.',
 'This event was moved or deleted. The planner will load the calendar again.':'To wydarzenie zostało przeniesione lub usunięte. Planer wczyta kalendarz ponownie.',
 'Type a name for the event.':'Wpisz nazwę wydarzenia.','The event must end after it starts.':'Koniec wydarzenia musi być późniejszy niż początek.',
+'Google Tasks is not turned on in the script. Add the Tasks service, then run useGoogleTasks in the script editor.':'Usługa Google Tasks nie jest włączona w skrypcie. Dodaj usługę Tasks, a potem uruchom useGoogleTasks w edytorze skryptu.',
 'Microsoft To Do is not connected yet. Run connectMicrosoft in the script editor.':'Microsoft To Do nie jest jeszcze połączone. Uruchom connectMicrosoft w edytorze skryptu.',
 'Recipe not found. It may have been deleted in Paprika.':'Nie ma takiego przepisu. Być może usunięto go w aplikacji Paprika.',
 'Add PAPRIKA_EMAIL and PAPRIKA_PASSWORD in Project Settings > Script properties.':'Dodaj PAPRIKA_EMAIL i PAPRIKA_PASSWORD we właściwościach skryptu (Project Settings > Script properties).',
@@ -52,7 +53,7 @@ const SRV={
 'No recipes copied from Paprika yet. Run syncRecipes in the script editor.':'Nie skopiowano jeszcze przepisów z aplikacji Paprika. Uruchom syncRecipes w edytorze skryptu.'};
 const SRX=[[/^Google did not accept the change\. Check that the calendar is shared with “Make changes to events”\. \((.*)\)$/,'Google nie przyjęło zmiany. Sprawdź, czy kalendarz udostępniono z prawem do zmieniania wydarzeń (Make changes to events). ($1)'],
 [/^Microsoft sign-in failed: /,'Logowanie do Microsoft nie powiodło się: '],[/^Microsoft To Do said (\d+): /,'Microsoft To Do odpowiedziało błędem $1: '],
-[/^No To Do list called "(.*)"\. Lists found: /,'Nie ma listy To Do o nazwie „$1”. Znalezione listy: '],[/^Paprika login failed \((\d+)\): /,'Logowanie do aplikacji Paprika nie powiodło się ($1): '],[/^Paprika said (\d+)$/,'Paprika odpowiedziała błędem $1'],
+[/^Google Tasks said: /,'Google Tasks odpowiedziało błędem: '],[/^No Google Tasks list called "(.*)"\. Lists found: /,'Nie ma listy Google Tasks o nazwie „$1”. Znalezione listy: '],[/^No To Do list called "(.*)"\. Lists found: /,'Nie ma listy To Do o nazwie „$1”. Znalezione listy: '],[/^Paprika login failed \((\d+)\): /,'Logowanie do aplikacji Paprika nie powiodło się ($1): '],[/^Paprika said (\d+)$/,'Paprika odpowiedziała błędem $1'],
 [/^Answer (\d+) from /,'Odpowiedź $1 z adresu ']];
 function srvMsg(m){m=String(m||'');if(!PL)return m;if(SRV[m])return SRV[m];const r=SRX.find(x=>x[0].test(m));return r?m.replace(r[0],r[1]):m}
 function setLang(l){try{localStorage.setItem('fp-lang',l)}catch(e){}location.reload()}

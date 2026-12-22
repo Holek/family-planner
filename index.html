@@ -1222,13 +1222,13 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab]');if(t){go(t.dataset.tab);return}
   const a=e.target.closest('[data-act]');if(a&&!a.closest('#modal')&&ACT[a.dataset.act])ACT[a.dataset.act](a);
 });
-/* ---------- groceries (Microsoft To Do through the Google script; see google/Groceries.gs) ---------- */
-const groc={items:[],err:'',list:tr('Groceries','Zakupy'),at:0,pend:new Set(),busy:false,tries:0};
+/* ---------- groceries (Google Tasks or Microsoft To Do through the Google script; see google/Groceries.gs) ---------- */
+const groc={items:[],err:'',list:tr('Groceries','Zakupy'),app:'To Do',at:0,pend:new Set(),busy:false,tries:0};
 async function loadGroc(){
   if(!cfg.backend||groc.busy)return;
   groc.busy=true;  // one request at a time; render() runs often and must not start more
   try{const r=await fetch(S.url('g_list'));const j=await r.json();
-    if(j.error)throw new Error(j.error);groc.items=j.items||[];groc.list=j.list||tr('Groceries','Zakupy');groc.err='';groc.at=Date.now();groc.tries=0;
+    if(j.error)throw new Error(j.error);groc.items=j.items||[];groc.list=j.list||tr('Groceries','Zakupy');groc.app=j.app==='google'?'Google Tasks':'To Do';groc.err='';groc.at=Date.now();groc.tries=0;
     if(!mtlBusy&&owed().length)payOwed(1).then(ok=>{if(ok)loadGroc()})}  // left over from a merge that was cut off
   catch(e){const m=String(e.message||e);groc.at=groc.at||Date.now();
     groc.err=/bad key|unknown action/.test(m)?tr('Update the Google script (add Groceries.gs) to show the grocery list.','Aby zobaczyć listę zakupów, zaktualizuj skrypt Google (dodaj Groceries.gs).'):
@@ -1239,7 +1239,7 @@ async function loadGroc(){
 }
 function grocUrl(){return location.origin+location.pathname.replace(/[^/]*$/,'')+'groceries.html'+(cfg.backend?'#b='+encodeURIComponent(cfg.backend)+(PL?'&l=pl':''):'')}
 function renderShop(M){
-  if(!cfg.backend){M.innerHTML=`<div class="set"><div class="card"><h3>🛒 ${tr('Groceries','Zakupy')}</h3><p>${tr('Connect the Google script in ⚙ Settings first. The grocery list comes from Microsoft To Do through it.','Najpierw połącz skrypt Google w ⚙ Ustawieniach. To przez niego lista zakupów trafia tu z Microsoft To Do.')}</p></div></div>`;return}
+  if(!cfg.backend){M.innerHTML=`<div class="set"><div class="card"><h3>🛒 ${tr('Groceries','Zakupy')}</h3><p>${tr('Connect the Google script in ⚙ Settings first. The grocery list comes from Google Tasks or Microsoft To Do through it.','Najpierw połącz skrypt Google w ⚙ Ustawieniach. To przez niego lista zakupów trafia tu z Google Tasks albo Microsoft To Do.')}</p></div></div>`;return}
   if(!groc.at&&!groc.err&&!groc.busy)loadGroc();
   /* one QR per screen: on the TV the header code opens the phone remote, which links to groceries.html; a phone links straight to it */
   const phone=TOUCH||matchMedia('(max-width:760px)').matches;
@@ -1251,14 +1251,14 @@ function renderShop(M){
 const grocSplit=t=>String(t||'').split(/[,\n]+/).map(x=>x.trim()).filter(Boolean).slice(0,30);
 async function grocPost(body){const r=await fetch(cfg.backend,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const j=await r.json();if(j.error)throw new Error(j.error);return j}
 Object.assign(ACT,{
-  // OK ticks an item; it's sent to To Do after 4 seconds, so pressing OK again undoes a slip.
+  // OK ticks an item; it's sent to the list after 4 seconds, so pressing OK again undoes a slip.
   grocDone(b){const id=b.dataset.id;if(groc.pend.has(id)){groc.pend.delete(id);render();return}
     groc.pend.add(id);render();toast(tr('Ticked off. Press OK again to undo.','Odhaczono. Naciśnij OK ponownie, aby cofnąć.'));
     setTimeout(async()=>{if(!groc.pend.has(id))return;
-      try{await grocPost({a:'g_done',id});groc.items=groc.items.filter(x=>x.id!==id)}catch(e){toast(tr('Could not update To Do','Nie udało się zmienić listy To Do'))}
+      try{await grocPost({a:'g_done',id});groc.items=groc.items.filter(x=>x.id!==id)}catch(e){toast(tr('Could not update '+groc.app,'Nie udało się zmienić listy '+groc.app))}
       groc.pend.delete(id);if(view==='shop')render()},4000)},
   grocAdd(){form(tr('Add to '+groc.list,`Dodaj do listy „${groc.list}”`),[{name:'t',label:tr('Item (put commas between several)','Produkt (kilka oddziel przecinkami)'),value:'',ph:tr('e.g. milk, eggs, bread','np. mleko, jajka, chleb')}],v=>{const it=grocSplit(v.t);if(!it.length)return false;
-    grocPost({a:'g_add',items:it.map(title=>({title}))}).then(j=>{toast(j.added.length?tr('Added ','Dodano: ')+j.added.join(', '):tr('Already on the list','To już jest na liście'));loadGroc()}).catch(()=>toast(tr('Could not add to To Do','Nie udało się dodać do To Do')))})}
+    grocPost({a:'g_add',items:it.map(title=>({title}))}).then(j=>{toast(j.added.length?tr('Added ','Dodano: ')+j.added.join(', '):tr('Already on the list','To już jest na liście'));loadGroc()}).catch(()=>toast(tr('Could not add to '+groc.app,'Nie udało się dodać do '+groc.app)))})}
 });
 setTimeout(loadGroc,3000);setInterval(()=>{if(!document.hidden)loadGroc()},5*60e3);
 /* ---------- recipes (Paprika, copied into Drive by google/Groceries.gs) ---------- */
@@ -1367,7 +1367,7 @@ async function showRecipe(id,acts){
     if(k==='close'){close();return}
     if(k==='buy'){const items=[...fm.querySelectorAll('[data-ing].on')].map(x=>({title:ing[+x.dataset.ing],note:'For: '+cleanName(r.name)}));buyB.disabled=true;buyB.textContent=tr('Adding…','Dodaję…');
       try{const j=await grocPost({a:'g_add',items});toast(tr(`Added ${j.added.length}${j.skipped.length?`, ${j.skipped.length} already on the list`:''}`,`Dodano: ${j.added.length}${j.skipped.length?`, już na liście: ${j.skipped.length}`:''}`));fm.querySelectorAll('[data-ing].on').forEach(x=>x.classList.remove('on'));loadGroc()}
-      catch(err){toast(/not connected/.test(err.message)?tr('Connect Microsoft To Do first','Najpierw połącz Microsoft To Do'):tr('Could not add to the list','Nie udało się dodać do listy'))}upd();return}
+      catch(err){toast(/^(No )?Google Tasks/.test(err.message)?srvMsg(err.message):/not connected/.test(err.message)?tr('Connect Microsoft To Do first','Najpierw połącz Microsoft To Do'):tr('Could not add to the list','Nie udało się dodać do listy'))}upd();return}
     const a=(acts||[])[+k.slice(1)];if(a){close();a.fn(r)}});
   const f=fm.querySelector('[data-ing]')||buyB;if(!TOUCH)f.focus();
 }
@@ -1445,7 +1445,7 @@ function askDrop(old,its){
     const b=e.target.closest('[data-drop]');if(!b)return;const pick=[...fm.querySelectorAll('.chip.on')].map(x=>its[+x.dataset.i]);close();if(b.dataset.drop==='go')dropItems(pick)});
   /* the question can pop up mid-press, so a stray OK keeps the groceries */
   fm.querySelector('[data-drop="keep"]').focus()}
-/* ticks them off in To Do, so they can still be found under Completed there */
+/* ticks them off in the list app, so they can still be found under Completed there */
 async function dropItems(list){
   toast(tr(`🛒 Removing ${list.length} item${list.length===1?'':'s'}…`,`🛒 Usuwam ${list.length} ${plu(list.length,'produkt','produkty','produktów')}…`));list.forEach(x=>groc.pend.add(x.id));if(view==='shop')render();
   let bad=0;const q=list.slice(),run=async()=>{for(let x;x=q.shift();){try{await grocPost({a:'g_done',id:x.id});groc.items=groc.items.filter(y=>y.id!==x.id)}catch(e){bad++}groc.pend.delete(x.id)}};
@@ -1584,7 +1584,7 @@ function mergeReport(ok,bad,saved){
     ${saved?'':`<p class="mgwarn">${tr('⚠ The old items are ticked off, but Google couldn’t be reached to add the merged ones. This screen will keep trying. They are:','⚠ Stare produkty są odhaczone, ale z powodu braku połączenia z Google nie dodano połączonych. Ten ekran będzie nadal próbował. Oto one:')} ${ok.map(g=>esc(g.title)).join(', ')}</p>`}
     <div class="mglist">${ok.map((g,i)=>`<div class="mgrow" tabindex="-1" data-f data-k="mr-${i}"><span>${mergeRow(g)}</span></div>`).join('')}
     ${bad.map((b,i)=>`<div class="mgrow" tabindex="-1" data-f data-k="mb-${i}"><span><b>${tr('⚠ Not merged:','⚠ Nie połączono:')} ${esc(b.g.title)}</b><small>${b.gone.length?tr(`${b.gone.map(x=>esc(x.title)).join(', ')} got ticked off before Google stopped answering. Check the amount left on the list.`,`Zanim Google przestało odpowiadać, odhaczono: ${b.gone.map(x=>esc(x.title)).join(', ')}. Sprawdź ilość, która została na liście.`):tr('Google didn’t answer, so these were left as they were.','Google nie odpowiedziało, więc te produkty zostały bez zmian.')}</small></span></div>`).join('')}</div>
-    ${ok.length?`<p class="hint" style="margin:0">${tr('The old items are under Completed in To Do if you need one back.','Stare produkty znajdziesz w To Do wśród ukończonych.')}</p>`:''}
+    ${ok.length?`<p class="hint" style="margin:0">${tr(`The old items are under Completed in ${groc.app} if you need one back.`,`Stare produkty znajdziesz w ${groc.app} wśród ukończonych.`)}</p>`:''}
     <div class="mbtns"><button type="button" class="btn pri" data-f data-k="mr-ok">${tr('Done','Gotowe')}</button></div></form>`;
   M.hidden=false;const fm=M.querySelector('form'),b=fm.querySelector('[data-k="mr-ok"]');fm.addEventListener('submit',e=>e.preventDefault());b.addEventListener('click',close);b.focus()}
 Object.assign(ACT,{mealsToList(){mealsToList(mealsToBuy(7))},mergeDups(){mergeDups()}});
