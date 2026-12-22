@@ -7,7 +7,8 @@
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>Set up your family · Family Planner</title>
+<title data-pl="Skonfiguruj planer · Planer rodzinny">Set up your family · Family Planner</title>
+<script src="js/i18n.js"></script>
 <style>
 :root{--bg:#0e1622;--panel:#16212f;--panel2:#1c2a3b;--line:rgba(255,255,255,.12);--txt:#eef3f8;--mut:#93a4b8;--acc:#ffd166}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -25,39 +26,41 @@ ol{margin:6px 0;padding-left:22px}
 </head>
 <body>
 <main>
-  <h1>🏠 Set up the Family Planner for your family</h1>
-  <p>About 10 minutes on a computer. Your family’s calendar, chores and meals stay in <b>your own Google account</b>: a small Google script reads your calendars and keeps the planner’s list in your Google Drive. Nobody else, including whoever made this app, can see them.</p>
+  <button class="sec" data-lang-switch type="button" style="align-self:flex-end;min-height:36px"></button>
+  <h1 data-pl="🏠 Skonfiguruj planer dla swojej rodziny">🏠 Set up the Family Planner for your family</h1>
+  <p data-pl="Na komputerze zajmie to około 10 minut. Kalendarz, obowiązki i posiłki Twojej rodziny zostają na <b>Twoim koncie Google</b>: mały skrypt Google czyta kalendarze i trzyma listę planera na Twoim Dysku Google. Nikt inny ich nie widzi, także autor tej aplikacji.">About 10 minutes on a computer. Your family’s calendar, chores and meals stay in <b>your own Google account</b>: a small Google script reads your calendars and keeps the planner’s list in your Google Drive. Nobody else, including whoever made this app, can see them.</p>
 
-  <div class="step"><h2><span class="n">1</span>Copy your script</h2>
-    <p>This makes a private key for your family and puts it into the script for you.</p>
-    <p><b>Which calendars can your family see and change?</b> Type the exact names from Google Calendar, with commas between them. Everyone with your family link can add, change and delete events in the second list, so put only shared family calendars there.</p>
-    <p><label>Show on the planner (empty = every calendar ticked in Google Calendar)<input id="show" placeholder="Family, School" autocomplete="off"></label></p>
-    <p><label>Family can change (these also show)<input id="edit" placeholder="Family" autocomplete="off"></label></p>
-    <div class="row"><button id="copy">📋 Copy my script</button><span id="cmsg"></span></div>
-    <p style="margin-top:10px">Your key: <code id="key">…</code> (it’s also inside the copied script; you don’t need to write it down).</p></div>
+  <div class="step"><h2><span class="n">1</span><span data-pl="Skopiuj skrypt">Copy your script</span></h2>
+    <p data-pl="Tu powstaje prywatny klucz Twojej rodziny, od razu wpisany do skryptu.">This makes a private key for your family and puts it into the script for you.</p>
+    <p data-pl="<b>Które kalendarze rodzina może oglądać i zmieniać?</b> Wpisz dokładne nazwy z Kalendarza Google, oddzielone przecinkami. Każdy, kto ma link rodzinny, może dodawać, zmieniać i usuwać wydarzenia w kalendarzach z drugiej listy. Wpisz tam tylko wspólne kalendarze rodzinne."><b>Which calendars can your family see and change?</b> Type the exact names from Google Calendar, with commas between them. Everyone with your family link can add, change and delete events in the second list, so put only shared family calendars there.</p>
+    <p><label><span data-pl="Pokazuj w planerze (puste = każdy kalendarz zaznaczony w Kalendarzu Google)">Show on the planner (empty = every calendar ticked in Google Calendar)</span><input id="show" placeholder="Family, School" data-pl-ph="Rodzina, Szkoła" autocomplete="off"></label></p>
+    <p><label><span data-pl="Rodzina może zmieniać (te kalendarze też widać)">Family can change (these also show)</span><input id="edit" placeholder="Family" data-pl-ph="Rodzina" autocomplete="off"></label></p>
+    <div class="row"><button id="copy" data-pl="📋 Kopiuj mój skrypt">📋 Copy my script</button><span id="cmsg"></span></div>
+    <p style="margin-top:10px"><span data-pl="Twój klucz:">Your key:</span> <code id="key">…</code> <span data-pl="(jest też w skopiowanym skrypcie, nie musisz go zapisywać).">(it’s also inside the copied script; you don’t need to write it down).</span></p></div>
 
-  <div class="step"><h2><span class="n">2</span>Paste it into Google</h2>
-    <ol><li>Open <a class="btn sec" style="display:inline-grid;min-height:36px" href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com → New project</a> (sign in with the Google account that has your family calendar).</li>
-      <li>Select everything in the editor, delete it, and paste.</li>
-      <li>Name it <b>Family Planner</b> (top left) and press 💾 Save.</li></ol></div>
+  <div class="step"><h2><span class="n">2</span><span data-pl="Wklej go w Google">Paste it into Google</span></h2>
+    <ol><li><span data-pl="Otwórz">Open</span> <a class="btn sec" style="display:inline-grid;min-height:36px" href="https://script.google.com/home/projects/create" target="_blank" rel="noopener" data-pl="script.google.com → Nowy projekt">script.google.com → New project</a> <span data-pl="(zaloguj się na konto Google z kalendarzem rodziny).">(sign in with the Google account that has your family calendar).</span></li>
+      <li data-pl="Zaznacz wszystko w edytorze, usuń i wklej skrypt.">Select everything in the editor, delete it, and paste.</li>
+      <li data-pl="Nazwij projekt <b>Family Planner</b> (na górze po lewej) i naciśnij 💾 (Save).">Name it <b>Family Planner</b> (top left) and press 💾 Save.</li></ol></div>
 
-  <div class="step"><h2><span class="n">3</span>Turn it on</h2>
-    <ol><li>Press <b>Deploy → New deployment</b>. Click ⚙ next to “Select type” and pick <b>Web app</b>.</li>
-      <li>Execute as: <b>Me</b>. Who has access: <b>Anyone</b>. Press <b>Deploy</b>.</li>
-      <li>Google asks for permission: <b>Authorize access</b>, pick your account, then <b>Advanced → Go to Family Planner (unsafe)</b> → <b>Allow</b>. (“Unsafe” only means Google hasn’t reviewed your own script.)</li>
-      <li>Copy the <b>Web app URL</b> it shows (it ends in <code>/exec</code>).</li></ol>
-    <p>“Anyone” is needed so your TV can reach it, but the script answers only when your private key is in the link.</p></div>
+  <div class="step"><h2><span class="n">3</span><span data-pl="Włącz go">Turn it on</span></h2>
+    <ol><li data-pl="Naciśnij <b>Wdróż → Nowe wdrożenie</b> (Deploy → New deployment). Kliknij ⚙ obok „Wybierz typ” (Select type) i wybierz <b>Aplikacja internetowa</b> (Web app).">Press <b>Deploy → New deployment</b>. Click ⚙ next to “Select type” and pick <b>Web app</b>.</li>
+      <li data-pl="Skrypt ma działać jako <b>Ty</b> (Execute as: Me), a dostęp mają mieć <b>wszyscy</b> (Who has access: Anyone). Naciśnij <b>Wdróż</b> (Deploy).">Execute as: <b>Me</b>. Who has access: <b>Anyone</b>. Press <b>Deploy</b>.</li>
+      <li data-pl="Google poprosi o uprawnienia. Kliknij kolejno: autoryzację dostępu (<b>Authorize access</b>), swoje konto, opcje zaawansowane (<b>Advanced</b>), przejście do Family Planner (<b>Go to Family Planner (unsafe)</b>) i zgodę (<b>Allow</b>). Ostrzeżenie „unsafe” znaczy tylko tyle, że Google nie sprawdziło Twojego własnego skryptu.">Google asks for permission: <b>Authorize access</b>, pick your account, then <b>Advanced → Go to Family Planner (unsafe)</b> → <b>Allow</b>. (“Unsafe” only means Google hasn’t reviewed your own script.)</li>
+      <li data-pl="Skopiuj podany <b>adres URL aplikacji internetowej</b> (Web app URL). Kończy się na <code>/exec</code>.">Copy the <b>Web app URL</b> it shows (it ends in <code>/exec</code>).</li></ol>
+    <p data-pl="Dostęp dla wszystkich jest potrzebny, aby telewizor mógł połączyć się ze skryptem. Skrypt odpowiada jednak tylko wtedy, gdy w linku jest Twój prywatny klucz.">“Anyone” is needed so your TV can reach it, but the script answers only when your private key is in the link.</p></div>
 
-  <div class="step"><h2><span class="n">4</span>Open your planner</h2>
-    <input id="url" placeholder="Paste the Web app URL (https://script.google.com/macros/s/…/exec)" autocomplete="off">
-    <div class="row"><button id="open">Open my planner</button></div>
+  <div class="step"><h2><span class="n">4</span><span data-pl="Otwórz planer">Open your planner</span></h2>
+    <input id="url" placeholder="Paste the Web app URL (https://script.google.com/macros/s/…/exec)" data-pl-ph="Wklej adres URL aplikacji (https://script.google.com/macros/s/…/exec)" autocomplete="off">
+    <div class="row"><button id="open" data-pl="Otwórz mój planer">Open my planner</button></div>
     <p id="omsg"></p>
-    <p>That signs this browser in. To put it on the TV, open the planner on the TV and scan its sign-in code with this phone, or use the TV app from the README.</p></div>
+    <p data-pl="W ten sposób zalogujesz tę przeglądarkę. Aby uruchomić planer na telewizorze, otwórz go tam i zeskanuj kod z ekranu logowania telefonem z otwartym planerem albo użyj aplikacji na TV opisanej w README.">That signs this browser in. To put it on the TV, open the planner on the TV and scan its sign-in code with this phone, or use the TV app from the README.</p></div>
 
-  <div class="step"><h2>Want more?</h2><p>Hide private calendars or words, the grocery list, Paprika recipes and the TV app are all in the <a href="https://github.com/OutlandishDal/family-planner#readme" style="color:var(--acc)">full guide (README)</a>.</p></div>
+  <div class="step"><h2 data-pl="Chcesz więcej?">Want more?</h2><p><span data-pl="Ukrywanie prywatnych kalendarzy i słów, listę zakupów, przepisy z aplikacji Paprika i aplikację na TV opisuje">Hide private calendars or words, the grocery list, Paprika recipes and the TV app are all in the</span> <a href="https://github.com/OutlandishDal/family-planner#readme" style="color:var(--acc)" data-pl="pełny przewodnik (README, po angielsku)">full guide (README)</a>.</p></div>
 </main>
 <script>
 (function(){
+const {PL,tr}=I18N;I18N.apply();
 const $=s=>document.querySelector(s);
 let key=sessionStorage.getItem('fp-setup-key');
 if(!key){key=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join('');sessionStorage.setItem('fp-setup-key',key)}
@@ -66,11 +69,11 @@ $('#copy').onclick=async()=>{const m=$('#cmsg');m.textContent='…';
   try{let t=await (await fetch('google/Code.gs',{cache:'no-store'})).text();t=t.replace("const KEY = 'change-me-to-a-long-random-word';","const KEY = '"+key+"';");
     if(!t.includes(key))throw new Error('key');
     [['SHOW_CALENDARS','#show'],['EDIT_CALENDARS','#edit']].forEach(([n,q])=>{const l=$(q).value.split(',').map(x=>x.trim()).filter(Boolean),a='const '+n+' = [];';if(!t.includes(a))throw new Error(n);t=t.replace(a,()=>'const '+n+' = '+JSON.stringify(l)+';')});
-    await navigator.clipboard.writeText(t);m.className='ok';m.textContent='✅ Copied. Now paste it in step 2.'}
-  catch(e){m.className='err';m.textContent='Couldn’t copy automatically. Open google/Code.gs from the guide, change the KEY line to your key, and fill in SHOW_CALENDARS and EDIT_CALENDARS.'}};
+    await navigator.clipboard.writeText(t);m.className='ok';m.textContent=tr('✅ Copied. Now paste it in step 2.','✅ Skopiowano. Teraz wklej go w kroku 2.')}
+  catch(e){m.className='err';m.textContent=tr('Couldn’t copy automatically. Open google/Code.gs from the guide, change the KEY line to your key, and fill in SHOW_CALENDARS and EDIT_CALENDARS.','Nie udało się skopiować automatycznie. Otwórz google/Code.gs z przewodnika, w wierszu KEY wpisz swój klucz i uzupełnij SHOW_CALENDARS oraz EDIT_CALENDARS.')}};
 $('#open').onclick=()=>{const u=$('#url').value.trim().replace(/\?.*$/,''),m=$('#omsg');
-  if(!/^https:\/\/script\.google(usercontent)?\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){m.className='err';m.textContent='That doesn’t look right. It should start with https://script.google.com/macros/s/ and end in /exec.';return}
-  location.href='index.html#b='+encodeURIComponent(u+'?k='+key)};
+  if(!/^https:\/\/script\.google(usercontent)?\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){m.className='err';m.textContent=tr('That doesn’t look right. It should start with https://script.google.com/macros/s/ and end in /exec.','Coś się nie zgadza. Adres powinien zaczynać się od https://script.google.com/macros/s/ i kończyć na /exec.');return}
+  location.href='index.html#b='+encodeURIComponent(u+'?k='+key)+(PL?'&l=pl':'')};
 })();
 </script>
 </body>

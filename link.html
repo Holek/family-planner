@@ -7,7 +7,8 @@
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>Sign a screen in · Family Planner</title>
+<title data-pl="Zaloguj ekran · Planer rodzinny">Sign a screen in · Family Planner</title>
+<script src="js/i18n.js"></script>
 <style>
 :root{--bg:#0e1622;--panel:#16212f;--panel2:#1c2a3b;--line:rgba(255,255,255,.12);--txt:#eef3f8;--mut:#93a4b8;--acc:#ffd166}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -21,21 +22,23 @@ input{font:inherit;background:var(--panel2);color:var(--txt);border:1px solid va
 </head>
 <body>
 <main>
-  <h1>🏠 Sign a screen in</h1>
-  <div class="card" id="has" hidden><p>This phone is signed in to your family planner. Tap below to sign the TV (or other screen) in with the same family.</p><button id="go">Sign this screen in</button></div>
-  <div class="card" id="none" hidden><p>This phone isn’t signed in to the planner yet. Paste your family link (the Google script address ending in <b>?k=…</b>):</p><input id="u" placeholder="https://script.google.com/macros/s/…/exec?k=…" autocomplete="off"><button id="go2">Sign the screen in</button></div>
+  <button data-lang-switch type="button" style="align-self:flex-end;min-height:36px;font-size:15px;padding:0 12px;background:var(--panel2);color:var(--txt);border:1px solid var(--line)"></button>
+  <h1 data-pl="🏠 Zaloguj ekran">🏠 Sign a screen in</h1>
+  <div class="card" id="has" hidden><p data-pl="Ten telefon jest zalogowany do planera rodzinnego. Stuknij poniżej, aby zalogować telewizor (lub inny ekran) do tej samej rodziny.">This phone is signed in to your family planner. Tap below to sign the TV (or other screen) in with the same family.</p><button id="go" data-pl="Zaloguj ten ekran">Sign this screen in</button></div>
+  <div class="card" id="none" hidden><p data-pl="Ten telefon nie jest jeszcze zalogowany do planera. Wklej link rodzinny (adres skryptu Google zakończony <b>?k=…</b>):">This phone isn’t signed in to the planner yet. Paste your family link (the Google script address ending in <b>?k=…</b>):</p><input id="u" placeholder="https://script.google.com/macros/s/…/exec?k=…" autocomplete="off"><button id="go2" data-pl="Zaloguj ekran">Sign the screen in</button></div>
   <p id="msg"></p>
 </main>
 <script>
 (function(){
-const $=s=>document.querySelector(s),topic=decodeURIComponent(location.hash.slice(1)).trim(),ok=u=>/^https:\/\/script\.google(usercontent)?\.com\/.+[?&]k=/.test(u||'');
-if(!/^fp-[a-z0-9]{20}$/.test(topic)){$('#msg').textContent='Open this page by scanning the code on the TV’s sign-in screen.';return}
+const {tr}=I18N;I18N.apply();
+const $=s=>document.querySelector(s),topic=decodeURIComponent(location.hash.slice(1).split('&')[0]).trim(),ok=u=>/^https:\/\/script\.google(usercontent)?\.com\/.+[?&]k=/.test(u||'');
+if(!/^fp-[a-z0-9]{20}$/.test(topic)){$('#msg').textContent=tr('Open this page by scanning the code on the TV’s sign-in screen.','Aby otworzyć tę stronę, zeskanuj kod z ekranu logowania na telewizorze.');return}
 let saved='';try{saved=(JSON.parse(localStorage.getItem('fp-config-v1')||'{}').backend)||''}catch(e){}
 (ok(saved)?$('#has'):$('#none')).hidden=false;
-function send(u){if(!ok(u)){$('#msg').className='err';$('#msg').textContent='That doesn’t look like a family link. It should end in ?k=…';return}
-  fetch('https://ntfy.sh/'+topic,{method:'POST',body:'l:'+u}).then(()=>{$('#msg').className='ok';$('#msg').textContent='✅ Sent. The screen should open your planner in a moment.';
+function send(u){if(!ok(u)){$('#msg').className='err';$('#msg').textContent=tr('That doesn’t look like a family link. It should end in ?k=…','To nie wygląda na link rodzinny. Powinien kończyć się na ?k=…');return}
+  fetch('https://ntfy.sh/'+topic,{method:'POST',body:'l:'+u}).then(()=>{$('#msg').className='ok';$('#msg').textContent=tr('✅ Sent. The screen should open your planner in a moment.','✅ Wysłano. Za chwilę na ekranie powinien otworzyć się planer.');
     try{const c=JSON.parse(localStorage.getItem('fp-config-v1')||'{}');if(!c.backend){c.backend=u;localStorage.setItem('fp-config-v1',JSON.stringify(c))}}catch(e){}})
-  .catch(()=>{$('#msg').className='err';$('#msg').textContent='Couldn’t reach the screen. Check this phone’s internet and try again.'})}
+  .catch(()=>{$('#msg').className='err';$('#msg').textContent=tr('Couldn’t reach the screen. Check this phone’s internet and try again.','Brak połączenia z ekranem. Sprawdź internet w telefonie i spróbuj ponownie.')})}
 $('#go').onclick=()=>send(saved);$('#go2').onclick=()=>send($('#u').value.trim());
 })();
 </script>

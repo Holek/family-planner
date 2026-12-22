@@ -31,6 +31,16 @@ Arrow keys move between items, OK ticks a chore or to do, Back closes a window a
 
 The top of the phone remote is **＋ Add to the planner**: pick To do, Chore, Meal or Note, type it (or use the 🎤 on your phone keyboard to talk), pick who and when, and tap Add. The TV saves it and the phone shows what was added.
 
+## Languages
+
+English and Polish. Change it in ⚙ → 🌐 Język / Language, on the sign-in screen, or with the button at the top of the phone pages. Each screen keeps its own choice, like the theme. The QR codes and invites of a Polish screen open in Polish on a phone that has not chosen a language yet.
+
+In Polish, times are 24-hour (19:20), dates and decimals follow Polish rules, and money shows in zł. The amount itself is not converted: 2.50 per ⭐ is $2.50 in English and 2,50 zł in Polish.
+
+Some text stays as it was written: events, chores, notes, recipes, MPK notices and TeamSnap messages. The notes on grocery items ("For: Tacos (Tue dinner)") are saved in English, because every screen reads them back. The planner shows them in Polish, Microsoft To Do shows them in English.
+
+To add or change text, see `js/i18n.js`. In the code, both languages sit together: `tr('English','Polski')`.
+
 Weather comes from Open-Meteo (free, no key). The town is set in ⚙ (Tsawwassen by default).
 
 ## Connect Google: two ways
@@ -220,6 +230,7 @@ The app's source is in `tv/app` (build with `tv/app/build.sh`, same method as Sn
 
 - `index.html`: the whole app
 - `remote.html`: the phone remote
+- `js/i18n.js`: languages, dates and number formats for every page
 - `js/qrcode.js`: QR code generator (MIT, Kazuhiko Arase), same file as Snowglass
 - `google/Code.gs`: the Google Apps Script backend
 - `google/Groceries.gs`: the groceries part of the backend (Microsoft To Do, Paprika, Claude)

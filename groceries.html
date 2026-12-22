@@ -7,7 +7,8 @@
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>Groceries and dinner ideas</title>
+<title data-pl="Zakupy i pomysły na obiad">Groceries and dinner ideas</title>
+<script src="js/i18n.js"></script>
 <style>
 :root{--bg:#0e1622;--panel:#16212f;--panel2:#1c2a3b;--line:rgba(255,255,255,.12);--txt:#eef3f8;--mut:#93a4b8;--acc:#ffd166;--focus:#5cc8ff;--ok:#36e06a}
 *{box-sizing:border-box}
@@ -59,57 +60,60 @@ li.chk .tag.low{background:rgba(255,176,32,.2);color:#ffcf70}li.chk .tag.missing
 </head>
 <body>
 <main>
-  <header><b>🛒 Groceries</b><a href="./">Back to planner</a></header>
-  <div id="setup" class="card" hidden><h2>Not connected</h2><p class="mut">Open this page from the planner on your phone, or scan the “Scan me” code at the top of the TV and tap 🛒 Grocery list.</p></div>
+  <header><b data-pl="🛒 Zakupy">🛒 Groceries</b><a href="./" data-pl="Wróć do planera" style="margin-left:auto">Back to planner</a><button data-lang-switch type="button" style="min-height:34px;padding:0 10px;font-size:14px"></button></header>
+  <div id="setup" class="card" hidden><h2 data-pl="Brak połączenia">Not connected</h2><p class="mut" data-pl="Otwórz tę stronę z planera na telefonie albo zeskanuj kod „Zeskanuj mnie” na górze telewizora i stuknij 🛒 Lista zakupów.">Open this page from the planner on your phone, or scan the “Scan me” code at the top of the TV and tap 🛒 Grocery list.</p></div>
   <div id="msg" class="msg" hidden></div>
 
-  <section class="card" id="listC"><h2><span id="listName">Grocery list</span><small id="listN"></small></h2>
-    <form class="row" id="addF"><input type="text" id="addI" placeholder="Add an item" autocomplete="off"><button class="pri" style="flex:none">Add</button></form>
-    <ul id="list"><li class="chk"><span class="spin"></span> Loading…</li></ul>
+  <section class="card" id="listC"><h2><span id="listName" data-pl="Lista zakupów">Grocery list</span><small id="listN"></small></h2>
+    <form class="row" id="addF"><input type="text" id="addI" placeholder="Add an item" data-pl-ph="Dodaj produkt" autocomplete="off"><button class="pri" style="flex:none" data-pl="Dodaj">Add</button></form>
+    <ul id="list"><li class="chk"><span class="spin"></span> <span data-pl="Wczytuję…">Loading…</span></li></ul>
   </section>
 
-  <section class="card"><h2>📸 Fridge check</h2>
-    <p class="mut" style="margin-top:0">Take a photo of the fridge (and the pantry if you like). Then make a shopping list from your always-stocked items and the meals you've planned, or get dinner ideas from Paprika.</p>
+  <section class="card"><h2 data-pl="📸 Co jest w lodówce">📸 Fridge check</h2>
+    <p class="mut" style="margin-top:0" data-pl="Zrób zdjęcie lodówki (i spiżarni, jeśli chcesz). Potem przygotuj listę zakupów z produktów, które zawsze masz w domu, i z zaplanowanych posiłków albo znajdź pomysły na obiad w aplikacji Paprika.">Take a photo of the fridge (and the pantry if you like). Then make a shopping list from your always-stocked items and the meals you've planned, or get dinner ideas from Paprika.</p>
     <div class="thumbs" id="thumbs"></div>
     <div class="row">
-      <label class="btn"><input type="file" id="cam" accept="image/*" capture="environment" hidden>📷 Take photo</label>
-      <label class="btn"><input type="file" id="pick" accept="image/*" multiple hidden>🖼 Choose photos</label>
+      <label class="btn"><input type="file" id="cam" accept="image/*" capture="environment" hidden><span data-pl="📷 Zrób zdjęcie">📷 Take photo</span></label>
+      <label class="btn"><input type="file" id="pick" accept="image/*" multiple hidden><span data-pl="🖼 Wybierz zdjęcia">🖼 Choose photos</span></label>
     </div>
-    <div class="opt"><span class="mut">Shop for planned meals in the next</span>
-      <div class="days" id="days"><button data-d="0">None</button><button data-d="3">3</button><button data-d="5">5</button><button data-d="7">7</button><button data-d="14">14</button></div>
+    <div class="opt"><span class="mut" data-pl="Zakupy na posiłki zaplanowane na najbliższe dni">Shop for planned meals in the next</span>
+      <div class="days" id="days"><button data-d="0" data-pl="Bez posiłków">None</button><button data-d="3">3</button><button data-d="5">5</button><button data-d="7">7</button><button data-d="14">14</button></div>
       <p class="mut" id="mealsN" style="margin:4px 0 0"></p></div>
-    <details class="opt" id="stockD"><summary>Always in stock <small class="mut" id="stockN"></small></summary>
+    <details class="opt" id="stockD"><summary><span data-pl="Zawsze w domu">Always in stock</span> <small class="mut" id="stockN"></small></summary>
       <div class="chips" id="stock"></div>
-      <form class="row" id="stockF" style="margin-top:8px"><input type="text" id="stockI" placeholder="Add something you always want in the house" autocomplete="off"><button style="flex:none">Add</button></form></details>
-    <div class="row" style="margin-top:10px"><button class="pri" id="restB">🛒 Make my shopping list</button><button id="readB" disabled>💡 Dinner ideas</button></div>
-    <p class="mut"><a href="#" id="skipPhoto" style="color:var(--mut)">No photo? Type what you have for dinner ideas</a></p>
+      <form class="row" id="stockF" style="margin-top:8px"><input type="text" id="stockI" placeholder="Add something you always want in the house" data-pl-ph="Dodaj coś, co zawsze ma być w domu" autocomplete="off"><button style="flex:none" data-pl="Dodaj">Add</button></form></details>
+    <div class="row" style="margin-top:10px"><button class="pri" id="restB" data-pl="🛒 Przygotuj listę zakupów">🛒 Make my shopping list</button><button id="readB" data-pl="💡 Pomysły na obiad" disabled>💡 Dinner ideas</button></div>
+    <p class="mut"><a href="#" id="skipPhoto" style="color:var(--mut)" data-pl="Nie masz zdjęcia? Wpisz, co masz, a dostaniesz pomysły na obiad">No photo? Type what you have for dinner ideas</a></p>
   </section>
 
-  <section class="card" id="restC" hidden><h2>Shopping list <small>untick what you don't need</small></h2>
+  <section class="card" id="restC" hidden><h2 data-pl="Do kupienia <small>odznacz, czego nie potrzebujesz</small>">Shopping list <small>untick what you don't need</small></h2>
     <div id="rest"></div>
-    <div class="row" style="margin-top:10px"><button class="pri" id="restAddB">Add to grocery list</button></div>
+    <div class="row" style="margin-top:10px"><button class="pri" id="restAddB" data-pl="Dodaj do listy zakupów">Add to grocery list</button></div>
   </section>
 
-  <section class="card" id="haveC" hidden><h2>What we have <small>untick anything wrong</small></h2>
+  <section class="card" id="haveC" hidden><h2 data-pl="Co mamy <small>odznacz to, co się nie zgadza</small>">What we have <small>untick anything wrong</small></h2>
     <ul id="have"></ul>
-    <form class="row" id="haveF" style="margin-top:8px"><input type="text" id="haveI" placeholder="Add something it missed" autocomplete="off"><button style="flex:none">Add</button></form>
-    <input type="text" id="wish" style="margin-top:10px;width:100%" placeholder="In the mood for… (optional, e.g. quick, pasta, kids like it)">
-    <div class="row" style="margin-top:10px"><button class="pri" id="sugB">Suggest recipes</button></div>
+    <form class="row" id="haveF" style="margin-top:8px"><input type="text" id="haveI" placeholder="Add something it missed" data-pl-ph="Dodaj coś, czego tu brakuje" autocomplete="off"><button style="flex:none" data-pl="Dodaj">Add</button></form>
+    <input type="text" id="wish" style="margin-top:10px;width:100%" placeholder="In the mood for… (optional, e.g. quick, pasta, kids like it)" data-pl-ph="Na co masz ochotę? (opcjonalnie, np. szybkie, makaron)">
+    <div class="row" style="margin-top:10px"><button class="pri" id="sugB" data-pl="Zaproponuj przepisy">Suggest recipes</button></div>
   </section>
 
-  <section class="card" id="recC" hidden><h2>Recipes <small id="recN"></small></h2>
+  <section class="card" id="recC" hidden><h2><span data-pl="Przepisy">Recipes</span> <small id="recN"></small></h2>
     <div id="recs"></div>
-    <div class="row"><button id="moreB">Show me others</button></div>
+    <div class="row"><button id="moreB" data-pl="Pokaż inne">Show me others</button></div>
   </section>
 
-  <section class="card" id="buyC" hidden><h2>To buy <small>for the recipes you picked</small></h2>
+  <section class="card" id="buyC" hidden><h2 data-pl="Do kupienia <small>na wybrane przepisy</small>">To buy <small>for the recipes you picked</small></h2>
     <ul id="buy"></ul>
-    <div class="row" style="margin-top:10px"><button class="pri" id="addAllB">Add to grocery list</button></div>
+    <div class="row" style="margin-top:10px"><button class="pri" id="addAllB" data-pl="Dodaj do listy zakupów">Add to grocery list</button></div>
   </section>
 </main>
 <script>
 (function(){
 'use strict';
+const {PL,tr,plu,noteTxt,srvMsg}=I18N;I18N.apply();
+/* "3 items", "3 produkty" */
+const its=n=>PL?n+' '+plu(n,'produkt','produkty','produktów'):n+(n===1?' item':' items'),addTo=n=>tr(`Add ${its(n)} to `,`Dodaj ${its(n)} do listy „`)+$('#listName').textContent+(PL?'”':'');
 const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // The Google script link: from the QR code (#b=...), else from the planner on this phone.
 let backend='';
@@ -122,24 +126,24 @@ const url=a=>backend+(backend.includes('?')?'&':'?')+'a='+a;
 async function get(a){const r=await fetch(url(a));const j=await r.json();if(j.error)throw new Error(j.error);return j}
 async function post(body){const r=await fetch(backend,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const j=await r.json();if(j.error)throw new Error(j.error);return j}
 function msg(t,ok){const m=$('#msg');m.hidden=!t;m.className='msg'+(ok?' ok':'');m.innerHTML=t||'';if(t)m.scrollIntoView({behavior:'smooth',block:'nearest'})}
-function busy(b,on,label){if(on){b.dataset.t=b.innerHTML;b.innerHTML='<span class="spin"></span> '+(label||'Working…');b.disabled=true}else{b.innerHTML=b.dataset.t||b.innerHTML;b.disabled=false}}
-const fixErr=e=>{const m=String(e.message||e);return /bad key|unknown action/.test(m)?'The Google script needs updating: add Groceries.gs and redeploy (see README, "Groceries").':esc(m)};
+function busy(b,on,label){if(on){b.dataset.t=b.innerHTML;b.innerHTML='<span class="spin"></span> '+(label||tr('Working…','Chwileczkę…'));b.disabled=true}else{b.innerHTML=b.dataset.t||b.innerHTML;b.disabled=false}}
+const fixErr=e=>{const m=String(e.message||e);return /bad key|unknown action/.test(m)?tr('The Google script needs updating: add Groceries.gs and redeploy (see README, "Groceries").','Trzeba zaktualizować skrypt Google: dodaj Groceries.gs i wdróż go ponownie (opis w README, sekcja „Groceries”).'):esc(srvMsg(m))};
 
 /* ---------- the grocery list ---------- */
 let items=[];
 async function loadList(){
-  try{const j=await get('g_list');items=j.items;$('#listName').textContent=j.list||'Grocery list';drawList()}
+  try{const j=await get('g_list');items=j.items;$('#listName').textContent=j.list||tr('Grocery list','Lista zakupów');drawList()}
   catch(e){$('#list').innerHTML=`<li class="chk">${fixErr(e)}</li>`}
 }
 function drawList(){
-  $('#listN').textContent=items.length?items.length+(items.length>1?' items':' item'):'';
-  $('#list').innerHTML=items.map(x=>`<li class="chk"><label><input type="checkbox" data-done="${esc(x.id)}"><span>${esc(x.title)}${x.note?`<small>${esc(x.note.split('\n')[0])}</small>`:''}</span></label></li>`).join('')||'<li class="chk"><span class="mut">The list is empty. 🎉</span></li>';
+  $('#listN').textContent=items.length?its(items.length):'';
+  $('#list').innerHTML=items.map(x=>`<li class="chk"><label><input type="checkbox" data-done="${esc(x.id)}"><span>${esc(x.title)}${x.note?`<small>${esc(noteTxt(x.note.split('\n')[0]))}</small>`:''}</span></label></li>`).join('')||`<li class="chk"><span class="mut">${tr('The list is empty. 🎉','Lista jest pusta. 🎉')}</span></li>`;
 }
 $('#list').addEventListener('change',async e=>{const id=e.target.dataset.done;if(!id)return;
   const li=e.target.closest('li');li.classList.add('off');
   try{await post({a:'g_done',id});items=items.filter(x=>x.id!==id);setTimeout(drawList,500)}catch(err){li.classList.remove('off');e.target.checked=false;msg(fixErr(err))}});
 $('#addF').addEventListener('submit',async e=>{e.preventDefault();const v=$('#addI').value.trim();if(!v)return;$('#addI').value='';
-  try{const j=await post({a:'g_add',items:[{title:v}]});if(j.skipped.length)msg(`"${esc(v)}" is already on the list.`);loadList()}catch(err){msg(fixErr(err))}});
+  try{const j=await post({a:'g_add',items:[{title:v}]});if(j.skipped.length)msg(tr(`"${esc(v)}" is already on the list.`,`„${esc(v)}” już jest na liście.`));loadList()}catch(err){msg(fixErr(err))}});
 loadList();
 
 /* ---------- photos ---------- */
@@ -150,8 +154,8 @@ async function shrink(file){
   c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
   URL.revokeObjectURL(img.src);return c.toDataURL('image/jpeg',.82);
 }
-async function addFiles(files){for(const f of files){if(photos.length>=4){msg('Up to 4 photos at a time.');break}
-  try{photos.push(await shrink(f))}catch(e){msg('Could not open that photo.')}}
+async function addFiles(files){for(const f of files){if(photos.length>=4){msg(tr('Up to 4 photos at a time.','Najwyżej 4 zdjęcia naraz.'));break}
+  try{photos.push(await shrink(f))}catch(e){msg(tr('Could not open that photo.','Nie udało się otworzyć tego zdjęcia.'))}}
   $('#thumbs').innerHTML=photos.map(p=>`<img src="${p}" alt="">`).join('');$('#readB').disabled=!photos.length}
 $('#cam').addEventListener('change',e=>{addFiles([...e.target.files]);e.target.value=''});
 $('#pick').addEventListener('change',e=>{addFiles([...e.target.files]);e.target.value=''});
@@ -161,12 +165,12 @@ $('#thumbs').addEventListener('click',e=>{const i=[...$('#thumbs').children].ind
 let have=[];
 function drawHave(){
   $('#haveC').hidden=false;
-  $('#have').innerHTML=have.map((h,i)=>`<li class="chk"><label><input type="checkbox" data-h="${i}" ${h.on?'checked':''}><span class="${h.on?'':'off'}">${esc(h.t)}</span></label></li>`).join('')||'<li class="chk mut">Add what you have below.</li>';
+  $('#have').innerHTML=have.map((h,i)=>`<li class="chk"><label><input type="checkbox" data-h="${i}" ${h.on?'checked':''}><span class="${h.on?'':'off'}">${esc(h.t)}</span></label></li>`).join('')||`<li class="chk mut">${tr('Add what you have below.','Dopisz poniżej, co masz.')}</li>`;
 }
 $('#have').addEventListener('change',e=>{const i=e.target.dataset.h;if(i==null)return;have[i].on=e.target.checked;drawHave()});
 $('#haveF').addEventListener('submit',e=>{e.preventDefault();const v=$('#haveI').value.trim();if(!v)return;have.push({t:v,on:true});$('#haveI').value='';drawHave()});
 $('#skipPhoto').addEventListener('click',e=>{e.preventDefault();drawHave();$('#haveI').focus()});
-$('#readB').addEventListener('click',async()=>{const b=$('#readB');busy(b,true,'Looking in the fridge…');msg('');
+$('#readB').addEventListener('click',async()=>{const b=$('#readB');busy(b,true,tr('Looking in the fridge…','Zaglądam do lodówki…'));msg('');
   try{const j=await post({a:'g_photo',images:photos.map(p=>({type:'image/jpeg',data:p.split(',')[1]}))});
     const seen=new Set(have.map(h=>h.t.toLowerCase()));
     j.items.forEach(t=>{if(!seen.has(t.toLowerCase())){seen.add(t.toLowerCase());have.push({t,on:!/\?$/.test(t)})}});
@@ -175,18 +179,18 @@ $('#readB').addEventListener('click',async()=>{const b=$('#readB');busy(b,true,'
 
 /* ---------- recipes ---------- */
 let recs=[],shown=[];
-async function suggest(more){const b=more?$('#moreB'):$('#sugB');busy(b,true,'Reading your recipes…');msg('');
-  try{const j=await post({a:'g_suggest',have:have.filter(h=>h.on).map(h=>h.t.replace(/\?$/,'')),wish:$('#wish').value.trim(),skip:more?shown:[]});
+async function suggest(more){const b=more?$('#moreB'):$('#sugB');busy(b,true,tr('Reading your recipes…','Czytam przepisy…'));msg('');
+  try{const j=await post({a:'g_suggest',have:have.filter(h=>h.on).map(h=>h.t.replace(/\?$/,'')),wish:[$('#wish').value.trim(),PL&&'Write the reason for each recipe in Polish.'].filter(Boolean).join('. '),skip:more?shown:[]});
     if(!more)shown=[];j.recipes.forEach(r=>{r.on=false;shown.push(r.id)});
     recs=more?recs.filter(r=>r.on).concat(j.recipes):j.recipes;
-    $('#recN').textContent=`from ${j.total} in Paprika`;drawRecs();$('#recC').hidden=false;if(!more)$('#recC').scrollIntoView({behavior:'smooth'});
-    if(!j.recipes.length)msg('No good matches. Try adding more of what you have, or a different mood.')}
+    $('#recN').textContent=tr(`from ${j.total} in Paprika`,`z ${j.total} w aplikacji Paprika`);drawRecs();$('#recC').hidden=false;if(!more)$('#recC').scrollIntoView({behavior:'smooth'});
+    if(!j.recipes.length)msg(tr('No good matches. Try adding more of what you have, or a different mood.','Nic dobrze nie pasuje. Dopisz więcej produktów, które masz, albo zmień to, na co masz ochotę.'))}
   catch(err){msg(fixErr(err))}finally{busy(b,false)}}
 $('#sugB').addEventListener('click',()=>suggest(false));
 $('#moreB').addEventListener('click',()=>suggest(true));
 function drawRecs(){
   $('#recs').innerHTML=recs.map((r,i)=>`<label class="rec${r.on?' on':''}"><input type="checkbox" data-r="${i}" ${r.on?'checked':''}><div><b>${esc(r.name)}</b>${r.time?` <small class="mut">· ${esc(r.time)}</small>`:''}
-    <p>${esc(r.why)}</p><div class="buy">${r.buy.length?r.buy.map(x=>`<span>${esc(x)}</span>`).join(''):'<em>✓ You have everything</em>'}</div></div></label>`).join('');
+    <p>${esc(r.why)}</p><div class="buy">${r.buy.length?r.buy.map(x=>`<span>${esc(x)}</span>`).join(''):`<em>${tr('✓ You have everything','✓ Masz wszystko')}</em>`}</div></div></label>`).join('');
   drawBuy();
 }
 $('#recs').addEventListener('change',e=>{const i=e.target.dataset.r;if(i==null)return;recs[i].on=e.target.checked;drawRecs()});
@@ -202,22 +206,23 @@ function drawBuy(){
   const onList=new Set(items.map(x=>key(x.title)));
   $('#buyC').hidden=!picked.length;
   $('#buy').innerHTML=buy.map((b,i)=>{const dup=onList.has(key(b.t));if(dup)b.on=false;
-    return `<li class="chk"><label><input type="checkbox" data-b="${i}" ${b.on?'checked':''} ${dup?'disabled':''}><span class="${b.on?'':'off'}">${esc(b.t)}<small>${dup?'Already on the list':esc(b.for.join(', '))}</small></span></label></li>`}).join('')||'<li class="chk mut">Nothing to buy. Happy cooking!</li>';
-  const n=buy.filter(b=>b.on).length;$('#addAllB').textContent=n?`Add ${n} item${n>1?'s':''} to ${$('#listName').textContent}`:'Nothing to add';$('#addAllB').disabled=!n;
+    return `<li class="chk"><label><input type="checkbox" data-b="${i}" ${b.on?'checked':''} ${dup?'disabled':''}><span class="${b.on?'':'off'}">${esc(b.t)}<small>${dup?tr('Already on the list','Już na liście'):esc(b.for.join(', '))}</small></span></label></li>`}).join('')||`<li class="chk mut">${tr('Nothing to buy. Happy cooking!','Nie trzeba nic kupować. Miłego gotowania!')}</li>`;
+  const n=buy.filter(b=>b.on).length;$('#addAllB').textContent=n?addTo(n):tr('Nothing to add','Nie ma czego dodać');$('#addAllB').disabled=!n;
 }
 $('#buy').addEventListener('change',e=>{const i=e.target.dataset.b;if(i==null)return;buy[i].on=e.target.checked;e.target.nextElementSibling.classList.toggle('off',!buy[i].on);
-  const n=buy.filter(b=>b.on).length;$('#addAllB').textContent=n?`Add ${n} item${n>1?'s':''} to ${$('#listName').textContent}`:'Nothing to add';$('#addAllB').disabled=!n});
-$('#addAllB').addEventListener('click',async()=>{const b=$('#addAllB');busy(b,true,'Adding…');
+  const n=buy.filter(b=>b.on).length;$('#addAllB').textContent=n?addTo(n):tr('Nothing to add','Nie ma czego dodać');$('#addAllB').disabled=!n});
+$('#addAllB').addEventListener('click',async()=>{const b=$('#addAllB');busy(b,true,tr('Adding…','Dodaję…'));
   try{const j=await post({a:'g_add',items:buy.filter(x=>x.on).map(x=>({title:x.t,note:'For: '+x.for.join(', ')}))});
-    msg(`✅ Added ${j.added.length} item${j.added.length===1?'':'s'} to the list${j.skipped.length?` (${j.skipped.length} were already there)`:''}. Recipes picked: ${esc(recs.filter(r=>r.on).map(r=>r.name).join(', '))}.`,true);
+    msg(`✅ ${tr(`Added ${its(j.added.length)} to the list`,`Dodano ${its(j.added.length)} do listy`)}${j.skipped.length?tr(` (${j.skipped.length} were already there)`,` (już na liście: ${j.skipped.length})`):''}. ${tr('Recipes picked:','Wybrane przepisy:')} ${esc(recs.filter(r=>r.on).map(r=>r.name).join(', '))}.`,true);
     await loadList();busy(b,false);drawBuy();$('#listC').scrollIntoView({behavior:'smooth'})}
   catch(err){busy(b,false);msg(fixErr(err))}});
 /* ---------- restock: always-stocked items + planned meals ---------- */
 let stock=[],days=+(localStorage.getItem('fp-groc-days')||7),plan=null,rest=[];
+/* meal labels go into the notes of grocery items, so they stay English; show them through noteTxt() */
 const DNS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MK={b:'breakfast',l:'lunch',d:'dinner'};
 const dk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-function drawStock(){$('#stockN').textContent=stock.length+' items';
-  $('#stock').innerHTML=stock.map((x,i)=>`<span>${esc(x)}<button type="button" data-sx="${i}" aria-label="Remove">✕</button></span>`).join('')||'<span class="mut">Nothing yet</span>'}
+function drawStock(){$('#stockN').textContent=PL?its(stock.length):stock.length+' items';
+  $('#stock').innerHTML=stock.map((x,i)=>`<span>${esc(x)}<button type="button" data-sx="${i}" aria-label="${tr('Remove','Usuń')}">✕</button></span>`).join('')||`<span class="mut">${tr('Nothing yet','Jeszcze nic')}</span>`}
 async function saveStock(){try{const j=await post({a:'g_stock_set',items:stock});stock=j.items}catch(e){msg(fixErr(e))}drawStock()}
 get('g_stock').then(j=>{stock=j.items;drawStock()}).catch(()=>{$('#stockD').hidden=true});
 $('#stock').addEventListener('click',e=>{const b=e.target.closest('[data-sx]');if(!b)return;stock.splice(+b.dataset.sx,1);saveStock()});
@@ -229,36 +234,36 @@ function plannedMeals(){if(!plan)return [];const out=[],t=new Date();t.setHours(
     ['b','l','d'].forEach(k=>{if(m[k])out.push({id:m[k+'r']||'',name:m[k],label:(i===0?'Today':i===1?'Tomorrow':DNS[d.getDay()])+' '+MK[k]})})}
   return out}
 function drawDays(){document.querySelectorAll('#days button').forEach(b=>b.classList.toggle('on',+b.dataset.d===days));
-  if(!days){$('#mealsN').textContent='Only the always-stocked items.';return}
-  if(!plan){$('#mealsN').textContent='Reading the meal plan…';return}
+  if(!days){$('#mealsN').textContent=tr('Only the always-stocked items.','Tylko produkty, które zawsze masz w domu.');return}
+  if(!plan){$('#mealsN').textContent=tr('Reading the meal plan…','Czytam plan posiłków…');return}
   const ms=plannedMeals(),r=ms.filter(m=>m.id).length,typed=ms.length-r;
-  $('#mealsN').textContent=ms.length?`${r} recipe meal${r===1?'':'s'} planned`+(typed?` (+${typed} typed in, no recipe to read)`:''):'No meals planned for those days yet. Plan them on the TV’s Meals tab.'}
+  $('#mealsN').textContent=ms.length?tr(`${r} recipe meal${r===1?'':'s'} planned`,`Zaplanowane posiłki z przepisem: ${r}`)+(typed?tr(` (+${typed} typed in, no recipe to read)`,` (bez przepisu, wpisane ręcznie: ${typed})`):''):tr('No meals planned for those days yet. Plan them on the TV’s Meals tab.','Nie ma jeszcze posiłków na te dni. Zaplanuj je na telewizorze, w karcie Posiłki.')}
 $('#days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;days=+b.dataset.d;try{localStorage.setItem('fp-groc-days',days)}catch(x){}drawDays()});
 get('load').then(j=>{plan=j||{};drawDays()}).catch(()=>{plan={};drawDays()});drawDays();
 
-$('#restB').addEventListener('click',async()=>{const b=$('#restB');busy(b,true,photos.length?'Checking the fridge…':'Working it out…');msg('');
+$('#restB').addEventListener('click',async()=>{const b=$('#restB');busy(b,true,photos.length?tr('Checking the fridge…','Sprawdzam lodówkę…'):tr('Working it out…','Układam listę…'));msg('');
   const ms=days?plannedMeals().filter(m=>m.id):[];
   try{const j=await post({a:'g_restock',images:photos.map(p=>({type:'image/jpeg',data:p.split(',')[1]})),stock,meals:ms.map(m=>({id:m.id,label:m.label}))});
     rest=[];
     (j.stock||[]).forEach(s=>rest.push({t:s.item,sec:'stock',st:s.status,note:s.note,on:s.status==='low'||s.status==='missing',why:s.status==='low'?'Running low':'Out'}));
-    ms.map(pm=>(j.meals||[]).find(m=>m.id===pm.id)).filter((m,i,a)=>m&&a.indexOf(m)===i).forEach(m=>{const pm=ms.find(x=>x.id===m.id);(m.need||[]).forEach(n=>rest.push({t:n.item,sec:m.id,head:pm?pm.label+' · '+pm.name:'Recipe',on:!n.have,have:n.have,why:pm?pm.name+' ('+pm.label+')':''}))});
+    ms.map(pm=>(j.meals||[]).find(m=>m.id===pm.id)).filter((m,i,a)=>m&&a.indexOf(m)===i).forEach(m=>{const pm=ms.find(x=>x.id===m.id);(m.need||[]).forEach(n=>rest.push({t:n.item,sec:m.id,head:pm?noteTxt(pm.label)+' · '+pm.name:tr('Recipe','Przepis'),on:!n.have,have:n.have,why:pm?pm.name+' ('+pm.label+')':''}))});
     if(j.seen&&j.seen.length){const seen=new Set(have.map(h=>h.t.toLowerCase()));j.seen.forEach(t=>{if(!seen.has(t.toLowerCase())){seen.add(t.toLowerCase());have.push({t,on:true})}})}
-    if(j.noai)msg('Tick what you need. (Photos and automatic checking need the Claude key in the Google script.)');
+    if(j.noai)msg(tr('Tick what you need. (Photos and automatic checking need the Claude key in the Google script.)','Zaznacz, czego potrzebujesz. (Zdjęcia i automatyczne sprawdzanie wymagają klucza Claude w skrypcie Google).'));
     drawRest();$('#restC').hidden=false;$('#restC').scrollIntoView({behavior:'smooth'})}
   catch(err){msg(fixErr(err))}finally{busy(b,false)}});
 function drawRest(){const onList=new Set(items.map(x=>key(x.title)));let html='',last='';
-  rest.forEach((r,i)=>{const head=r.sec==='stock'?'🧊 Always in stock':r.head;
+  rest.forEach((r,i)=>{const head=r.sec==='stock'?tr('🧊 Always in stock','🧊 Zawsze w domu'):r.head;
     if(head!==last){if(last)html+='</ul>';html+=`<h3 class="sub">${esc(head)}</h3><ul>`;last=head}
     const dup=onList.has(key(r.t));if(dup)r.on=false;
-    const tag=r.sec==='stock'?`<span class="tag ${r.st}">${{have:'✓ have',low:'low',missing:'out',unsure:'not sure'}[r.st]||''}</span>`:r.have?'<span class="tag have">✓ have</span>':'';
-    html+=`<li class="chk"><label><input type="checkbox" data-ri="${i}" ${r.on?'checked':''} ${dup?'disabled':''}><span class="${r.on?'':'off'}">${esc(r.t)}${tag}${dup?'<small>Already on the list</small>':r.note?`<small>${esc(r.note)}</small>`:''}</span></label></li>`});
-  $('#rest').innerHTML=(html?html+'</ul>':'<p class="mut">Nothing needed. 🎉</p>');restCount()}
+    const tag=r.sec==='stock'?`<span class="tag ${r.st}">${{have:tr('✓ have','✓ jest'),low:tr('low','kończy się'),missing:tr('out','brak'),unsure:tr('not sure','nie wiadomo')}[r.st]||''}</span>`:r.have?`<span class="tag have">${tr('✓ have','✓ jest')}</span>`:'';
+    html+=`<li class="chk"><label><input type="checkbox" data-ri="${i}" ${r.on?'checked':''} ${dup?'disabled':''}><span class="${r.on?'':'off'}">${esc(r.t)}${tag}${dup?`<small>${tr('Already on the list','Już na liście')}</small>`:r.note?`<small>${esc(r.note)}</small>`:''}</span></label></li>`});
+  $('#rest').innerHTML=(html?html+'</ul>':`<p class="mut">${tr('Nothing needed. 🎉','Niczego nie brakuje. 🎉')}</p>`);restCount()}
 function restPicked(){const m=new Map();rest.filter(r=>r.on).forEach(r=>{const k=key(r.t),x=m.get(k);if(x){if(r.why&&!x.why.includes(r.why))x.why.push(r.why)}else m.set(k,{t:r.t,why:r.why?[r.why]:[]})});return [...m.values()]}
-function restCount(){const n=restPicked().length;$('#restAddB').textContent=n?`Add ${n} item${n>1?'s':''} to ${$('#listName').textContent}`:'Nothing ticked';$('#restAddB').disabled=!n}
+function restCount(){const n=restPicked().length;$('#restAddB').textContent=n?addTo(n):tr('Nothing ticked','Nic nie zaznaczono');$('#restAddB').disabled=!n}
 $('#rest').addEventListener('change',e=>{const i=e.target.dataset.ri;if(i==null)return;rest[i].on=e.target.checked;e.target.nextElementSibling.classList.toggle('off',!rest[i].on);restCount()});
-$('#restAddB').addEventListener('click',async()=>{const b=$('#restAddB');const pick=restPicked();busy(b,true,'Adding…');
+$('#restAddB').addEventListener('click',async()=>{const b=$('#restAddB');const pick=restPicked();busy(b,true,tr('Adding…','Dodaję…'));
   try{const j=await post({a:'g_add',items:pick.map(x=>({title:x.t,note:[x.why.filter(w=>/^(Out|Running low)$/.test(w))[0],(r=>r.length?'For: '+r.join(', '):'')(x.why.filter(w=>!/^(Out|Running low)$/.test(w)))].filter(Boolean).join(' · ')}))});
-    msg(`✅ Added ${j.added.length} item${j.added.length===1?'':'s'}${j.skipped.length?` (${j.skipped.length} were already there)`:''}.`,true);
+    msg(`✅ ${tr('Added','Dodano')} ${its(j.added.length)}${j.skipped.length?tr(` (${j.skipped.length} were already there)`,` (już na liście: ${j.skipped.length})`):''}.`,true);
     await loadList();busy(b,false);drawRest();$('#listC').scrollIntoView({behavior:'smooth'})}
   catch(err){busy(b,false);msg(fixErr(err))}});
 })();
