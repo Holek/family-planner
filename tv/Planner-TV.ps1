@@ -6,7 +6,7 @@
 
 param(
   [string]$TvIp = '',
-  [string]$Url = 'https://outlandishdal.github.io/family-planner/',
+  [string]$Url = 'https://holek.github.io/family-planner/',
   [switch]$OpenOnly
 )
 
@@ -20,7 +20,7 @@ $Here    = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Tools   = Join-Path $Here 'platform-tools'
 $Adb     = Join-Path $Tools 'adb.exe'
 $IpFile  = Join-Path $Here 'tv-ip.txt'
-$Pkg     = 'io.github.outlandishdal.familyplanner'   # the Family Planner TV app
+$Pkg     = 'io.github.holek.familyplanner'   # the Family Planner TV app
 try { Start-Transcript (Join-Path $Here 'last-run-log.txt') -Force | Out-Null } catch {}
 
 function Say($msg, $color = 'Gray') { Write-Host $msg -ForegroundColor $color }

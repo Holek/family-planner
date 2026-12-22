@@ -17,7 +17,7 @@ A -s $S shell pm list packages | Select-String 'familyplanner|webview' | Out-Str
 "=== focus ===" | Add-Content $out
 A -s $S shell dumpsys window | Select-String 'mCurrentFocus|mFocusedApp' | Out-String | Add-Content $out
 "=== resolve ===" | Add-Content $out
-A -s $S shell cmd package resolve-activity --brief -c android.intent.category.LEANBACK_LAUNCHER io.github.outlandishdal.familyplanner | Add-Content $out
+A -s $S shell cmd package resolve-activity --brief -c android.intent.category.LEANBACK_LAUNCHER io.github.holek.familyplanner | Add-Content $out
 "=== build ===" | Add-Content $out
 A -s $S shell getprop ro.build.version.release | Add-Content $out
 A -s $S shell getprop ro.product.model | Add-Content $out
@@ -25,7 +25,7 @@ A -s $S shell dumpsys package com.google.android.webview | Select-String 'versio
 "=== cpu (top) ===" | Add-Content $out
 A -s $S shell top -b -n 1 -m 15 | Add-Content $out
 "=== planner app memory ===" | Add-Content $out
-A -s $S shell dumpsys meminfo io.github.outlandishdal.familyplanner | Select-Object -First 1 | Add-Content $out
+A -s $S shell dumpsys meminfo io.github.holek.familyplanner | Select-Object -First 1 | Add-Content $out
 A -s $S shell dumpsys meminfo | Add-Content $out
 "=== logcat ===" | Add-Content $out
 A -s $S logcat -d -t 1500 | Add-Content $out

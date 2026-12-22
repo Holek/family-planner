@@ -1,4 +1,4 @@
-package io.github.outlandishdal.familyplanner;
+package io.github.holek.familyplanner;
 
 import android.app.Activity;
 import android.content.Context;
@@ -26,7 +26,7 @@ import android.widget.Toast;
  * remote's Back button to the page (Back on the Today tab goes to the TV's home screen).
  */
 public class MainActivity extends Activity {
-    static final String URL = "https://outlandishdal.github.io/family-planner/";
+    static final String URL = "https://holek.github.io/family-planner/";
     static final String PREFS = "planner";
     private FrameLayout root;
     private WebView web;
@@ -88,7 +88,7 @@ public class MainActivity extends Activity {
             /** Stay on the planner: other sites are not opened on the TV. */
             private boolean leave(android.net.Uri u) {
                 String h = u.getHost();
-                if (h != null && h.endsWith("outlandishdal.github.io")) return false;
+                if ("holek.github.io".equals(h)) return false;
                 Toast.makeText(MainActivity.this, "Open on your phone: " + u, Toast.LENGTH_LONG).show();
                 return true;
             }

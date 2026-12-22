@@ -1,4 +1,4 @@
-package io.github.outlandishdal.familyplanner;
+package io.github.holek.familyplanner;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;

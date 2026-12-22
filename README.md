@@ -178,7 +178,19 @@ TeamSnap's team chat doesn't send emails, so chat messages can't show.
 
 ## Putting it on a TV
 
-### Family Planner TV app, from a Windows PC (Android TV, Google TV, Fire TV with Fire OS)
+### Family Planner TV app (Android TV, Google TV, Fire TV with Fire OS)
+
+The app opens this fork's planner, `https://holek.github.io/family-planner/`. If you fork it again, change that address and the package name in `tv/app`, then build your own.
+
+**From Linux or a Mac:** turn on USB debugging on the TV (steps 1 and 2 below), then run:
+
+```bash
+tv/planner-tv.sh install 192.168.1.50 --boot   # the TV's address; --boot opens the planner when the TV starts
+```
+
+`tv/planner-tv.sh open` opens it again, and `remove` removes it. Then sign the TV in: scan the code on its sign-in screen with a phone that already has the planner open.
+
+**From a Windows PC:**
 
 The `tv/` folder works like Snowglass's: it installs a small Family Planner app that shows the planner full screen, keeps the screen on, and passes the remote's buttons to the planner.
 
@@ -212,4 +224,4 @@ The app's source is in `tv/app` (build with `tv/app/build.sh`, same method as Sn
 - `google/Code.gs`: the Google Apps Script backend
 - `google/Groceries.gs`: the groceries part of the backend (Microsoft To Do, Paprika, Claude)
 - `groceries.html`: the phone page for the grocery list and fridge-photo dinner ideas
-- `tv/`: Windows scripts and the Android TV app (`FamilyPlannerTV.apk`, source in `tv/app`)
+- `tv/`: install scripts (Windows, Linux and Mac) and the Android TV app (`FamilyPlannerTV.apk`, source in `tv/app`)

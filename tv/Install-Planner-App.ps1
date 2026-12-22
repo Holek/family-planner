@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Continue'
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Adb  = Join-Path $Here 'platform-tools\adb.exe'
 $Apk  = Join-Path $Here 'FamilyPlannerTV.apk'
-$Pkg  = 'io.github.outlandishdal.familyplanner'
+$Pkg  = 'io.github.holek.familyplanner'
 function Say($m, $c = 'Gray') { Write-Host $m -ForegroundColor $c }
 function A { & $Adb @args 2>&1 | ForEach-Object { "$_" } | Out-String }
 function Fail($m) { Say ''; Say "PROBLEM: $m" Red; Say ''; exit 1 }
@@ -18,7 +18,7 @@ if (-not (Test-Path $Adb)) { Fail 'adb not found. Run Planner-TV.cmd once first.
 $ProgressPreference = 'SilentlyContinue'
 $tmp = "$Apk.new"
 try {
-  Invoke-WebRequest "https://raw.githubusercontent.com/OutlandishDal/family-planner/main/tv/FamilyPlannerTV.apk?t=$([DateTime]::UtcNow.Ticks)" -OutFile $tmp -UseBasicParsing -ErrorAction Stop
+  Invoke-WebRequest "https://raw.githubusercontent.com/Holek/family-planner/main/tv/FamilyPlannerTV.apk?t=$([DateTime]::UtcNow.Ticks)" -OutFile $tmp -UseBasicParsing -ErrorAction Stop
   Move-Item $tmp $Apk -Force; Say 'Downloaded the latest FamilyPlannerTV.apk.'
 } catch { Remove-Item $tmp -ErrorAction SilentlyContinue }
 if (-not (Test-Path $Apk)) { Fail 'FamilyPlannerTV.apk is missing and could not be downloaded.' }

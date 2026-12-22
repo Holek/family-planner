@@ -8,5 +8,5 @@ $Ip = if (Test-Path $IpFile) { (Get-Content $IpFile -Raw).Trim() } else { '' }
 if (-not $Ip) { Write-Host 'No TV IP address.'; exit 1 }
 Set-Content $IpFile $Ip
 & $Adb connect "${Ip}:5555" 2>&1 | ForEach-Object { "$_" }
-& $Adb -s "${Ip}:5555" uninstall io.github.outlandishdal.familyplanner 2>&1 | ForEach-Object { "$_" }
+& $Adb -s "${Ip}:5555" uninstall io.github.holek.familyplanner 2>&1 | ForEach-Object { "$_" }
 Read-Host 'Press Enter to close'
