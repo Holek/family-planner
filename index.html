@@ -154,6 +154,8 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 .score{display:flex;gap:1rem;margin-bottom:1rem;flex-wrap:wrap}
 .chwrap .score{position:sticky;top:-.6rem;z-index:3;background:var(--bg);padding:.6rem 0 .5rem;margin:-.6rem 0 .3rem}
 .chwrap .chart tr:first-child th{position:sticky;top:var(--sh,6rem);z-index:2;background:var(--bg);padding:.3rem 0}
+/* moving up stops below the pinned scores and day names, not behind them */
+.chwrap .chart [data-f]{scroll-margin-top:calc(var(--sh,6rem) + 3.4rem)}
 .score div{background:var(--panel);border-radius:1rem;padding:.6rem 1.1rem;font-size:1.3rem;border-top:.3rem solid var(--c)}
 .score div{display:grid;grid-template-columns:auto auto;align-items:baseline;column-gap:.6rem;min-width:13rem}
 .score .pc{color:var(--mut);font-size:1.1rem}
@@ -351,6 +353,9 @@ body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #
 .thm .sw{display:flex;height:2.6rem;border-radius:.6rem;overflow:hidden;border:1px solid rgba(0,0,0,.25)}
 .thm .sw i{flex:1}.thm .sw i:first-child{flex:2.4}
 .thm small{color:var(--mut);font-size:.88rem}
+/* the remote's highlight ring always wins over a theme's or today's own shadow, or the highlight can't be seen moving */
+[data-f]:focus{box-shadow:0 0 0 .22rem var(--focus)!important}
+.chip.sw.on:focus{box-shadow:0 0 0 .2rem #fff inset,0 0 0 .22rem var(--focus)!important}
 </style>
 </head>
 <body>
