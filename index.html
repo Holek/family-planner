@@ -725,7 +725,7 @@ function render(){
     ${narrow()?`<div class="mlist">${days.map(d=>`<div class="mday${dkey(d)===dkey(t)?' today':''}"><h4>${DNL[d.getDay()]} ${d.getDate()}${dkey(d)===dkey(t)?' · today':''}</h4>${MEALS.map(([k,l,e])=>{const v=mealDay(d)[k]||'';return `<button class="mrow2${v?' on':''}" data-f data-k="ml-${k}-${dkey(d)}" data-act="editMeal" data-day="${dkey(d)}" data-m="${k}"><span class="ml">${e} ${l}</span><span class="mv">${v?esc(v)+(mealDay(d)[k+'r']?' 📖':''):'+ Add'}</span></button>`}).join('')}</div>`).join('')}</div>`:`
     <table class="chart meals"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}">${DN[d.getDay()]} ${d.getDate()}</th>`).join('')}</tr>
     ${MEALS.map(([k,l,e])=>`<tr><td class="name" style="--c:#ffd166">${e} ${l}</td>${days.map(d=>{const v=mealDay(d)[k]||'';return `<td><button class="mcell${v?' on':''}${dkey(d)===dkey(t)?' today':''}" data-f data-k="ml-${k}-${dkey(d)}" data-act="editMeal" data-day="${dkey(d)}" data-m="${k}">${v?esc(v)+(mealDay(d)[k+'r']?' <span class="rb">📖</span>':''):'+'}</button></td>`}).join('')}</tr>`).join('')}
-    </table>`}<p class="hint">Press OK on a box to pick a Paprika recipe (browse by category or search) or type the meal. A recipe you pick from today on puts its ingredients on the grocery list (except your staples and anything already there). 📖 means it’s a recipe: OK opens it. Dinner also shows on each day of the Week screen, and today’s meals show in the Family column on Today.</p>`;
+    </table>`}<p class="hint">Press OK on a box to pick a Paprika recipe (browse by category or search) or type the meal. A recipe you pick from today on puts its ingredients on the grocery list (except your staples). If something is already there, the amounts are added together. 📖 means it’s a recipe: OK opens it. Dinner also shows on each day of the Week screen, and today’s meals show in the Family column on Today.</p>`;
   }
   else if(view==='chores'){
     const ws=weekStart(t),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
@@ -1191,7 +1191,7 @@ function planRecipe(r){
     v=>{setMeal(v.day,v.m,r.name,r.id);toast('Planned for '+(MEALS.find(x=>x[0]===v.m)||[])[1])})
 }
 function setMeal(day,k,text,rid){const ms=data.meals||(data.meals={}),m=ms[day]||(ms[day]={}),was=m[k+'r'];
-  /* a newly picked recipe sends its ingredients to the grocery list (anything already there is skipped);
+  /* a newly picked recipe sends its ingredients to the grocery list (amounts add up with what's there);
      then, if it replaced a recipe (or the meal was cleared), ask about the groceries the old one added */
   if(cfg.backend&&day>=dkey(new Date())&&(was||rid)&&(!text||rid!==was)){
     const old=was&&{day,k,rid:was,name:m[k],rec:mealRec(day,k,was)};
@@ -1204,18 +1204,18 @@ function mealsToBuy(n){const out=[],sent=data.mealsAdded||{},t=new Date();
   for(let i=0;i<(n||7);i++){const d=addD(t,i),dk=dkey(d),m=mealDay(d);MEALS.forEach(([k])=>{if(m[k]&&m[k+'r']&&sent[dk+'|'+k]!==m[k+'r'])out.push({day:dk,k,rid:m[k+'r'],name:m[k]})})}
   return out}
 /* Adds every ingredient of these meals to the grocery list, except staples you always have (STAPLES in the script)
-   and anything already on the list. With the Claude key the script tidies "1 tbsp grated parmesan per plate" into "parmesan". */
+   and adds the amounts to anything already on the list. With the Claude key the script tidies "1 tbsp grated parmesan per plate" into "parmesan". */
 let mtlBusy=false;
 const mealLab=(x,today)=>{const d=new Date(x.day+'T12:00');return cleanName(x.name)+' ('+(today?'today':DN[d.getDay()])+' '+(MEALS.find(m=>m[0]===x.k)||[,''])[1].toLowerCase()+')'};
 async function mealsToList(ms){if(!ms.length){toast('All planned meals are already on the list');return}if(mtlBusy){toast('Still working on the grocery list…');return}
   mtlBusy=true;const lab=x=>mealLab(x,x.day===dkey(new Date()));
   toast('🛒 Adding ingredients for '+(ms.length===1?cleanName(ms[0].name):ms.length+' meals')+'…');
   try{const j=await grocPost({a:'g_restock',images:[],stock:[],meals:ms.map(x=>({id:x.rid,label:x.k}))});
-    const items=[],seen=new Set(),needs=data.mealNeeds||{};
-    ms.forEach(x=>{const m=(j.meals||[]).find(y=>y.id===x.rid),rec=needs[x.day+'|'+x.k]={rid:x.rid,note:'For: '+lab(x),t:[]};(m&&m.need||[]).forEach(n=>{if(n.have)return;rec.t.push(grocKey(n.item));const k=n.item.toLowerCase().trim();if(seen.has(k))return;seen.add(k);items.push({title:n.item,note:'For: '+lab(x)})})});
-    const r=items.length?await grocPost({a:'g_add',items}):{added:[],skipped:[]};
+    const items=[],needs=data.mealNeeds||{};
+    ms.forEach(x=>{const m=(j.meals||[]).find(y=>y.id===x.rid),rec=needs[x.day+'|'+x.k]={rid:x.rid,note:'For: '+lab(x),t:[]};(m&&m.need||[]).forEach(n=>{if(n.have)return;rec.t.push(grocKey(n.item));items.push({title:n.item,note:'For: '+lab(x),labs:[lab(x),mealLab(x)]})})});
+    const r=await addNeeds(items);
     const sent=data.mealsAdded||(data.mealsAdded={}),old=dkey(addD(new Date(),-14));ms.forEach(x=>sent[x.day+'|'+x.k]=x.rid);[sent,needs].forEach(o=>Object.keys(o).forEach(x=>{if(x<old)delete o[x]}));data.mealNeeds=needs;change();
-    toast(`🛒 Added ${r.added.length} item${r.added.length===1?'':'s'} to ${groc.list}`+(r.skipped.length?` · ${r.skipped.length} already there`:''));loadGroc()}
+    toast(needsMsg(r));loadGroc()}
   catch(e){const m=String(e.message||e);toast(/unknown action|bad key/.test(m)?'Update the Google script to add meals to the list':'Could not add the ingredients: '+m.slice(0,80))}
   finally{mtlBusy=false;if(view==='shop'||view==='meals')render()}}
 /* ---- a meal was cleared or changed: offer to take the groceries it added off the list ----
@@ -1343,12 +1343,12 @@ async function mergeDups(){
 /* The merged item can only be added once the old ones are ticked off (the script skips duplicates). It's written down first,
    so if this screen closes or the connection drops in between, loadGroc adds it later. */
 const LSM='fp-merge-add',owed=()=>load(LSM)||[],setOwed=l=>{try{l.length?localStorage.setItem(LSM,JSON.stringify(l)):localStorage.removeItem(LSM)}catch(e){}};
-async function payOwed(tries){const l=owed();if(!l.length)return true;
-  for(let i=0;i<tries;i++){try{await grocPost({a:'g_add',items:l});setOwed(owed().filter(o=>!l.some(y=>y.title===o.title)));return true}catch(e){if(i<tries-1)await new Promise(r=>setTimeout(r,1500*(i+1)))}}
+async function payOwed(tries){if(!owed().length)return true;
+  for(let i=0;i<tries;i++){try{for(let l;(l=owed().slice(0,40)).length;){await grocPost({a:'g_add',items:l});setOwed(owed().filter(o=>!l.some(y=>y.title===o.title)))}return true}catch(e){if(i<tries-1)await new Promise(r=>setTimeout(r,1500*(i+1)))}}
   return false}
-async function runMerge(gs){
-  if(mtlBusy){toast('Still working on the grocery list…');return}
-  mtlBusy=true;toast(`🔀 Merging ${gs.length} item${gs.length===1?'':'s'}…`);gs.forEach(g=>g.its.forEach(x=>groc.pend.add(x.id)));
+/* groups {its,title,note}: ticks off its (the items now on the list) and adds the one that replaces them. No its = a new item. */
+async function applyMerge(gs){
+  gs.forEach(g=>g.its.forEach(x=>groc.pend.add(x.id)));
   const tick=async(x,n)=>{for(let i=0;i<n;i++){try{await grocPost({a:'g_done',id:x.id});groc.items=groc.items.filter(y=>y.id!==x.id);return true}catch(e){}}return false};
   const ok=[],bad=[];let saved=true;
   try{
@@ -1363,10 +1363,30 @@ async function runMerge(gs){
       bad.push({g,gone:rest.filter(x=>!groc.items.includes(x))})}};
     await Promise.all([one(),one(),one()]);
     saved=await payOwed(4);
-  }finally{gs.forEach(g=>g.its.forEach(x=>groc.pend.delete(x.id)));mtlBusy=false}
+  }finally{gs.forEach(g=>g.its.forEach(x=>groc.pend.delete(x.id)))}
+  return {ok,bad,saved}}
+/* Puts what a meal or recipe needs on the list: [{title,note,labs}]. Something already there gets the amount added
+   (2 onions + 3 onions = 5 onions), unless it already carries this meal's label, so adding a meal twice doesn't count twice. */
+async function addNeeds(items){
+  if(!items.length)return {added:[],raised:[],same:0,bad:[],saved:true};
+  while(groc.pend.size||groc.busy)await new Promise(r=>setTimeout(r,200));  // let ticked items leave the list first
+  await loadGroc();if(groc.err)throw new Error(groc.err);
+  const by=new Map();let same=0;
+  items.forEach(x=>{const k=mergeKey(x.title)||x.title;let g=by.get(k);
+    if(!g)by.set(k,g={its:groc.items.filter(y=>(mergeKey(y.title)||y.title)===k),add:[]});
+    if(g.its.some(y=>forLabs(noteLines(y.note)[0]).some(l=>x.labs.includes(l))))same++;else g.add.push(x)});
+  const gs=[...by.values()].filter(g=>g.add.length).map(g=>{const all=[...g.its,...g.add];return {its:g.its,title:mergeTitle(all.map(x=>x.title)),note:mergeNote(all.map(x=>x.note))}});
+  const r=await applyMerge(gs),up=r.ok.filter(g=>g.its.length);
+  return {added:r.ok.filter(g=>!g.its.length),raised:up.filter(g=>g.its.length>1||g.its[0].title!==g.title),same:same+up.filter(g=>g.its.length===1&&g.its[0].title===g.title).length,bad:r.bad,saved:r.saved}}
+const needsMsg=r=>!r.saved?'⚠ Google stopped answering. This screen will keep trying to add the groceries':
+  `🛒 Added ${r.added.length} item${r.added.length===1?'':'s'} to ${groc.list}`+(r.raised.length?` · now ${r.raised.slice(0,3).map(g=>g.title).join(', ')}${r.raised.length>3?` and ${r.raised.length-3} more raised`:''}`:'')+(r.same?` · ${r.same} already there`:'')+(r.bad.length?` · ⚠ couldn’t update ${r.bad.map(b=>b.g.title).join(', ')}`:'');
+async function runMerge(gs){
+  if(mtlBusy){toast('Still working on the grocery list…');return}
+  mtlBusy=true;toast(`🔀 Merging ${gs.length} item${gs.length===1?'':'s'}…`);let r;
+  try{r=await applyMerge(gs)}finally{mtlBusy=false}
   while(groc.busy)await new Promise(r=>setTimeout(r,200));await loadGroc();
   while(!$('#modal').hidden)await new Promise(r=>setTimeout(r,300));
-  mergeReport(ok,bad,saved)}
+  mergeReport(r.ok,r.bad,r.saved)}
 function mergeReport(ok,bad,saved){
   const ra=document.activeElement;modalReturn=ra&&ra.dataset&&ra.dataset.k||'';
   const M=$('#modal'),was=ok.reduce((a,g)=>a+g.its.length,0);
