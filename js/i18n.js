@@ -45,15 +45,18 @@ const SRV={
 'Type a name for the event.':'Wpisz nazwę wydarzenia.','The event must end after it starts.':'Koniec wydarzenia musi być późniejszy niż początek.',
 'Google Tasks is not turned on in the script. Add the Tasks service, then run useGoogleTasks in the script editor.':'Usługa Google Tasks nie jest włączona w skrypcie. Dodaj usługę Tasks, a potem uruchom useGoogleTasks w edytorze skryptu.',
 'Microsoft To Do is not connected yet. Run connectMicrosoft in the script editor.':'Microsoft To Do nie jest jeszcze połączone. Uruchom connectMicrosoft w edytorze skryptu.',
-'Recipe not found. It may have been deleted in Paprika.':'Nie ma takiego przepisu. Być może usunięto go w aplikacji Paprika.',
 'Add PAPRIKA_EMAIL and PAPRIKA_PASSWORD in Project Settings > Script properties.':'Dodaj PAPRIKA_EMAIL i PAPRIKA_PASSWORD we właściwościach skryptu (Project Settings > Script properties).',
 'Add ANTHROPIC_API_KEY in Project Settings > Script properties.':'Dodaj ANTHROPIC_API_KEY we właściwościach skryptu (Project Settings > Script properties).',
 'Add ANTHROPIC_API_KEY in the Google script (Script properties) so photos can be read.':'Aby odczytywać zdjęcia, dodaj ANTHROPIC_API_KEY w skrypcie Google (Script properties).',
 'Claude could not help with that one. Try another photo.':'Claude nie poradził sobie z tym zdjęciem. Spróbuj z innym.','Claude ran out of room. Try fewer photos.':'Za dużo danych dla Claude. Spróbuj z mniejszą liczbą zdjęć.',
-'No recipes copied from Paprika yet. Run syncRecipes in the script editor.':'Nie skopiowano jeszcze przepisów z aplikacji Paprika. Uruchom syncRecipes w edytorze skryptu.'};
+'No RecipeSage export found in your Google Drive. In RecipeSage, open Settings > Export, choose JSON-LD, and put the file in Drive.':'Na Dysku Google nie ma pliku z RecipeSage. W RecipeSage otwórz ustawienia, wybierz eksport w formacie JSON-LD i zapisz plik na Dysku.',
+'RecipeSage signed the planner out. Run connectRecipeSage in the script editor.':'RecipeSage wylogowało planer. Uruchom connectRecipeSage w edytorze skryptu.',
+'RecipeSage has no recipes for this account. The old copy is kept.':'Na tym koncie RecipeSage nie ma przepisów. Planer zachował poprzednią kopię.'};
 const SRX=[[/^Google did not accept the change\. Check that the calendar is shared with “Make changes to events”\. \((.*)\)$/,'Google nie przyjęło zmiany. Sprawdź, czy kalendarz udostępniono z prawem do zmieniania wydarzeń (Make changes to events). ($1)'],
 [/^Microsoft sign-in failed: /,'Logowanie do Microsoft nie powiodło się: '],[/^Microsoft To Do said (\d+): /,'Microsoft To Do odpowiedziało błędem $1: '],
-[/^Google Tasks said: /,'Google Tasks odpowiedziało błędem: '],[/^No Google Tasks list called "(.*)"\. Lists found: /,'Nie ma listy Google Tasks o nazwie „$1”. Znalezione listy: '],[/^No To Do list called "(.*)"\. Lists found: /,'Nie ma listy To Do o nazwie „$1”. Znalezione listy: '],[/^Paprika login failed \((\d+)\): /,'Logowanie do aplikacji Paprika nie powiodło się ($1): '],[/^Paprika said (\d+)$/,'Paprika odpowiedziała błędem $1'],
+[/^Google Tasks said: /,'Google Tasks odpowiedziało błędem: '],[/^No Google Tasks list called "(.*)"\. Lists found: /,'Nie ma listy Google Tasks o nazwie „$1”. Znalezione listy: '],[/^No To Do list called "(.*)"\. Lists found: /,'Nie ma listy To Do o nazwie „$1”. Znalezione listy: '],[/^Paprika login failed \((\d+)\): /,'Logowanie do aplikacji Paprika nie powiodło się ($1): '],[/^Paprika said (\d+)$/,'Paprika odpowiedziała błędem $1'],[/^RecipeSage said (\d+)$/,'RecipeSage odpowiedziało błędem $1'],
+[/^Recipe not found\. It may have been deleted in (\w+)\.$/,'Nie ma takiego przepisu. Być może usunięto go w aplikacji $1.'],
+[/^No recipes copied from (\w+) yet\. Run (\w+) in the script editor\.$/,'Nie skopiowano jeszcze przepisów z aplikacji $1. Uruchom $2 w edytorze skryptu.'],
 [/^Answer (\d+) from /,'Odpowiedź $1 z adresu ']];
 function srvMsg(m){m=String(m||'');if(!PL)return m;if(SRV[m])return SRV[m];const r=SRX.find(x=>x[0].test(m));return r?m.replace(r[0],r[1]):m}
 function setLang(l){try{localStorage.setItem('fp-lang',l)}catch(e){}location.reload()}

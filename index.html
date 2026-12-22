@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title data-pl="Planer rodzinny">Family Planner</title>
-<script>try{var t=localStorage.getItem('fp-theme');if(t&&t!=='night')document.documentElement.dataset.theme=t}catch(e){}</script><script src="js/i18n.js"></script>
+<script>try{var t=localStorage.getItem('fp-theme');if(t&&t!=='night')document.documentElement.dataset.theme=t}catch(e){}</script><script src="js/i18n.js"></script><script src="js/food.js"></script>
 <style>
 :root{--bg:#0e1622;--panel:#16212f;--panel2:#1c2a3b;--line:rgba(255,255,255,.09);--txt:#eef3f8;--mut:#93a4b8;--acc:#ffd166;--focus:#5cc8ff;--acct:var(--acc);--acc-t:#1a1300;--cta:var(--acc);--cta-t:var(--acc-t);--tabon:#2bb3c0;--tabon-t:#06161a;--tint:rgba(255,255,255,.045);--line2:rgba(255,255,255,.16);--line3:rgba(255,255,255,.08);--hi:#fff;--meal:#ffd166;--rain:#9fdcff;--ok:#8be38b;--warn:#ff8f8f;--red:#5a2330;--red-t:inherit;--shc:0 .6rem 1.6rem rgba(0,0,0,.35);--shp:0 .8rem 2rem rgba(0,0,0,.5);--font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--numfont:inherit}
 *{box-sizing:border-box}
@@ -801,7 +801,7 @@ function render(){
     ${narrow()?`<div class="mlist">${days.map(d=>`<div class="mday${dkey(d)===dkey(t)?' today':''}"><h4>${DNL[d.getDay()]} ${d.getDate()}${dkey(d)===dkey(t)?tr(' · today',' · dzisiaj'):''}</h4>${MEALS.map(([k,l,e])=>{const v=mealDay(d)[k]||'';return `<button class="mrow2${v?' on':''}" data-f data-k="ml-${k}-${dkey(d)}" data-act="editMeal" data-day="${dkey(d)}" data-m="${k}"><span class="ml">${e} ${l}</span><span class="mv">${v?esc(v)+(mealDay(d)[k+'r']?' 📖':''):tr('+ Add','+ Dodaj')}</span></button>`}).join('')}</div>`).join('')}</div>`:`
     <table class="chart meals"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}">${DN[d.getDay()]} ${d.getDate()}</th>`).join('')}</tr>
     ${MEALS.map(([k,l,e])=>`<tr><td class="name" style="--c:#ffd166">${e} ${l}</td>${days.map(d=>{const v=mealDay(d)[k]||'';return `<td><button class="mcell${v?' on':''}${dkey(d)===dkey(t)?' today':''}" data-f data-k="ml-${k}-${dkey(d)}" data-act="editMeal" data-day="${dkey(d)}" data-m="${k}">${v?esc(v)+(mealDay(d)[k+'r']?' <span class="rb">📖</span>':''):'+'}</button></td>`}).join('')}</tr>`).join('')}
-    </table>`}<p class="hint">${tr('Press OK on a box to pick a Paprika recipe (browse by category or search) or type the meal. A recipe you pick from today on puts its ingredients on the grocery list (except your staples). If something is already there, the amounts are added together. 📖 means it’s a recipe: OK opens it. Dinner also shows on each day of the Week screen, and today’s meals show in the Family column on Today.','Naciśnij OK na polu, aby wybrać przepis z aplikacji Paprika (według kategorii lub przez wyszukiwanie) albo wpisać posiłek. Składniki przepisu wybranego na dzisiaj lub później trafiają na listę zakupów (oprócz tych, które zawsze masz w domu). Jeśli coś już jest na liście, ilości się sumują. 📖 oznacza przepis: OK go otwiera. Kolację widać też na ekranie Tydzień, a dzisiejsze posiłki w kolumnie Rodzina na ekranie Dzisiaj.')}</p>`;
+    </table>`}<p class="hint">${tr('Press OK on a box to pick a recipe (browse by category or search) or type the meal. A recipe you pick from today on puts its ingredients on the grocery list (except your staples). If something is already there, the amounts are added together. 📖 means it’s a recipe: OK opens it. Dinner also shows on each day of the Week screen, and today’s meals show in the Family column on Today.','Naciśnij OK na polu, aby wybrać przepis (według kategorii lub przez wyszukiwanie) albo wpisać posiłek. Składniki przepisu wybranego na dzisiaj lub później trafiają na listę zakupów (oprócz tych, które zawsze masz w domu). Jeśli coś już jest na liście, ilości się sumują. 📖 oznacza przepis: OK go otwiera. Kolację widać też na ekranie Tydzień, a dzisiejsze posiłki w kolumnie Rodzina na ekranie Dzisiaj.')}</p>`;
   }
   else if(view==='chores'){
     const ws=weekStart(t),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
@@ -1249,7 +1249,7 @@ function renderShop(M){
     <button class="add" data-f data-k="gadd" data-act="grocAdd">${tr('+ Add item','+ Dodaj produkt')}</button><button class="add" data-f data-k="grx" data-act="recipes">${tr('📖 Recipes','📖 Przepisy')}</button></div></div>`;
 }
 const grocSplit=t=>String(t||'').split(/[,\n]+/).map(x=>x.trim()).filter(Boolean).slice(0,30);
-async function grocPost(body){const r=await fetch(cfg.backend,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const j=await r.json();if(j.error)throw new Error(j.error);return j}
+async function grocPost(body){if(PL)body.lang='pl';const r=await fetch(cfg.backend,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const j=await r.json();if(j.error)throw new Error(j.error);return j}
 Object.assign(ACT,{
   // OK ticks an item; it's sent to the list after 4 seconds, so pressing OK again undoes a slip.
   grocDone(b){const id=b.dataset.id;if(groc.pend.has(id)){groc.pend.delete(id);render();return}
@@ -1261,28 +1261,29 @@ Object.assign(ACT,{
     grocPost({a:'g_add',items:it.map(title=>({title}))}).then(j=>{toast(j.added.length?tr('Added ','Dodano: ')+j.added.join(', '):tr('Already on the list','To już jest na liście'));loadGroc()}).catch(()=>toast(tr('Could not add to '+groc.app,'Nie udało się dodać do '+groc.app)))})}
 });
 setTimeout(loadGroc,3000);setInterval(()=>{if(!document.hidden)loadGroc()},5*60e3);
-/* ---------- recipes (Paprika, copied into Drive by google/Groceries.gs) ---------- */
-const rx={list:null,cats:[],err:'',busy:null};
-/* some Paprika names are whole Facebook captions: show a tidy name and flag them so they can be fixed in Paprika */
+/* ---------- recipes (Paprika or RecipeSage, copied into Drive by google/Groceries.gs) ---------- */
+const rx={list:null,cats:[],err:'',busy:null,app:''};
+const recApp=()=>rx.app==='recipesage'?'RecipeSage':'Paprika';
+/* some recipe names are whole Facebook captions: show a tidy name and flag them so they can be fixed in the recipe app */
 const messy=n=>String(n||'').length>70||/#\w|\s\|\s|\.{3,}|\n/.test(n||'');
 function cleanName(n){let s=String(n||'').replace(/\s+/g,' ').trim();const parts=s.split(/\s\|\s/);if(parts[0].replace(/#\S+/g,'').trim().length>3)s=parts[0];
   s=s.replace(/#\S+/g,'').replace(/\.{3,}|…/g,' ').replace(/\s+/g,' ').trim().replace(/[\s.!,:;-]+$/,'');
   if(s.length>60)s=s.slice(0,60).replace(/\s+\S*$/,'')+'…';return s||String(n||tr('Recipe','Przepis')).slice(0,60)}
-try{const c=JSON.parse(localStorage.getItem('fp-recipes')||'null');if(c){rx.list=c.recipes;rx.cats=c.cats}}catch(e){}
+try{const c=JSON.parse(localStorage.getItem('fp-recipes')||'null');if(c){rx.list=c.recipes;rx.cats=c.cats;rx.app=c.app||''}}catch(e){}
 function loadRecipes(force){
   if(!cfg.backend)return Promise.resolve();
   if(rx.busy)return rx.busy;
   if(rx.list&&!force&&rx.at&&Date.now()-rx.at<30*60e3)return Promise.resolve();
   rx.busy=fetch(S.url('g_recipes')).then(r=>r.json()).then(j=>{if(j.error)throw new Error(j.error);
-      rx.list=j.recipes||[];rx.cats=j.cats||[];rx.old=j.old;rx.err='';rx.at=Date.now();
-      try{localStorage.setItem('fp-recipes',JSON.stringify({recipes:rx.list,cats:rx.cats}))}catch(e){}})
+      rx.list=j.recipes||[];rx.cats=j.cats||[];rx.old=j.old;rx.app=j.app||'';rx.err='';rx.at=Date.now();
+      try{localStorage.setItem('fp-recipes',JSON.stringify({recipes:rx.list,cats:rx.cats,app:rx.app}))}catch(e){}})
     .catch(e=>{const m=String(e.message||e);rx.err=/unknown action|bad key/.test(m)?tr('Update the Google script (new Groceries.gs) to browse recipes.','Aby przeglądać przepisy, zaktualizuj skrypt Google (nowy Groceries.gs).'):/fetch|network/i.test(m)?tr('Can’t reach Google right now.','Brak połączenia z Google.'):srvMsg(m)})
     .finally(()=>{rx.busy=null});
   return rx.busy;
 }
 setTimeout(()=>loadRecipes(),6000);
 const fmtTime=t=>t?' · '+esc(t):'';
-/* ---- variety: what's the main thing in a meal (from its name and Paprika categories) ---- */
+/* ---- variety: what's the main thing in a meal (from its name and categories) ---- */
 const TAGS=[['chicken',/chicken|poulet/],['beef',/beef|steak|burger|meatball|brisket|bolognese|chili(?! *lime)/],['pork',/pork|bacon|ham\b|sausage|chorizo|ribs|pulled pork/],
   ['fish',/fish|salmon|cod|halibut|tuna|trout|tilapia|snapper/],['seafood',/shrimp|prawn|scallop|crab|lobster|mussel|clam/],['turkey',/turkey/],['lamb',/lamb/],
   ['pasta',/pasta|spaghetti|penne|lasagn|macaroni|mac and cheese|noodle|linguine|fettuccine|ravioli|tortellini|gnocchi/],['rice',/risotto|fried rice|rice bowl|paella|biryani/],
@@ -1319,18 +1320,18 @@ function pickRecipe(onPick,opts){
   function draw(){
     if(!rx.list){$('#rxl').innerHTML=`<div class="emptyc">${rx.err?esc(rx.err):tr('Loading your recipes…','Wczytuję przepisy…')}</div>`;$('#rxc').innerHTML='';return}
     const favN=rx.list.filter(r=>r.fav).length;
-    $('#rxo').innerHTML=rx.old||!rx.cats.length?`<p class="hint" style="margin:0">${rx.cats.length?tr('Some categories are still being copied.','Część kategorii jeszcze się kopiuje.'):tr('Your Paprika categories haven’t been copied yet.','Kategorie z aplikacji Paprika nie zostały jeszcze skopiowane.')} <button type="button" class="btn" data-f data-rx="sync">${tr('Copy them now','Skopiuj teraz')}</button></p>`:'';
+    $('#rxo').innerHTML=rx.old||(!rx.cats.length&&rx.app!=='recipesage')?`<p class="hint" style="margin:0">${rx.cats.length?tr('Some categories are still being copied.','Część kategorii jeszcze się kopiuje.'):tr(`Your ${recApp()} categories haven’t been copied yet.`,`Kategorie z aplikacji ${recApp()} nie zostały jeszcze skopiowane.`)} <button type="button" class="btn" data-f data-rx="sync">${tr('Copy them now','Skopiuj teraz')}</button></p>`:'';
     if(near.length&&cat==='✨')$('#rxo').innerHTML+=`<p class="hint" style="margin:0">${tr('Picked to go with','Dobrane do:')} ${esc(near.filter(n=>Math.abs(n.off)<=1).map(n=>n.label+': '+n.name).join(' · ')||tr('the rest of the week','reszta tygodnia'))}</p>`;
     const badN=rx.list.filter(r=>messy(r.name)).length;
-    $('#rxc').innerHTML=(opts.near?[['✨',tr('✨ Good picks','✨ Dobry wybór'),'']]:[]).concat([['',tr('All','Wszystkie'),rx.list.length]]).concat(favN?[['★',tr('★ Favourites','★ Ulubione'),favN]]:[]).concat(rx.cats.map(c=>[c.name,c.name,c.n])).concat(badN?[['!',tr('⚠ Fix in Paprika','⚠ Do poprawy w Paprice'),badN]]:[])
+    $('#rxc').innerHTML=(opts.near?[['✨',tr('✨ Good picks','✨ Dobry wybór'),'']]:[]).concat([['',tr('All','Wszystkie'),rx.list.length]]).concat(favN?[['★',tr('★ Favourites','★ Ulubione'),favN]]:[]).concat(rx.cats.map(c=>[c.name,c.name,c.n])).concat(badN?[['!',tr('⚠ Fix in '+recApp(),'⚠ Nazwy do poprawy'),badN]]:[])
       .map(([v,l,n])=>`<button type="button" class="chip${v===cat?' on':''}" data-f data-cat="${esc(v)}">${esc(l)}<small>${n}</small></button>`).join('');
     const words=q.toLowerCase().split(/\s+/).filter(String);
     const hits=(cat==='✨'&&!words.length?goodPicks(near,opts.k):rx.list.filter(r=>(!cat||cat==='✨'||(cat==='★'?r.fav:cat==='!'?messy(r.name):r.cats.includes(cat)))&&words.every(w=>r.name.toLowerCase().includes(w))));
-    $('#rxl').innerHTML=(cat==='!'?'<div class="emptyc" style="grid-column:1/-1">'+tr('These recipe names are long captions or hashtags (often saved from Facebook). Rename them in the Paprika app and they’ll tidy up here after the next recipe sync.','Nazwy tych przepisów to długie opisy albo hashtagi (często zapisane z Facebooka). Zmień je w aplikacji Paprika, a po następnej synchronizacji przepisów poprawią się i tutaj.')+'</div>':'')
+    $('#rxl').innerHTML=(cat==='!'?'<div class="emptyc" style="grid-column:1/-1">'+tr(`These recipe names are long captions or hashtags (often saved from Facebook). Rename them in the ${recApp()} app and they’ll tidy up here after the next recipe sync.`,`Nazwy tych przepisów to długie opisy albo hashtagi (często zapisane z Facebooka). Zmień je w aplikacji ${recApp()}, a po następnej synchronizacji przepisów poprawią się i tutaj.`)+'</div>':'')
       +hits.map(r=>`<button type="button" class="item" data-f data-k="rx-${esc(r.id)}" data-rid="${esc(r.id)}"><span class="lbl"><span class="nm">${r.fav?'★ ':''}${esc(cleanName(r.name))}</span><small>${(n=>n?`<b style="color:#ffb020">${esc(n)}</b> · `:'')(near.length&&clashNote(r,near))}${messy(r.name)?'<span class="messy">'+tr('⚠ messy name','⚠ nazwa do poprawy')+' · </span>':''}${esc(r.cats.slice(0,2).join(', '))}${fmtTime(r.time)}</small></span></button>`).join('')
       ||`<div class="emptyc">${rx.old&&cat?tr('Categories show after the recipes are copied again (run syncRecipes in the Google script).','Kategorie pojawią się po ponownym skopiowaniu przepisów (uruchom syncRecipes w skrypcie Google).'):tr('No recipes match.','Brak pasujących przepisów.')}</div>`;
   }
-  draw();loadRecipes(rx.old||!rx.cats.length).then(()=>{if(M.contains(fm))draw()});
+  draw();loadRecipes(rx.old||(!rx.cats.length&&rx.app!=='recipesage')).then(()=>{if(M.contains(fm))draw()});
   fm.addEventListener('submit',e=>e.preventDefault());
   fm.elements.q.addEventListener('input',e=>{q=e.target.value.trim();draw()});
   fm.addEventListener('click',e=>{
@@ -1338,8 +1339,8 @@ function pickRecipe(onPick,opts){
     const r=e.target.closest('[data-rid]');if(r){const x=rx.list.find(y=>y.id===r.dataset.rid);close();onPick(Object.assign({},x,{name:cleanName(x.name)}));return}
     const b=e.target.closest('[data-rx]');if(b&&b.dataset.rx==='sync'){b.disabled=true;b.textContent=tr('Copying… (a minute or two)','Kopiuję… (minuta lub dwie)');
       fetch(cfg.backend,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a:'g_sync'})}).then(r=>r.json()).then(j=>{if(j.error)throw new Error(j.error);
-        rx.list=j.recipes;rx.cats=j.cats;rx.old=j.old;rx.at=Date.now();try{localStorage.setItem('fp-recipes',JSON.stringify({recipes:rx.list,cats:rx.cats}))}catch(e){}
-        toast(j.old?tr('Copied some, press again for the rest','Skopiowano część, naciśnij ponownie, aby pobrać resztę'):tr('Categories copied','Skopiowano kategorie'))}).catch(err=>toast(/unknown action/.test(err.message)?tr('Update the Google script first','Najpierw zaktualizuj skrypt Google'):tr('Could not reach Paprika','Brak połączenia z aplikacją Paprika')))
+        rx.list=j.recipes;rx.cats=j.cats;rx.old=j.old;rx.app=j.app||'';rx.at=Date.now();try{localStorage.setItem('fp-recipes',JSON.stringify({recipes:rx.list,cats:rx.cats,app:rx.app}))}catch(e){}
+        toast(j.old?tr('Copied some, press again for the rest','Skopiowano część, naciśnij ponownie, aby pobrać resztę'):tr('Categories copied','Skopiowano kategorie'))}).catch(err=>toast(/unknown action/.test(err.message)?tr('Update the Google script first','Najpierw zaktualizuj skrypt Google'):/RecipeSage/.test(err.message)?srvMsg(err.message):tr('Could not reach '+recApp(),'Brak połączenia z aplikacją '+recApp())))
         .finally(()=>{if(M.contains(fm))draw()});return}
     if(b){close();if(b.dataset.rx==='own')opts.typeOwn()}});
   setTimeout(()=>{const f=TOUCH?fm.elements.q:(fm.querySelector('[data-rid]')||fm.querySelector('[data-cat]')||fm.elements.q);f&&f.focus()},50);
@@ -1354,7 +1355,7 @@ async function showRecipe(id,acts){
   catch(e){if(!M.hidden)M.querySelector('.meta').textContent=/unknown action/.test(e.message)?tr('Update the Google script (new Groceries.gs) to see recipes.','Aby zobaczyć przepisy, zaktualizuj skrypt Google (nowy Groceries.gs).'):srvMsg(e.message||e);return}
   if(M.hidden)return;
   const ing=String(r.ing||'').split('\n').map(x=>x.trim()).filter(String);
-  M.innerHTML=`<form class="rv"><h3>${esc(cleanName(r.name))}${messy(r.name)?' <small style="color:#ffb020;font-size:1rem">'+tr('⚠ messy name in Paprika','⚠ nazwa do poprawy w aplikacji Paprika')+'</small>':''}</h3><div class="meta">${[r.time&&'⏱ '+esc(r.time),r.serv&&'🍽 '+esc(r.serv),r.cats.length&&esc(r.cats.join(', '))].filter(Boolean).join(' · ')}</div>
+  M.innerHTML=`<form class="rv"><h3>${esc(cleanName(r.name))}${messy(r.name)?' <small style="color:#ffb020;font-size:1rem">'+tr('⚠ messy name in '+recApp(),'⚠ nazwa do poprawy w aplikacji '+recApp())+'</small>':''}</h3><div class="meta">${[r.time&&'⏱ '+esc(r.time),r.serv&&'🍽 '+esc(r.serv),r.cats.length&&esc(r.cats.join(', '))].filter(Boolean).join(' · ')}</div>
     <div class="cols2"><div><label>${tr('Ingredients · tick what you need to buy','Składniki · zaznacz, co trzeba kupić')}</label><div class="ing">${ing.map((x,i)=>/:$/.test(x)&&x.length<40?`<b style="margin-top:.4rem">${esc(x)}</b>`:`<button type="button" class="chip" data-f data-k="ing-${i}" data-ing="${i}">${esc(x)}</button>`).join('')}</div></div>
       <div class="dir">${esc(r.dir||tr('No steps saved for this recipe.','Ten przepis nie ma zapisanych kroków.'))}</div></div>
     <div class="mbtns"><button type="button" class="btn pri" data-f data-rv="buy" disabled></button>${(acts||[]).map((a,i)=>`<button type="button" class="btn" data-f data-rv="a${i}">${esc(a.label)}</button>`).join('')}<button type="button" class="btn" data-f data-rv="close">${tr('Close','Zamknij')}</button></div></form>`;
@@ -1410,10 +1411,8 @@ async function mealsToList(ms){if(!ms.length){toast(tr('All planned meals are al
 /* ---- a meal was cleared or changed: offer to take the groceries it added off the list ----
    data.mealNeeds['day|k']={rid,note,t}: the note its To Do items carry, and everything it needs (also what was already on the list) */
 const mealRec=(day,k,rid)=>{const r=(data.mealNeeds||{})[day+'|'+k];return r&&r.rid===rid?r:null};
-/* same idea as norm_ in google/Groceries.gs: "2 large onions" and "3 onions" are the same thing */
-const grocKey=s=>String(s).toLowerCase().replace(/\(.*?\)/g,' ').replace(/^[\d\s.,/½¼¾x×-]+/,'')
-  .replace(/\b(cups?|tbsp|tsp|tablespoons?|teaspoons?|lbs?|pounds?|oz|ounces?|grams?|g|kg|ml|l|packs?|packages?|cans?|bunch(es)?|cloves?|of|fresh|large|small|medium)\b/g,' ')
-  .replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim().replace(/(es|s)$/,'');
+/* "2 large onions" and "3 onions" are the same thing: js/food.js, same as norm_ in google/Groceries.gs */
+const grocKey=FOOD.key;
 /* items on the list that this meal put there, leaving out anything another planned meal needs too */
 function mealGroc(old){
   const others=new Set(),t=dkey(new Date()),labs=(x,rec)=>[mealLab(x),...(x.day===t?[mealLab(x,true)]:[]),...(rec?[rec.note.slice(5)]:[])];
@@ -1456,24 +1455,31 @@ async function dropItems(list){
 const UNITS={g:['g',1,'g','gram','grams'],kg:['g',1000,'kg','kgs','kilo','kilos'],ml:['ml',1,'ml'],l:['ml',1000,'l','litre','litres','liter','liters'],
   tsp:['tsp',1,'tsp','teaspoon','teaspoons'],tbsp:['tsp',3,'tbsp','tablespoon','tablespoons'],cup:['tsp',48,'cup','cups'],oz:['oz',1,'oz','ounce','ounces'],lb:['oz',16,'lb','lbs','pound','pounds'],
   ...Object.fromEntries([['can','cans'],['tin','tins'],['jar','jars'],['bag','bags'],['box','boxes'],['pack','packs'],['package','packages'],['bottle','bottles'],['carton','cartons'],['container','containers'],['tub','tubs'],['loaf','loaves'],['bunch','bunches'],['head','heads'],['clove','cloves'],['dozen','dozen']].map(([a,b])=>[a,[a,1,a,b]]))};
+/* Polish units: the number of forms is 1, 2-4, 5+. A spoon of 15 ml is 3 teaspoons; the rest only add up with themselves. */
+const UNIT_PL={'łyżeczka':'łyżeczki łyżeczek łyżeczkę','łyżka':'łyżki łyżek łyżkę','szklanka':'szklanki szklanek szklankę','szczypta':'szczypty szczypt szczyptę','ząbek':'ząbki ząbków ząbka','puszka':'puszki puszek puszkę','opakowanie':'opakowania opakowań',
+  'pęczek':'pęczki pęczków pęczka','słoik':'słoiki słoików słoika','kostka':'kostki kostek kostkę','garść':'garści garści','plaster':'plastry plastrów plastra','plasterek':'plasterki plasterków plasterka','butelka':'butelki butelek butelkę','karton':'kartony kartonów kartonu',
+  'torebka':'torebki torebek torebkę','kromka':'kromki kromek kromkę','główka':'główki główek główkę'};
+Object.keys(UNIT_PL).forEach(u=>{const f=[u,...UNIT_PL[u].split(' ')];UNIT_PL[u]=f;UNITS[u]=[/^łyż/.test(u)?'łyż':u,u==='łyżka'?3:1,...new Set(f.map(FOOD.fold))]});
+UNITS.dag=['g',10,'dag','dkg','deko'];UNITS.g.push('gramy','gramow','grama');UNITS.kg.push('kilogram','kilogramy','kilogramow','kilograma');UNITS.l.push('litr','litry','litrow','litra');UNITS.ml.push('mililitr','mililitry','mililitrow');
 const UNIT_OF={};Object.keys(UNITS).forEach(u=>UNITS[u].slice(2).forEach(w=>UNIT_OF[w]=u));
 const FRAC={'½':1/2,'¼':1/4,'¾':3/4,'⅓':1/3,'⅔':2/3};
-const NUM='\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?(?:\\s*[½¼¾⅓⅔])?|[½¼¾⅓⅔]';
-const toNum=x=>x.replace(/([½¼¾⅓⅔])/,' $1').trim().split(/\s+/).reduce((a,y)=>a+(FRAC[y]||(y.includes('/')?y.split('/')[0]/(y.split('/')[1]||1):+y)),0);
+const NUM='\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+|,\\d{1,2}(?!\\d))?(?:\\s*[½¼¾⅓⅔])?|[½¼¾⅓⅔]';
+const toNum=x=>x.replace(',','.').replace(/([½¼¾⅓⅔])/,' $1').trim().split(/\s+/).reduce((a,y)=>a+(FRAC[y]||(y.includes('/')?y.split('/')[0]/(y.split('/')[1]||1):+y)),0);
 const fmtNum=(n,dec)=>{const w=Math.floor(n+.01),f=!dec&&Object.keys(FRAC).find(k=>Math.abs(n-w-FRAC[k])<.01);return f?(w||'')+f:String(Math.round(n*100)/100)};
 const LEAD_UNIT=new Set(Object.keys(UNIT_OF).map(w=>stem(w)));
 function stem(w){return w.replace(/(es|s)$/,'').replace(/e$/,'').replace(/y$/,'i')}
 /* Which items count as the same. It builds on grocKey, so two titles the script calls the same always match here too
    (g_add skips a title it thinks is already on the list). On top of that: apple = apples, "bag spinach" = spinach, "grated parmesan" = parmesan. */
-const PREP=/^(organic|boneless|skinless|chopped|grated|shredded|sliced|minced|peeled|ripe|lean|extra|and)$/;
+const PREP=/^(organic|boneless|skinless|chopped|grated|shredded|sliced|minced|peeled|ripe|lean|extra|and|drobno|grubo|i|(posiekan|start|pokrojon|obran|roztopion|ugotowan|przecisniet)(a|e|y|i|ej|ego|ych))$/;
 function mergeKey(t){const all=grocKey(t).split(' ').filter(Boolean);let w=all.filter(x=>!PREP.test(x)).map(stem);if(!w.length)w=all.map(stem);
   while(w.length>1&&LEAD_UNIT.has(w[0]))w.shift();return w.join(' ')}
 /* "500 g ground beef" -> {name:'ground beef',amt:[{n:500,u:'g'}]}. raw = an amount that can't be added up, kept as written ("2%", "2 x 398 ml") */
-function amount(t){const m=new RegExp('^('+NUM+')(?:\\s*(?:[-–]|to\\s)\\s*('+NUM+'))?(\\s*)(.*)$','i').exec(t);if(!m)return null;
-  let rest=m[4].replace(/^[x×]\s+(?=[a-z])/i,'');const n=toNum((m[2]||m[1]).trim());if(!(n>0&&isFinite(n)))return null;
-  const w=/^([a-z]+)\.?(?:\s+(?:of\s+)?(.*))?$/i.exec(rest),u=w&&UNIT_OF[w[1].toLowerCase()];
+const plNum=t=>t.replace(/^(ok\.|około)\s+/i,'').replace(/^półtor(a|ej)\s+/i,'1½ ').replace(/^pół\s+/i,'½ ').replace(/^ćwierć\s+/i,'¼ ');
+function amount(t){t=plNum(t);const m=new RegExp('^('+NUM+')(?:\\s*(?:[-–]|(?:to|do)\\s)\\s*('+NUM+'))?(\\s*)(.*)$','i').exec(t);if(!m)return null;
+  let rest=m[4].replace(/^[x×]\s+(?=\p{L})/iu,'').replace(/^szt(\.\s*|\s+|uk[aię]?\s+)(?=\p{L})/iu,'');const n=toNum((m[2]||m[1]).trim());if(!(n>0&&isFinite(n)))return null;
+  const w=/^(\p{L}+)\.?(?:\s+(?:of\s+)?(.*))?$/iu.exec(rest),u=w&&UNIT_OF[FOOD.fold(w[1])];
   if(u)return {n,u,rest:w[2]||'',word:w[1]};
-  if(rest&&(!/^[a-z]/i.test(rest)||(!m[3]&&rest===m[4])||/^[x×]\s*\d/i.test(rest)))return null;
+  if(rest&&(!/^\p{L}/u.test(rest)||(!m[3]&&rest===m[4])||/^[x×]\s*\d/i.test(rest)))return null;
   return {n,u:'',rest}}
 function parseItem(title){const t=String(title).replace(/\s+/g,' ').trim(),desc=[];let amt=[],raw='',body=t;
   const a=amount(t);
@@ -1481,22 +1487,33 @@ function parseItem(title){const t=String(title).replace(/\s+/g,' ').trim(),desc=
   else if(/^[\d½¼¾⅓⅔]/.test(t)){let r=t,p;
     do{p=r;r=r.replace(/^(?:[\d\s.,/½¼¾⅓⅔×%–-]+|x(?=[\s\d]))/i,'').replace(/^([a-z]+)\.?\s+(?=\S)/i,(m,w)=>UNIT_OF[w.toLowerCase()]?'':m)}while(r!==p&&r);
     if(r){body=r;raw=t.slice(0,t.length-r.length).trim()}}
-  else{const w=/^([a-z]+)\s+(?=\S)/i.exec(t),u=w&&UNIT_OF[w[1].toLowerCase()];if(u&&UNITS[u][0]===u&&!/^(g|ml|tsp|oz|clove)$/.test(u)){amt=[{n:1,u}];body=t.slice(w[0].length).replace(/^of\s+/i,'')}}  // "bag spinach"
+  else{const w=/^(\p{L}+)\s+(?=\S)/iu.exec(t),u=w&&UNIT_OF[FOOD.fold(w[1])];if(u&&(UNITS[u][0]===u||UNIT_PL[u])&&!/^(g|ml|tsp|oz|clove)$/.test(u)){amt=[{n:1,u}];body=t.slice(w[0].length).replace(/^of\s+/i,'')}}  // "bag spinach"
   const name=body.replace(/\(([^)]*)\)/g,(m,x)=>{const ps=x.split(/\s\+\s/).map(y=>amount(y.trim()));
     if(!amt.length&&!raw&&ps.every(y=>y&&!y.rest))amt=ps.map(y=>({n:y.n,u:y.u}));else if(x.trim())desc.push(x.trim());return ' '}).replace(/\s+/g,' ').trim();
   return {name:name||t,amt,raw,desc}}
 const PLURAL_NO=/(s|milk|bread|garlic|rice|butter|cheese|celery|lettuce|broccoli|corn|beef|chicken|pork|fish|salmon|cilantro|parsley|spinach|fruit|juice|sauce)$/i;
 const plural=s=>{const [h,...r]=s.split(',');return [PLURAL_NO.test(h)?h:/[^aeiou]y$/i.test(h)?h.slice(0,-1)+'ies':/(x|ch|sh|tomato|potato|mango)$/i.test(h)?h+'es':h+'s',...r].join(',')};
+/* Polish: the noun changes with the number, and its form after a unit (2 łyżki masła) differs from the one on its own */
+const PLCH=/[ąćęłńóśźż]/i,plish=t=>PLCH.test(t)||FOOD.key(t).split(' ').some(w=>FOOD.forms(w)&&w!=='banana')||!!UNIT_PL[(parseItem(t).amt[0]||{}).u];
+const plClass=n=>plu(n,0,1,2);
+function plCount(n,ps){const named=ps.map(p=>p.name),f=named.map(x=>FOOD.forms(x)).find(Boolean);
+  if(f)return fmtNum(n)+' '+f[plClass(n)];
+  const same=ps.find(p=>p.amt.length&&!p.amt[0].u&&plClass(p.amt[0].n)===plClass(n));
+  return same?fmtNum(n)+' '+same.name:named[0]+' ('+fmtNum(n)+')'}
 function mergeTitle(titles){
+  const pol=titles.some(plish);
   if(new Set(titles.map(t=>t.toLowerCase().trim())).size===1&&!parseItem(titles[0]).amt.length)return titles[0];
   const ps=titles.map(parseItem),fams={};
   ps.forEach(p=>p.amt.forEach(({n,u})=>{const [fam,k]=UNITS[u]||['',1],f=fams[fam]||(fams[fam]={sum:0,u,k,small:u,sk:k});f.sum+=n*k;if(k>f.k){f.k=k;f.u=u}if(k<f.sk){f.sk=k;f.small=u}}));
   const parts=Object.keys(fams).map(x=>{const f=fams[x];let n=f.sum/f.k,u=f.u;
-    if(x==='tsp'&&Math.abs(n*12-Math.round(n*12))>.01){n=f.sum/f.sk;u=f.small}  // 18 tbsp, not 1.13 cups
-    return {n,s:fmtNum(n,x==='g'||x==='ml')+(u?' '+(['g','ml','tsp','oz'].includes(x)&&u!=='cup'?u:n>1?UNITS[u][3]:u):''),count:!u}});
-  let names=ps.map(p=>p.name);if(new Set(names.map(n=>stem(n.toLowerCase()))).size>1)names=names.map(n=>n.replace(/\b(large|small|medium)\s+/i,''));
+    if((x==='tsp'||x==='łyż')&&Math.abs(n*12-Math.round(n*12))>.01){n=f.sum/f.sk;u=f.small}  // 18 tbsp, not 1.13 cups
+    return {n,s:(pol?s=>s.replace('.',','):s=>s)(fmtNum(n,x==='g'||x==='ml'))+(u?' '+(UNIT_PL[u]?UNIT_PL[u][plClass(n)]:['g','ml','tsp','oz'].includes(x)&&u!=='cup'?u:n>1?UNITS[u][3]:u):''),count:!u}});
+  let names=ps.map(p=>p.name);if(new Set(names.map(n=>stem(n.toLowerCase()))).size>1)names=names.map(n=>n.replace(/\b(large|small|medium)\s+/i,'').replace(/^(duż|mał|średni)\p{L}*\s+/iu,''));
+  if(pol)names.forEach((n,i)=>{ps[i].name=n});
   let name=names.reduce((a,b)=>b.length>a.length?b:a);
   const raws=[...new Set(ps.map(p=>p.raw).filter(Boolean))],all=[...parts.map(p=>p.s),...raws],desc=[...new Set(ps.flatMap(p=>p.desc))].map(d=>` (${d})`).join('');
+  if(pol&&parts.length===1&&!raws.length){if(parts[0].count)return plCount(parts[0].n,ps)+desc;
+    name=ps.filter(p=>p.amt.length).map(p=>p.name).reduce((a,b)=>b.length>a.length?b:a)}
   if(parts.length===1&&!raws.length)return parts[0].s+' '+(!parts[0].count?name:parts[0].n>1?plural(name):ps.find(p=>p.amt.length).name)+desc;
   return name+(all.length?` (${all.join(' + ')})`:'')+desc}
 /* The note of a merged item is "For: Tacos (Tue dinner), Chili (Wed dinner)", plus "added by hand" when one of them wasn't for a meal */

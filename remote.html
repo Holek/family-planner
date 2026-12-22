@@ -72,7 +72,7 @@ p.mut{margin:6px 0 0;font-size:13px;color:var(--mut)}
       <label data-pl="Gwiazdki">Stars</label><div class="chips" id="aPts"><button data-p="1" class="on">1 ⭐</button><button data-p="2">2 ⭐</button><button data-p="3">3 ⭐</button><button data-p="5">5 ⭐</button></div></div>
     <div id="fMeal" hidden><label data-pl="Który posiłek">Which meal</label><div class="chips" id="aMeal"><button data-m="b" data-pl="🥣 Śniadanie">🥣 Breakfast</button><button data-m="l" data-pl="🥪 Obiad">🥪 Lunch</button><button data-m="d" class="on" data-pl="🍝 Kolacja">🍝 Dinner</button></div>
       <label for="aDay" data-pl="Dzień">Day</label><input type="date" id="aDay">
-      <div class="rxp" id="rxp"><label data-pl="📖 Albo wybierz przepis z aplikacji Paprika">📖 Or pick one of your Paprika recipes</label>
+      <div class="rxp" id="rxp"><label data-pl="📖 Albo wybierz przepis">📖 Or pick one of your recipes</label>
         <div style="display:flex;gap:8px"><input id="rxq" placeholder="Search recipes" data-pl-ph="Szukaj przepisów" autocomplete="off" enterkeyhint="search"><button type="button" id="rxr" style="flex:none">🎲</button></div>
         <div class="rxc" id="rxc"></div><div class="rxl" id="rxl"><span class="mut" data-pl="Wczytuję przepisy…">Loading your recipes…</span></div></div>
       <div class="rxsel" id="rxsel" hidden><span id="rxn"></span><button type="button" id="rxx" data-pl="✕ To nie przepis">✕ Not a recipe</button></div></div>
@@ -118,7 +118,7 @@ function status(ok,txt){$('#st').classList.toggle('ok',ok);$('#st span').textCon
 document.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)send(b.dataset.c)});
 $('#typeF').addEventListener('submit',e=>{e.preventDefault();const v=$('#typeI').value;send('t:'+v);$('#typeI').value='';$('#typeI').blur()});
 /* ---------- Add form: builds the item here and sends it to the TV, which saves it ---------- */
-/* Paprika recipes come straight from the family's Google script (its address is in this page's link) */
+/* Recipes come straight from the family's Google script (its address is in this page's link) */
 const P=new URLSearchParams(rest),SCRIPT=P.get('s')&&P.get('k')?'https://script.google.com/macros/s/'+P.get('s')+'/exec?k='+encodeURIComponent(P.get('k')):'';
 if(SCRIPT){const g=$('#groc');g.href='groceries.html#b='+encodeURIComponent(SCRIPT)+(PL?'&l=pl':'');g.hidden=false}
 const RX={list:null,cats:[],cat:'',err:'',rid:''};

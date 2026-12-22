@@ -110,9 +110,9 @@ To disconnect a calendar, its owner stops sharing it in Google Calendar, or you 
 
 Already using the planner? Paste the new `Code.gs` over the old one, keep your `KEY`, fill in the lists and deploy a new version.
 
-## Groceries: shopping list, fridge photo, Paprika recipes
+## Groceries: shopping list, fridge photo, recipes
 
-The 🛒 Groceries tab shows your grocery list on the TV. The list lives in Google Tasks or Microsoft To Do; you choose one. On a phone, `groceries.html` (scan the “Scan me” code at the top of the TV, then tap 🛒 Grocery list) lets you photograph the fridge, see what's there, pick recipes from Paprika that use it, and add what's missing to the list, with the recipe name on each item.
+The 🛒 Groceries tab shows your grocery list on the TV. The list lives in Google Tasks or Microsoft To Do; you choose one. On a phone, `groceries.html` (scan the “Scan me” code at the top of the TV, then tap 🛒 Grocery list) lets you photograph the fridge, see what's there, pick recipes of yours that use it, and add what's missing to the list, with the recipe name on each item.
 
 Everything goes through your Google script, so passwords and keys stay in your Google account. None of them are in this repo or on the TV.
 
@@ -141,7 +141,25 @@ Do this before step 5 (Redeploy). To go back to Microsoft To Do later, run `useM
 
 If you add the Redirect URI after registering: **Authentication**, then **Add a platform**, then **Web**. The client secret expires (up to 2 years); when it does, make a new one and update `MS_CLIENT_SECRET`.
 
-**3. Paprika (2 minutes)**
+**3. Recipes: Paprika or RecipeSage**
+
+Choose one. The planner copies the recipes into `family-planner-recipes.json` in your Drive.
+
+*[RecipeSage](https://recipesage.com), from a file (3 minutes, no password)*
+1. In RecipeSage, open **Settings**, then **Export**, and export as **JSON-LD**. Save the `.json` file in Google Drive.
+2. In the script editor, run `importRecipeSage`. It uses the newest export in your Drive.
+3. Run `installRecipeSync`. When you put a newer export in Drive, the planner reads it the next night.
+
+*RecipeSage, synced every night*
+1. Add script properties `RECIPESAGE_EMAIL` and `RECIPESAGE_PASSWORD`. If you sign in to RecipeSage with Google or Apple, set a password there first.
+2. Run `connectRecipeSage`. It signs in, keeps a token and deletes the password from the script properties.
+3. Run `syncRecipes`, then `installRecipeSync`.
+
+The script only reads recipes, but RecipeSage has no read-only sign-in: whoever has the token can also change or delete recipes and change the account. To limit that, you can try a second RecipeSage account that is friends with yours, share your recipes with friends only, connect the second account, and set `RECIPESAGE_FRIENDS` to `yes`. The nightly sync follows RecipeSage's public API description, but it hasn't been tried with a real account yet. If it fails, use the file.
+
+RecipeSage has no favourites, so give a recipe the label `Ulubione` or `Favourites` (or set another one in `FAVOURITE_LABEL`). Other labels become categories. `disconnectRecipeSage` deletes the token from the script, and `usePaprika` switches back.
+
+*Paprika (2 minutes)*
 1. In Paprika, make sure cloud sync is on.
 2. Add script properties `PAPRIKA_EMAIL` and `PAPRIKA_PASSWORD`.
 3. Run `syncRecipes`. It copies recipe names and ingredients into `family-planner-recipes.json` in your Drive, a few at a time. If the log says some are still left, run it again. Then run `installRecipeSync` so it refreshes every night.
@@ -152,7 +170,9 @@ If you add the Redirect URI after registering: **Authentication**, then **Add a 
 
 **Merging duplicates:** 🔀 **Merge duplicate groceries** on the Meals tab finds items that are the same thing ("2 onions" and "3 onions"), shows what they would become ("5 onions"), and lets you untick any that shouldn't be merged. Afterwards it shows a report of what was merged. Amounts that can't be added up are kept side by side, like "onions (2 + 1 cup)". The old items are ticked off, so they're under Completed in the list app. If a merged item is for several meals, clearing one meal leaves it on the list.
 
-After updating `Groceries.gs` to this version, run `syncRecipes` once (it re-copies every recipe to pick up categories and steps).
+After updating `Groceries.gs` from a version without categories, run `syncRecipes` once (it re-copies every recipe to pick up categories and steps).
+
+**Polish ingredients:** the planner knows that "1 cebula", "2 cebule" and "pół cebuli" are the same thing, and adds up Polish units (łyżka, szklanka, ząbek, dag). It has a list of about a hundred common foods. Words outside it match only when they are written the same way. A screen in Polish also asks Claude for Polish shopping items, and gets Polish starting lists for "Always in stock" and `STAPLES` until you make your own.
 
 Paprika has no official way in, so this uses the same sync its apps use, read only. If Paprika ever changes that and it stops working: in Paprika, export all recipes, put the `.paprikarecipes` file in Google Drive, and run `importPaprikaExport`.
 
@@ -242,8 +262,9 @@ The app's source is in `tv/app` (build with `tv/app/build.sh`, same method as Sn
 - `index.html`: the whole app
 - `remote.html`: the phone remote
 - `js/i18n.js`: languages, dates and number formats for every page
+- `js/food.js`: which grocery items are the same thing, in English and Polish
 - `js/qrcode.js`: QR code generator (MIT, Kazuhiko Arase), same file as Snowglass
 - `google/Code.gs`: the Google Apps Script backend
-- `google/Groceries.gs`: the groceries part of the backend (Google Tasks or Microsoft To Do, Paprika, Claude)
+- `google/Groceries.gs`: the groceries part of the backend (Google Tasks or Microsoft To Do, Paprika or RecipeSage, Claude)
 - `groceries.html`: the phone page for the grocery list and fridge-photo dinner ideas
 - `tv/`: install scripts (Windows, Linux and Mac) and the Android TV app (`FamilyPlannerTV.apk`, source in `tv/app`)

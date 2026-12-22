@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title data-pl="Zakupy i pomysły na obiad">Groceries and dinner ideas</title>
 <script src="js/i18n.js"></script>
+<script src="js/food.js"></script>
 <style>
 :root{--bg:#0e1622;--panel:#16212f;--panel2:#1c2a3b;--line:rgba(255,255,255,.12);--txt:#eef3f8;--mut:#93a4b8;--acc:#ffd166;--focus:#5cc8ff;--ok:#36e06a}
 *{box-sizing:border-box}
@@ -70,7 +71,7 @@ li.chk .tag.low{background:rgba(255,176,32,.2);color:#ffcf70}li.chk .tag.missing
   </section>
 
   <section class="card"><h2 data-pl="📸 Co jest w lodówce">📸 Fridge check</h2>
-    <p class="mut" style="margin-top:0" data-pl="Zrób zdjęcie lodówki (i spiżarni, jeśli chcesz). Potem przygotuj listę zakupów z produktów, które zawsze masz w domu, i z zaplanowanych posiłków albo znajdź pomysły na obiad w aplikacji Paprika.">Take a photo of the fridge (and the pantry if you like). Then make a shopping list from your always-stocked items and the meals you've planned, or get dinner ideas from Paprika.</p>
+    <p class="mut" style="margin-top:0" data-pl="Zrób zdjęcie lodówki (i spiżarni, jeśli chcesz). Potem przygotuj listę zakupów z produktów, które zawsze masz w domu, i z zaplanowanych posiłków albo znajdź pomysły na obiad w swoich przepisach.">Take a photo of the fridge (and the pantry if you like). Then make a shopping list from your always-stocked items and the meals you've planned, or get dinner ideas from your recipes.</p>
     <div class="thumbs" id="thumbs"></div>
     <div class="row">
       <label class="btn"><input type="file" id="cam" accept="image/*" capture="environment" hidden><span data-pl="📷 Zrób zdjęcie">📷 Take photo</span></label>
@@ -124,7 +125,7 @@ if(!backend){$('#setup').hidden=false;$('#listC').hidden=true;document.querySele
 
 const url=a=>backend+(backend.includes('?')?'&':'?')+'a='+a;
 async function get(a){const r=await fetch(url(a));const j=await r.json();if(j.error)throw new Error(j.error);return j}
-async function post(body){const r=await fetch(backend,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const j=await r.json();if(j.error)throw new Error(j.error);return j}
+async function post(body){if(PL)body.lang='pl';const r=await fetch(backend,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const j=await r.json();if(j.error)throw new Error(j.error);return j}
 function msg(t,ok){const m=$('#msg');m.hidden=!t;m.className='msg'+(ok?' ok':'');m.innerHTML=t||'';if(t)m.scrollIntoView({behavior:'smooth',block:'nearest'})}
 function busy(b,on,label){if(on){b.dataset.t=b.innerHTML;b.innerHTML='<span class="spin"></span> '+(label||tr('Working…','Chwileczkę…'));b.disabled=true}else{b.innerHTML=b.dataset.t||b.innerHTML;b.disabled=false}}
 const fixErr=e=>{const m=String(e.message||e);return /bad key|unknown action/.test(m)?tr('The Google script needs updating: add Groceries.gs and redeploy (see README, "Groceries").','Trzeba zaktualizować skrypt Google: dodaj Groceries.gs i wdróż go ponownie (opis w README, sekcja „Groceries”).'):esc(srvMsg(m))};
@@ -183,7 +184,7 @@ async function suggest(more){const b=more?$('#moreB'):$('#sugB');busy(b,true,tr(
   try{const j=await post({a:'g_suggest',have:have.filter(h=>h.on).map(h=>h.t.replace(/\?$/,'')),wish:[$('#wish').value.trim(),PL&&'Write the reason for each recipe in Polish.'].filter(Boolean).join('. '),skip:more?shown:[]});
     if(!more)shown=[];j.recipes.forEach(r=>{r.on=false;shown.push(r.id)});
     recs=more?recs.filter(r=>r.on).concat(j.recipes):j.recipes;
-    $('#recN').textContent=tr(`from ${j.total} in Paprika`,`z ${j.total} w aplikacji Paprika`);drawRecs();$('#recC').hidden=false;if(!more)$('#recC').scrollIntoView({behavior:'smooth'});
+    $('#recN').textContent=(app=>tr(`from ${j.total} in ${app}`,`z ${j.total} w aplikacji ${app}`))(j.app==='recipesage'?'RecipeSage':'Paprika');drawRecs();$('#recC').hidden=false;if(!more)$('#recC').scrollIntoView({behavior:'smooth'});
     if(!j.recipes.length)msg(tr('No good matches. Try adding more of what you have, or a different mood.','Nic dobrze nie pasuje. Dopisz więcej produktów, które masz, albo zmień to, na co masz ochotę.'))}
   catch(err){msg(fixErr(err))}finally{busy(b,false)}}
 $('#sugB').addEventListener('click',()=>suggest(false));
@@ -197,7 +198,7 @@ $('#recs').addEventListener('change',e=>{const i=e.target.dataset.r;if(i==null)r
 
 /* ---------- to buy ---------- */
 let buy=[];
-const key=s=>s.toLowerCase().replace(/\(.*?\)/g,'').replace(/^[\d\s.,/½¼¾x×-]+/,'').replace(/\b(cups?|tbsp|tsp|lbs?|oz|g|kg|ml|cans?|of)\b/g,'').replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim().replace(/(es|s)$/,'');
+const key=FOOD.key;
 function drawBuy(){
   const picked=recs.filter(r=>r.on),m=new Map();
   picked.forEach(r=>r.buy.forEach(t=>{const k=key(t);const x=m.get(k);if(x){if(!x.for.includes(r.name))x.for.push(r.name)}else m.set(k,{t,for:[r.name],on:true})}));
@@ -224,7 +225,7 @@ const dk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Strin
 function drawStock(){$('#stockN').textContent=PL?its(stock.length):stock.length+' items';
   $('#stock').innerHTML=stock.map((x,i)=>`<span>${esc(x)}<button type="button" data-sx="${i}" aria-label="${tr('Remove','Usuń')}">✕</button></span>`).join('')||`<span class="mut">${tr('Nothing yet','Jeszcze nic')}</span>`}
 async function saveStock(){try{const j=await post({a:'g_stock_set',items:stock});stock=j.items}catch(e){msg(fixErr(e))}drawStock()}
-get('g_stock').then(j=>{stock=j.items;drawStock()}).catch(()=>{$('#stockD').hidden=true});
+get('g_stock'+(PL?'&lang=pl':'')).then(j=>{stock=j.items;drawStock()}).catch(()=>{$('#stockD').hidden=true});
 $('#stock').addEventListener('click',e=>{const b=e.target.closest('[data-sx]');if(!b)return;stock.splice(+b.dataset.sx,1);saveStock()});
 $('#stockF').addEventListener('submit',e=>{e.preventDefault();const v=$('#stockI').value.trim();if(!v)return;$('#stockI').value='';
   if(!stock.some(x=>x.toLowerCase()===v.toLowerCase()))stock.push(v);saveStock()});
