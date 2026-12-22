@@ -30,6 +30,9 @@ ol{margin:6px 0;padding-left:22px}
 
   <div class="step"><h2><span class="n">1</span>Copy your script</h2>
     <p>This makes a private key for your family and puts it into the script for you.</p>
+    <p><b>Which calendars can your family see and change?</b> Type the exact names from Google Calendar, with commas between them. Everyone with your family link can add, change and delete events in the second list, so put only shared family calendars there.</p>
+    <p><label>Show on the planner (empty = every calendar ticked in Google Calendar)<input id="show" placeholder="Family, School" autocomplete="off"></label></p>
+    <p><label>Family can change (these also show)<input id="edit" placeholder="Family" autocomplete="off"></label></p>
     <div class="row"><button id="copy">📋 Copy my script</button><span id="cmsg"></span></div>
     <p style="margin-top:10px">Your key: <code id="key">…</code> (it’s also inside the copied script; you don’t need to write it down).</p></div>
 
@@ -61,8 +64,10 @@ if(!key){key=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>'abcdefghi
 $('#key').textContent=key;
 $('#copy').onclick=async()=>{const m=$('#cmsg');m.textContent='…';
   try{let t=await (await fetch('google/Code.gs',{cache:'no-store'})).text();t=t.replace("const KEY = 'change-me-to-a-long-random-word';","const KEY = '"+key+"';");
-    if(!t.includes(key))throw new Error('key');await navigator.clipboard.writeText(t);m.className='ok';m.textContent='✅ Copied. Now paste it in step 2.'}
-  catch(e){m.className='err';m.textContent='Couldn’t copy automatically. Open google/Code.gs from the guide and change the KEY line to your key.'}};
+    if(!t.includes(key))throw new Error('key');
+    [['SHOW_CALENDARS','#show'],['EDIT_CALENDARS','#edit']].forEach(([n,q])=>{const l=$(q).value.split(',').map(x=>x.trim()).filter(Boolean),a='const '+n+' = [];';if(!t.includes(a))throw new Error(n);t=t.replace(a,()=>'const '+n+' = '+JSON.stringify(l)+';')});
+    await navigator.clipboard.writeText(t);m.className='ok';m.textContent='✅ Copied. Now paste it in step 2.'}
+  catch(e){m.className='err';m.textContent='Couldn’t copy automatically. Open google/Code.gs from the guide, change the KEY line to your key, and fill in SHOW_CALENDARS and EDIT_CALENDARS.'}};
 $('#open').onclick=()=>{const u=$('#url').value.trim().replace(/\?.*$/,''),m=$('#omsg');
   if(!/^https:\/\/script\.google(usercontent)?\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){m.className='err';m.textContent='That doesn’t look right. It should start with https://script.google.com/macros/s/ and end in /exec.';return}
   location.href='index.html#b='+encodeURIComponent(u+'?k='+key)};

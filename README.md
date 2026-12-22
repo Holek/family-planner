@@ -75,6 +75,30 @@ Keep the URL with the key private: anyone with it can read the calendar events a
 
 If you change `Code.gs` later: Deploy > Manage deployments > Edit > Version: New version, so the same URL keeps working.
 
+## Family calendars: connect, add and change events
+
+Needs Option B (the Google script). With Option A, calendars stay read-only.
+
+**What the family can change** is set at the top of `Code.gs` (`setup.html` fills these in for you):
+
+- `SHOW_CALENDARS`: names of your calendars to show. Empty means every ticked calendar.
+- `EDIT_CALENDARS`: names of your calendars where the planner can add, change and delete events. Empty means none.
+- `ALLOW_JOIN`: whether family members can connect their own Google Calendar. On by default.
+
+**To add someone:**
+
+1. Send them the invite: ⚙ → 📨 Invite family. It opens the planner on their phone, already signed in, and asks who they are.
+2. If they use Google Calendar, the next screen shows how to share it with the family account (*Make changes to events*) and checks that it worked. Their events then show in their column. This is also in ⚙ → 🤝 Connect my calendar.
+3. If they don't, they press Cancel. They can still add events to a shared calendar and use chores, to dos, meals, notes and groceries.
+
+**Events:** press **+ Add event** on Today or Week, or ＋ Add new → Event. Press an event to change or delete it. For a repeating event, only that day changes. Someone without their own calendar (a child, for example) gets events in their column when their name is in the title.
+
+To disconnect a calendar, its owner stops sharing it in Google Calendar, or you untick it in the family account.
+
+**Good to know:** everyone uses the same family link, so anyone who has it can change these calendars. The planner doesn't record who made a change. If two people change lists at the same moment, both changes are kept. If they change the same thing, the last one saved wins.
+
+Already using the planner? Paste the new `Code.gs` over the old one, keep your `KEY`, fill in the lists and deploy a new version.
+
 ## Groceries: To Do list, fridge photo, Paprika recipes
 
 The 🛒 Groceries tab shows your Microsoft To Do grocery list on the TV. On a phone, `groceries.html` (scan the “Scan me” code at the top of the TV, then tap 🛒 Grocery list) lets you photograph the fridge, see what's there, pick recipes from Paprika that use it, and add what's missing to the To Do list, with the recipe name on each item.

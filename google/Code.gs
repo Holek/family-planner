@@ -17,6 +17,15 @@ const FILE_NAME = 'family-planner-data.json';
 const ONLY_TICKED = true;
 // Whole calendars to leave out (exact names as shown in Google Calendar).
 const SKIP_CALENDARS = ['Wife'];
+// Name the calendars to show, e.g. ['Family', 'School']. Empty = every ticked calendar. Calendars that family
+// members connect themselves (see ALLOW_JOIN) always show.
+const SHOW_CALENDARS = [];
+// ---- What the family can change. Anyone with your family link can do this, so only list shared family calendars. ----
+// Exact names of calendars where the planner can add, change and delete events. Empty = none of yours.
+const EDIT_CALENDARS = [];
+// Let family members connect their own Google Calendar from the planner. They share it with this account first.
+// Connected calendars can be changed from the planner too.
+const ALLOW_JOIN = true;
 // Events whose title, description or location contains any of these words are left out (not case sensitive).
 const PRIVATE_WORDS = ['surprise', 'secret', 'private', 'confidential', 'gift', 'present for', 'sex', 'sexual',
   'intimate', 'romantic', 'date night', 'adult', 'therapy', 'counselling', 'counseling', 'lawyer', 'divorce',
@@ -38,10 +47,17 @@ function doPost(e) {
   if (!ok_(e)) return json_({ error: 'bad key' });
   const body = JSON.parse(e.postData.contents || '{}');
   if (body.a && String(body.a).indexOf('g_') === 0) return json_(groceryPost_(body)); // Groceries.gs
+  if (body.a && String(body.a).indexOf('ev_') === 0) return json_(eventPost_(body));
+  if (body.a === 'cal_join') return json_(joinCalendar_(body));
   if (!body.data || !body.data.members) return json_({ error: 'nothing to save' });
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
+    // base = the version this screen started from. If another screen saved since, send that version back to be merged.
+    if (body.base != null) {
+      const cur = load_();
+      if (cur.members && (cur.rev || 0) !== +body.base) return json_({ conflict: true, data: cur });
+    }
     body.data.rev = body.data.rev || Date.now();
     file_().setContent(JSON.stringify(body.data));
     return json_({ ok: true, rev: body.data.rev });
@@ -64,17 +80,87 @@ function events_(days, from) {
   let start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - 7);
   let end = new Date(start.getTime() + (days + 8) * 864e5);
   if (/^\d{4}-\d\d-\d\d$/.test(from || '')) { const p = from.split('-'); start = new Date(+p[0], +p[1] - 1, +p[2]); end = new Date(start.getTime() + days * 864e5); }
-  const cals = CalendarApp.getAllCalendars().filter(c => !c.isHidden() && (!ONLY_TICKED || c.isSelected()) && SKIP_CALENDARS.indexOf(c.getName()) < 0);
-  const out = [];
-  cals.forEach(c => c.getEvents(start, end).forEach(ev => { if (hidden_(ev)) return; out.push({
-    title: ev.getTitle(),
-    start: ev.getStartTime().toISOString(),
-    end: ev.getEndTime().toISOString(),
-    allDay: ev.isAllDayEvent(),
-    cal: c.getName(),
-    loc: ev.getLocation()
-  }); }));
-  return { calendars: cals.map(c => c.getName()), events: out };
+  const joined = joined_(), cals = CalendarApp.getAllCalendars().filter(c => shown_(c, joined)), out = [], edit = [];
+  cals.forEach(c => {
+    const name = c.getName(), cid = c.getId(), can = canEdit_(c, joined);
+    if (can) edit.push({ id: cid, name: name });
+    c.getEvents(start, end).forEach(ev => {
+      if (hidden_(ev)) return;
+      const o = { title: ev.getTitle(), start: ev.getStartTime().toISOString(), end: ev.getEndTime().toISOString(),
+        allDay: ev.isAllDayEvent(), cal: name, loc: ev.getLocation() };
+      // Every day of a repeating event has the same id, so the start time says which one it is.
+      if (can) { o.id = ev.getId(); o.cid = cid; o.at = ev.getStartTime().getTime(); if (ev.isRecurringEvent()) o.rep = true; }
+      out.push(o);
+    });
+  });
+  return { calendars: cals.map(c => c.getName()), events: out, edit: edit, hub: ALLOW_JOIN ? CalendarApp.getDefaultCalendar().getId() : '' };
+}
+
+/* ---------- Family calendars: which ones show, which ones can be changed ---------- */
+function joined_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('JOINED_CALENDARS') || '[]'); } catch (err) { return []; }
+}
+function shown_(c, joined) {
+  const name = c.getName();
+  if (c.isHidden() || (ONLY_TICKED && !c.isSelected()) || SKIP_CALENDARS.indexOf(name) >= 0) return false;
+  return !SHOW_CALENDARS.length || SHOW_CALENDARS.indexOf(name) >= 0 || EDIT_CALENDARS.indexOf(name) >= 0 || joined.indexOf(c.getId()) >= 0;
+}
+function canEdit_(c, joined) { return EDIT_CALENDARS.indexOf(c.getName()) >= 0 || (ALLOW_JOIN && joined.indexOf(c.getId()) >= 0); }
+
+/* A family member shared their calendar with this account: subscribe to it and let the planner change it. */
+function joinCalendar_(b) {
+  if (!ALLOW_JOIN) return { error: 'This planner does not accept new calendars. Ask the person who set it up.' };
+  const id = String(b.id || '').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(id)) return { error: 'Type the full address of the calendar, for example name@gmail.com.' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const joined = joined_();
+    let c = CalendarApp.getCalendarById(id);
+    // A calendar that was already in this account stays under its owner's control. The link alone must not open it.
+    if (c && !canEdit_(c, joined)) return { error: 'The family account already has this calendar. The person who set up the planner must add its name to EDIT_CALENDARS in the script.' };
+    if (!c) {
+      try { c = CalendarApp.subscribeToCalendar(id, { selected: true, hidden: false }); } catch (err) { c = null; }
+      if (!c) return { error: 'The planner cannot see this calendar yet. Share it with the address above, wait a minute, then try again.' };
+    }
+    if (joined.indexOf(c.getId()) < 0) PropertiesService.getScriptProperties().setProperty('JOINED_CALENDARS', JSON.stringify(joined.concat(c.getId())));
+    return { ok: true, name: c.getName() };
+  } finally { lock.releaseLock(); }
+}
+
+/* ev_add, ev_edit, ev_del. Timed events: start, end (ISO). All-day events: day, endDay (yyyy-mm-dd, endDay included). */
+function eventPost_(b) {
+  const c = CalendarApp.getCalendarById(String(b.cid || '')), joined = joined_();
+  if (!c || !shown_(c, joined) || !canEdit_(c, joined)) return { error: 'The planner cannot change this calendar.' };
+  let ev = null;
+  if (b.a !== 'ev_add') {
+    const at = +b.at;
+    ev = at ? c.getEvents(new Date(at - 6e4), new Date(at + 6e4)).filter(x => x.getId() === b.id && x.getStartTime().getTime() === at && !hidden_(x))[0] : null;
+    if (!ev) return { error: 'This event was moved or deleted. The planner will load the calendar again.', gone: true };
+  }
+  try {
+    if (b.a === 'ev_del') { ev.deleteEvent(); return { ok: true }; }
+    if (b.a !== 'ev_add' && b.a !== 'ev_edit') return { error: 'unknown action' };
+    const title = String(b.title || '').trim().slice(0, 300), loc = String(b.loc || '').trim().slice(0, 300);
+    if (!title) return { error: 'Type a name for the event.' };
+    const s = b.allDay ? day_(b.day, 0) : new Date(b.start), e = b.allDay ? day_(b.endDay || b.day, 1) : new Date(b.end);
+    if (!(+s < +e)) return { error: 'The event must end after it starts.' };
+    if (!ev) ev = b.allDay ? c.createAllDayEvent(title, s, e, { location: loc }) : c.createEvent(title, s, e, { location: loc });
+    else {
+      if (ev.getTitle() !== title) ev.setTitle(title);
+      if ((ev.getLocation() || '') !== loc) ev.setLocation(loc);
+      if (b.allDay) ev.setAllDayDates(s, e);
+      else if (ev.isAllDayEvent() || +ev.getStartTime() !== +s || +ev.getEndTime() !== +e) ev.setTime(s, e);
+    }
+    return { ok: true, hidden: hidden_(ev) };
+  } catch (err) {
+    return { error: 'Google did not accept the change. Check that the calendar is shared with “Make changes to events”. (' + err.message + ')' };
+  }
+}
+/* yyyy-mm-dd plus some days, as midnight in the script's time zone */
+function day_(s, plus) {
+  const p = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || '');
+  return p ? new Date(+p[1], +p[2] - 1, +p[3] + plus) : new Date(NaN);
 }
 
 function hidden_(ev) {

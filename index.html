@@ -85,6 +85,8 @@ main{flex:1;min-height:0;padding:.6rem 2rem 1.4rem;overflow:auto}
 .tev{display:flex;align-items:center;gap:.6rem;padding:.65rem .75rem;border-radius:.8rem;background:var(--tint);border:1px solid var(--line);border-left:.3rem solid var(--c);margin-bottom:.5rem;font-size:1.2rem;font-weight:600}
 .tev .tm{flex:none;font-size:.82rem;font-weight:650;padding:.18rem .5rem;border-radius:.45rem;background:color-mix(in srgb,var(--c) 26%,transparent);color:color-mix(in srgb,var(--c) 55%,var(--hi));white-space:nowrap}
 .tev.past{opacity:.45}
+[data-act=event]{cursor:pointer}
+.steps{margin:0;padding-left:1.4rem;font-size:1.1rem;color:var(--mut);display:grid;gap:.45rem}.steps b{color:var(--txt);overflow-wrap:anywhere}.steps a{color:var(--focus)}
 .emptyc{border-radius:.8rem;background:var(--tint);border:1px solid var(--line);padding:.9rem .8rem;color:var(--mut);font-size:1.1rem;text-align:center;margin-bottom:.5rem}
 .emptyc .ic{display:block;font-size:1.5rem;margin-bottom:.3rem}
 .emptyc.loading{animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{opacity:.45}}
@@ -272,6 +274,7 @@ body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #
 #modal form{background:var(--panel);border-radius:1.3rem;padding:1.4rem 1.6rem;width:min(44rem,94vw);max-height:92vh;overflow:auto;display:grid;gap:.9rem}
 #modal h3{margin:0;font-size:1.6rem}
 #modal label{display:grid;gap:.3rem;font-size:1.05rem;color:var(--mut)}
+#modal label[hidden]{display:none}
 #modal input,#modal select,#modal textarea{background:var(--panel2);border:2px solid var(--line);border-radius:.7rem;padding:.6rem .8rem;font-size:1.3rem;color:var(--txt);outline:none}
 #modal textarea{min-height:7rem;resize:vertical}
 #modal input:focus,#modal select:focus,#modal textarea:focus{border-color:var(--focus)}
@@ -364,7 +367,7 @@ body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #
 <header>
   <div class="clk"><div id="clock">--:--</div><div id="date"></div><div id="sync"></div></div>
   <div id="wx" hidden></div>
-  <button class="btn addi" data-f data-k="additem" data-act="addItem"><b>＋ Add new</b><small>chore · to do · meal · note</small></button>
+  <button class="btn addi" data-f data-k="additem" data-act="addItem"><b>＋ Add new</b><small>event · chore · to do · meal · note</small></button>
   <div id="nxt" class="nxt" hidden></div>
   <a class="btn tvr" id="tvr" hidden>🎮 TV remote</a>
   <nav id="tabs"></nav>
@@ -438,10 +441,12 @@ function readHash(){const h=location.hash;let m=h.match(/[#&]b=([^&]+)/);if(m)cf
   /* short form from the QR code: #s=<script id>&k=<key> */
   m=h.match(/[#&]s=([\w-]+)&k=([^&]+)/);if(m)cfg.backend='https://script.google.com/macros/s/'+m[1]+'/exec?k='+m[2];
   m=h.match(/[#&]g=([^&]+)/);if(m){cfg.clientId=decodeURIComponent(m[1]);cfg.useGoogle=true}
+  /* &j=1: an invite, so ask this phone's owner who they are once the planner has loaded */
+  if(/[#&]j=1/.test(h)&&cfg.backend)cfg.welcome=true;
   if(/[#&]([bg]|s)=/.test(h)){saveLocal();history.replaceState(null,'',location.pathname+location.search);return true}return false}
 readHash();
 /* the TV app can hand over the link while the page is already open */
-addEventListener('hashchange',()=>{if(readHash()){render();showSync();pull().then(pullEvents)}});
+addEventListener('hashchange',()=>{if(readHash()){render();showSync();pull().then(pullEvents).then(welcome)}});
 
 const mem=id=>data.members.find(m=>m.id===id);
 const FAMILY={id:'',name:'Family',color:'#ffd166',emoji:'🏠'};
@@ -484,7 +489,7 @@ async function gFile(){if(gFileId)return gFileId;
   return gFileId=(j.files&&j.files[0]&&j.files[0].id)||null}
 const G={
   async load(){const id=await gFile();if(!id)return {};return (await gFetch(DRV+'/'+id+'?alt=media')).json()},
-  async save(){const id=await gFile(),body=JSON.stringify(data);
+  async save(d){const id=await gFile(),body=JSON.stringify(d);
     if(id){await gFetch(UPL+'/'+id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body});return}
     const b='fp'+uid(),meta=JSON.stringify({name:FN,parents:['appDataFolder']});
     const r=await gFetch(UPL+'?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:`--${b}\r\nContent-Type: application/json\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`});
@@ -504,7 +509,8 @@ const S={
   url:a=>cfg.backend+(cfg.backend.includes('?')?'&':'?')+'a='+a,
   async get(a,x){const r=await fetch(S.url(a)+(x||''));const j=await r.json();if(j.error)throw new Error(j.error);return j},
   load(){return S.get('load')},
-  async save(){const r=await fetch(S.url('save'),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({data})});const j=await r.json();if(!j.ok)throw new Error(j.error||'save failed')},
+  async save(d,baseRev){const r=await fetch(S.url('save'),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({data:d,base:baseRev})});const j=await r.json();if(!j.ok&&!j.conflict)throw new Error(j.error||'save failed');return j},
+  async post(b){const r=await fetch(cfg.backend,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)});return r.json()},
   events(from,days){return S.get('events','&days='+(days||36)+(from?'&from='+dkey(from):''))}
 };
 const store=()=>gOn()?G:cfg.backend?S:null;
@@ -512,17 +518,47 @@ const store=()=>gOn()?G:cfg.backend?S:null;
 let pushT=0;
 function pushSoon(){if(!store())return;clearTimeout(pushT);pushT=setTimeout(push,1500)}
 const errMsg=(e,t)=>e.message==='auth'?'Press OK to reconnect Google':t;
-async function push(){
+/* the version last agreed with the store. Saves are checked against it, so two phones editing at once are merged
+   instead of the last one wiping out the other. It belongs to one store: joining another family starts clean. */
+const LSB='fp-base-v1',storeKey=()=>gOn()?'google':cfg.backend||'';
+let base=load(LSB);
+const baseOf=()=>base&&base.b===storeKey()?base.d:null,copy=o=>JSON.parse(JSON.stringify(o));
+function setBase(d){base={b:storeKey(),d:copy(d)};try{localStorage.setItem(LSB,JSON.stringify(base))}catch(e){}}
+if(store()&&!base&&hadLocal)setBase(data);                         /* first run of this version on a screen already in use */
+if(store()&&baseOf()&&baseOf().rev!==data.rev)dirty=true;          /* closed before the last change was saved */
+/* three-way merge: b = agreed version, m = mine, t = theirs. Only a value both changed is a real clash: mine wins,
+   and an edit wins over a delete. Lists of things with an id are merged item by item. */
+function merge3(b,m,t){
+  const J=JSON.stringify;if(J(m)===J(b)||J(m)===J(t))return t;if(J(t)===J(b))return m;if(m===undefined)return t;if(t===undefined)return m;
+  const list=x=>Array.isArray(x)&&x.every(i=>i&&i.id!=null),obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+  if(list(m)&&list(t)){const by=l=>new Map((list(l)?l:[]).map(x=>[x.id,x])),B=by(b),M=by(m),T=by(t),order=l=>J((l||[]).map(x=>x.id).filter(i=>B.has(i)&&M.has(i)));
+    const first=list(b)&&order(m)!==order(b)?m:t,ids=new Set([...first,...m,...t].map(x=>x.id));
+    return [...ids].map(i=>merge3(B.get(i),M.get(i),T.get(i))).filter(x=>x!==undefined)}
+  if(obj(m)&&obj(t)){const o={},B=obj(b)?b:{};new Set([...Object.keys(t),...Object.keys(m)]).forEach(k=>{const v=merge3(B[k],m[k],t[k]);if(v!==undefined)o[k]=v});return o}
+  return m}
+let pushing=null;
+function push(){return pushing||(pushing=push0().finally(()=>{pushing=null}))}
+async function push0(){
   const st=store();if(!st)return;
-  try{await st.save();dirty=false;syncErr='';lastSync=new Date()}
+  try{
+    for(let n=0;n<5;n++){
+      if(!baseOf()){const j=await st.load();if(j&&j.members){adopt(j);break}}   /* never overwrite a family's planner with what was on this screen before */
+      const sent=copy(data),r=await st.save(sent,baseOf()?baseOf().rev||0:null);
+      if(r&&r.conflict){
+        if(!$('#modal').hidden){clearTimeout(pushT);pushT=setTimeout(push,5000);return}   /* a form is open: merge when it closes */
+        const m=merge3(baseOf()||{},data,r.data);setBase(r.data);data=m;data.rev=Date.now();saveLocal();render();continue}
+      setBase(sent);dirty=data.rev!==sent.rev;if(dirty)pushSoon();break}
+    syncErr='';lastSync=new Date()}
   catch(e){syncErr=errMsg(e,'Not saved to Google yet')}
   showSync();
 }
+function adopt(j){data=j;dirty=false;setBase(j);saveLocal();render()}
 async function pull(){
   const st=store();if(!st)return;
-  if(dirty){await push();if(dirty)return}
-  try{const j=await st.load();if(j&&j.members&&!dirty&&(j.rev||0)>=(data.rev||0)){data=j;saveLocal();render()}
-      else if(j&&!j.members&&!data.sample){await push()}
+  if(dirty&&baseOf()){await push();if(dirty)return}
+  try{const was=data.rev,j=await st.load();
+      if(j&&j.members){if(!baseOf()||(!dirty&&data.rev===was&&$('#modal').hidden))adopt(j)}
+      else if(j&&!data.sample){await push()}
       syncErr='';lastSync=new Date();}
   catch(e){syncErr=errMsg(e,'Can’t reach Google')}
   if(!dataLoaded){dataLoaded=true;render()}
@@ -532,7 +568,9 @@ async function pull(){
 function snapMid(x){const d=new Date(x);d.setHours(d.getHours()+12,0,0,0);d.setHours(0);return d.toISOString()}
 function fixAllDay(e){if(e.allDay){e.start=snapMid(e.start);e.end=snapMid(e.end)}return e}
 /* events: the next few weeks are kept fresh; browsing further (e.g. February) fetches that stretch when you get there */
-let baseEv=[],baseFrom=0,baseTo=0,extra={},oldScript=false;
+/* a Google script from before calendars could be changed doesn't send this list */
+let hasEdit=false;const oldApi=()=>evLoaded&&!hasEdit;
+let baseEv=[],baseFrom=0,baseTo=0,extra={},oldScript=false,editCals=[],hub='';
 function mergeEv(){const seen=new Set();events=[];[baseEv,...Object.values(extra)].forEach(l=>(l||[]).forEach(e=>{const k=e.cal+'|'+e.start+'|'+e.title;if(!seen.has(k)){seen.add(k);events.push(e)}}))}
 function ensureRange(ws){const st=store();if(!st||!baseTo)return;const a=+addD(ws,-1),b=+addD(ws,8);if(a>=baseFrom&&b<=baseTo)return;
   const f=addD(ws,-7),k=dkey(f);if(Object.keys(extra).some(x=>{const s0=+new Date(x+'T00:00');return a>=s0&&b<=s0+28*DAY}))return;
@@ -543,7 +581,7 @@ function ensureRange(ws){const st=store();if(!st||!baseTo)return;const a=+addD(w
 async function pullEvents(){
   const st=store();
   if(!st){events=cfg.sampleEvents?sampleEvents():[];render();return}
-  try{const j=await st.events();baseEv=(j.events||[]).map(fixAllDay);baseFrom=+addD(sod(new Date()),-7);baseTo=+addD(sod(new Date()),29);extra={};mergeEv();calendars=j.calendars||[];syncErr='';lastSync=new Date();render()}
+  try{const j=await st.events();baseEv=(j.events||[]).map(fixAllDay);baseFrom=+addD(sod(new Date()),-7);baseTo=+addD(sod(new Date()),29);extra={};mergeEv();calendars=j.calendars||[];hasEdit=!!j.edit;editCals=j.edit||[];hub=j.hub||'';syncErr='';lastSync=new Date();render()}
   catch(e){syncErr=errMsg(e,'Can’t reach Google Calendar')}
   if(!evLoaded){evLoaded=true;render()}
   showSync();
@@ -575,8 +613,10 @@ function evTime(e,d){if(e.allDay)return 'All day';const s=new Date(e.start);retu
 /* spans more than one day (shown as a bar across the week) */
 function multiDay(e){const s=+new Date(e.start),en=+new Date(e.end);return e.allDay?en-s>DAY+36e5:(en-s>=DAY||(+sod(new Date(en-1))>+sod(new Date(s))&&new Date(en).getHours()>=6))}
 const shown=e=>!(cfg.hide||[]).includes(evWho(e));
+/* events in a calendar the planner can change open for editing */
+const evAct=e=>e.cid&&e.id?` data-act="event" data-e="${events.indexOf(e)}"`:'';
 function card(e,d,k){const w=who(evWho(e)),past=!e.allDay&&new Date(e.end)<new Date();
-  return `<div class="card2${past?' past':''}" style="--c:${w.color}" data-f data-k="${k}" tabindex="-1"><div class="top"><span class="t">${evTime(e,d)}</span><span class="badge">${esc(w.name)}</span></div><div class="ttl">${esc(e.title)}</div>${e.loc?`<div class="loc">${esc(e.loc)}</div>`:''}</div>`}
+  return `<div class="card2${past?' past':''}" style="--c:${w.color}" data-f data-k="${k}"${evAct(e)} tabindex="-1"><div class="top"><span class="t">${evTime(e,d)}</span><span class="badge">${esc(w.name)}</span></div><div class="ttl">${esc(e.title)}</div>${e.loc?`<div class="loc">${esc(e.loc)}</div>`:''}</div>`}
 /* header: the event on now, else the next one. All-day and multi-day events and meals are left out.
    With several on at once, the one that started last shows; the same event on two calendars counts once. */
 function nowNext(){
@@ -591,8 +631,8 @@ function nowNext(){
   const h=`<div class="nw"><b>${on.length?'Now':'Next'}</b> · ${when}${more>0?` · +${more} more`:''}</div><div class="nt">${w.id?w.emoji+' ':''}${esc(e.title)}</div>${e.loc?`<div class="nl">📍 ${esc(e.loc)}</div>`:''}`;
   if(el._h!==h){el._h=h;el.innerHTML=h}
 }
-function evHtml(e,d,showWho){const w=who(evWho(e)),past=!e.allDay&&new Date(e.end)<new Date();
-  return `<div class="tev${past?' past':''}" style="--c:${w.color}"><span class="tm">${evTime(e,d)}</span><span>${showWho&&w.id?w.emoji+' ':''}${esc(e.title)}</span></div>`}
+function evHtml(e,d,k){const w=who(evWho(e)),past=!e.allDay&&new Date(e.end)<new Date();
+  return `<div class="tev${past?' past':''}" style="--c:${w.color}"${evAct(e)?` data-f data-k="${k}" tabindex="-1"`+evAct(e):''}><span class="tm">${evTime(e,d)}</span><span>${esc(e.title)}</span></div>`}
 
 /* chores */
 const choreKey=(d,c)=>dkey(d)+'|'+c.id;
@@ -663,15 +703,15 @@ const VIEWS=[['today','Today'],['week','Week'],['meals','Meals'],['chores','Chor
 function tabs(){$('#tabs').innerHTML=VIEWS.filter(v=>v[0]!=='settings').map(([k,l])=>`<button class="tab${view===k?' on':''}" data-f data-k="tab-${k}" data-tab="${k}">${l}</button>`).join('')
   +`<button class="tab${view==='trip'?' on':''}" data-f data-k="camsbtn" data-act="camMenu">📷 Cams ▾</button><button class="tab gear${view==='settings'?' on':''}" data-f data-k="tab-settings" data-act="gearMenu">⚙ ▾</button>`}
 /* ⚙ drop-down: each line opens just that part of Settings */
-const SET_SECS=[['fam','👪 Family members'],['invite','📨 Invite family'],['sync','🔗 Google sync'],['cals','📅 Whose calendar is whose'],['ts','📣 TeamSnap teams'],['wx','🌦 Weather town'],['theme','🎨 Theme'],['phone','📱 Phone and remote'],['cams','📷 Webcams'],['bins','🗑 Garbage night'],['fresh','🧹 Start fresh'],['','⚙ All settings']];
-const SEC_OF={'Family members':'fam','Invite family':'invite','Google Calendar and sync':'sync','Whose calendar is whose':'cals','TeamSnap teams':'ts','Weather, sunrise and sunset':'wx','Theme':'theme','Your phone':'phone','Remote control':'phone','Webcams when idle':'cams','Start fresh':'fresh','Exit':'exit'};
+const SET_SECS=[['fam','👪 Family members'],['invite','📨 Invite family'],['sync','🔗 Google sync'],['mine','🤝 Connect my calendar'],['cals','📅 Whose calendar is whose'],['ts','📣 TeamSnap teams'],['wx','🌦 Weather town'],['theme','🎨 Theme'],['phone','📱 Phone and remote'],['cams','📷 Webcams'],['bins','🗑 Garbage night'],['fresh','🧹 Start fresh'],['','⚙ All settings']];
+const SEC_OF={'Family members':'fam','Invite family':'invite','Google Calendar and sync':'sync','Connect my calendar':'mine','Whose calendar is whose':'cals','TeamSnap teams':'ts','Weather, sunrise and sunset':'wx','Theme':'theme','Your phone':'phone','Remote control':'phone','Webcams when idle':'cams','Start fresh':'fresh','Exit':'exit'};
 let setSec='';
 /* keep a drop-down menu on screen: slide it left from the right edge (phones), and scroll it if it is taller than the room below */
 function fitMenu(M){const g=M.querySelector('.gmenu');if(!g)return;const w=g.offsetWidth,l=parseFloat(g.style.left)||0;
   g.style.left=Math.max(8,Math.min(l,innerWidth-w-8))+'px';const t=parseFloat(g.style.top)||0;
   if(t+g.offsetHeight>innerHeight-8){g.style.maxHeight=Math.max(160,innerHeight-t-8)+'px';g.style.overflowY='auto'}}
 function gearMenu(){const g=$('[data-k="tab-settings"]'),r=g.getBoundingClientRect(),M=$('#modal');modalReturn='tab-settings';
-  const items=SET_SECS.filter(([s])=>(s!=='cals'||calendars.length)&&(s!=='ts'||cfg.backend));if(window.FPApp)items.push(['exit','🚪 Exit planner']);
+  const items=SET_SECS.filter(([s])=>(s!=='cals'||calendars.length)&&(!['ts','mine'].includes(s)||cfg.backend));if(window.FPApp)items.push(['exit','🚪 Exit planner']);
   M.className='gm';M.innerHTML=`<div class="gmenu" style="top:${Math.round(r.bottom+6)}px;left:${Math.round(Math.min(r.left,innerWidth-r.width-10))}px">${items.map(([s,l])=>`<button class="gi" data-f data-k="gs-${s||'all'}" data-sec="${s}">${l}</button>`).join('')}</div>`;
   M.hidden=false;fitMenu(M);M.onclick=e=>{const b=e.target.closest('[data-sec]');if(!b){if(!e.target.closest('.gmenu'))close();return}
     const s=b.dataset.sec;close();if(s==='exit'){ACT.exitApp();return}if(s==='bins'){go('chores');setTimeout(binsForm,0);return}setSec=s;view='settings';render();focusFirst()};
@@ -712,7 +752,8 @@ function render(){
       const dn=ch.length-left;
       return `<section class="col" style="--c:${p.color}"><h2><span class="em">${p.emoji}</span>${esc(p.name)}${p.id?(()=>{const e=earned(p,weekStart(t));return `<span class="st" title="Stars this week">⭐ ${e.st}${e.a?` · ${money(e.amt)}`:' pts'}</span>`})():''}</h2><div class="body">
         ${!p.id?`<div class="sec">🍽 Meals</div>${mealLines(t).map(x=>`<div class="tev" style="--c:#ffd166"><span class="tm">${x.e} ${x.l}</span><span>${esc(x.t)}</span></div>`).join('')||`<button class="add" data-f data-k="addmeal" data-act="go" data-v="meals">+ Plan today’s meals</button>`}`:''}
-        <div class="sec">Today</div>${evs.map(e=>evHtml(e,t)).join('')||(busyE()?LOADING:'<div class="emptyc"><span class="ic">📅</span>✨ Nothing scheduled today</div>')}
+        <div class="sec">Today</div>${evs.map((e,i)=>evHtml(e,t,'te-'+p.id+'-'+i)).join('')||(busyE()?LOADING:'<div class="emptyc"><span class="ic">📅</span>✨ Nothing scheduled today</div>')}
+        ${editCals.length?`<button class="add" data-f data-k="adde-${p.id}" data-act="addEvent" data-m="${p.id}">+ Add event</button>`:''}
         ${!p.id&&choresOn(t,'').length?`<div class="sec">🙌 Up for grabs</div>${choresOn(t,'').map(c=>choreItem(c,t,'')).join('')}`:''}
         ${p.id?`<div class="sec">Chores · ${dn}/${ch.length} done${ch.length?`<i class="ring" style="--p:${Math.round(dn/ch.length*100)}"></i>`:''}</div>${ch.map(c=>choreItem(c,t,p.id)).join('')||(busyD()?LOADING:'<div class="emptyc">✅ No chores today</div>')}`:''}
         ${tsToday(p.id)}
@@ -731,9 +772,9 @@ function render(){
       <span class="who">${people.map(p=>`<button class="pchip${hid.includes(p.id)?'':' on'}" style="--c:${p.color}" data-f data-k="pc-${p.id}" data-act="hideWho" data-m="${p.id}"><span class="box">${hid.includes(p.id)?'':'✓'}</span>${p.emoji} ${esc(p.name)}</button>`).join('')}</span></div>
     <div class="wk2">
       ${bars.length?`<div class="bars" style="grid-template-rows:repeat(${lanes.length},auto)">${bars.map((x,i)=>{const w=who(evWho(x.e)),s0=new Date(x.e.start),cut=+s0<+ws,more=+new Date(x.e.end)>we;
-        return `<div class="bar${cut?' cut':''}${more?' more':''}" style="--c:${w.color};grid-column:${x.a+1}/${x.b+2};grid-row:${x.l+1}" data-f data-k="bar-${i}" tabindex="-1"><span>${x.e.allDay?'':hm(s0)+' '}${esc(x.e.title)}</span><span class="badge">${esc(w.name)}</span></div>`}).join('')}</div>`:''}
+        return `<div class="bar${cut?' cut':''}${more?' more':''}" style="--c:${w.color};grid-column:${x.a+1}/${x.b+2};grid-row:${x.l+1}" data-f data-k="bar-${i}"${evAct(x.e)} tabindex="-1"><span>${x.e.allDay?'':hm(s0)+' '}${esc(x.e.title)}</span><span class="badge">${esc(w.name)}</span></div>`}).join('')}</div>`:''}
       <div class="week">${[0,1,2,3,4,5,6].map(i=>{const d=addD(ws,i),evs=evOn(d).filter(e=>!multiDay(e)&&shown(e));
-        return `<div class="day${dkey(d)===dkey(t)?' today':''}"><h3>${DN[d.getDay()]} <span>${d.getDate()}</span>${dkey(d)===dkey(t)?'<em>Today</em>':''}</h3>${dayWx(d)}${mealLines(d,true).length?`<div class="meal">${mealLines(d,true).map(x=>x.e+' '+esc(x.t)).join(' · ')}</div>`:''}<div class="list">${evs.map((e,j)=>card(e,d,'c-'+i+'-'+j)).join('')||`<div class="empty" data-f data-k="c-${i}-e" tabindex="-1">${busyE()?'⏳ Loading…':'Free'}</div>`}</div></div>`}).join('')}</div>
+        return `<div class="day${dkey(d)===dkey(t)?' today':''}"><h3>${DN[d.getDay()]} <span>${d.getDate()}</span>${dkey(d)===dkey(t)?'<em>Today</em>':''}</h3>${dayWx(d)}${mealLines(d,true).length?`<div class="meal">${mealLines(d,true).map(x=>x.e+' '+esc(x.t)).join(' · ')}</div>`:''}<div class="list">${evs.map((e,j)=>card(e,d,'c-'+i+'-'+j)).join('')||`<div class="empty" data-f data-k="c-${i}-e" tabindex="-1">${busyE()?'⏳ Loading…':'Free'}</div>`}${editCals.length?`<button class="add" data-f data-k="c-${i}-add" data-act="addEvent" data-day="${dkey(d)}">+ Add event</button>`:''}</div></div>`}).join('')}</div>
     </div>`;
   }
   else if(view==='meals'){
@@ -780,7 +821,7 @@ function taskItem(x){const due=x.due?new Date(x.due+'T00:00'):null,today=sod(new
 
 /* invite link: the planner address with the family's script link in it (short #s= form keeps the QR small) */
 function inviteUrl(){const b=cfg.backend||'',m=b.match(/^https:\/\/script\.google\.com\/macros\/s\/([\w-]+)\/exec\?k=([^&]+)$/);
-  return location.origin+location.pathname+(m?'#s='+m[1]+'&k='+m[2]:'#b='+encodeURIComponent(b))}
+  return location.origin+location.pathname+(m?'#s='+m[1]+'&k='+m[2]:'#b='+encodeURIComponent(b))+'&j=1'}
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}a.remove();return ok}}
 function editUrl(){return location.origin+location.pathname+(gOn()?(GOOGLE_CLIENT_ID?'':'#g='+encodeURIComponent(clientId())):cfg.backend?'#b='+encodeURIComponent(cfg.backend):'')}
 /* small QR codes in the header on every screen: edit on your phone, and the phone remote */
@@ -805,6 +846,9 @@ function renderSettings(M){
     :`<p>Not connected. Everything is saved on this screen only, and the calendar shows sample events.</p>
       <div class="chips"><button class="btn pri" data-f data-k="setb" data-act="setBackend">Connect Google script</button>${clientId()?'<button class="btn" data-f data-k="gin" data-act="gSignIn">Sign in with Google</button>':''}<button class="btn" data-f data-k="setg" data-act="setClient">${clientId()?'Change':'Set'} Google Client ID</button><button class="btn" data-f data-k="samp" data-act="toggleSample">${cfg.sampleEvents?'Hide':'Show'} sample events</button></div>`}
   </div>
+  ${cfg.backend?`<div class="card"><h3>Connect my calendar</h3><p>${hub?'Show your own Google Calendar here, and add or change its events from any screen. You share it with the family account once. It takes about 2 minutes.':!evLoaded?'⏳ Loading…':oldApi()?'Your Google script is an older version. Update Code.gs (see the README) to connect calendars and edit events here.':'New calendars are turned off in the Google script (ALLOW_JOIN).'}</p>
+    ${hub?'<div class="chips"><button class="btn pri" data-f data-k="cmine" data-act="whoAmI">🤝 Connect my calendar</button></div>':''}
+    ${oldApi()?'':`<p class="hint">${editCals.length?'✏️ Can be changed from the planner: '+editCals.map(c=>esc(c.name)).join(', ')+'.':'No calendar can be changed from the planner yet. Connect one here, or add its name to EDIT_CALENDARS in the Google script.'}</p>`}</div>`:''}
   ${calendars.length?`<div class="card"><h3>Whose calendar is whose</h3><p>Events from a calendar show in that person’s column. Otherwise a name in the event title decides, and the rest go to Family.</p>${calendars.map((c,i)=>{const w=data.calMap[c]!=null?who(data.calMap[c]):null;return `<div class="mrow" style="--c:${w?w.color:'#555'}"><span class="dot"></span><span class="grow">${esc(c)}</span><button class="btn" data-f data-k="cal-${i}" data-act="mapCal" data-i="${i}">${w?w.emoji+' '+esc(w.name):'Automatic'}</button></div>`}).join('')}</div>`:''}
   ${cfg.backend?`<div class="card"><h3>TeamSnap teams</h3><p>Team messages and schedule changes come from the TeamSnap emails in your Gmail. Each team shows in a person’s column. Automatic uses the child’s name in TeamSnap’s emails.</p>${tsTeams().map((t,i)=>{const w=who(tsTeamWho(t));return `<div class="mrow" style="--c:${w.color}"><span class="dot"></span><span class="grow">${esc(t)}</span><button class="btn" data-f data-k="tst-${i}" data-act="mapTeam" data-i="${i}">${(data.teamMap||{})[t]!=null?'':'Automatic · '}${w.emoji} ${esc(w.name)}</button></div>`}).join('')||`<p class="hint">${ts.err?esc(ts.err):ts.at?'No TeamSnap emails in the last 30 days.':'⏳ Loading…'}</p>`}
     <div class="chips" style="margin-top:.6rem"><button class="btn" data-f data-k="tsclub" data-act="tsClub">${data.tsClub===false?'Show':'Hide'} association news</button></div></div>`:''}
@@ -903,10 +947,11 @@ function tsShow(x){if(!x)return;const ra=document.activeElement;modalReturn=ra&&
   M.hidden=false;const f=M.querySelector('form');f.addEventListener('submit',ev=>ev.preventDefault());f.querySelector('[data-k="tsv-close"]').addEventListener('click',close);f.querySelector('[data-k="tsv-close"]').focus()}
 /* ---------- modal forms ---------- */
 let modalReturn=null;
-function form(title,fields,onSave,onDelete){
+function form(title,fields,onSave,onDelete,saveLabel){
   const ra=document.activeElement;modalReturn=ra&&ra.dataset&&ra.dataset.k||'';
   const memberChips=(name,val,allowFamily)=>`<div class="chips" data-field="${name}" data-single>${(allowFamily?[...data.members,allowFamily==='grabs'?{...FAMILY,emoji:'🙌',name:'Anyone (up for grabs)'}:FAMILY]:data.members).map(m=>`<button type="button" class="chip${m.id===val?' on':''}" style="--c:${m.color}" data-f data-v="${m.id}">${m.emoji} ${esc(m.name)}</button>`).join('')}</div>`;
   const html=fields.map(f=>{
+    if(f.type==='html')return f.html;
     if(f.type==='member')return `<label>${f.label}</label>${memberChips(f.name,f.value,f.family)}`;
     if(f.type==='people')return `<label>${f.label}</label><div class="chips" data-field="${f.name}" data-people>${[...data.members,{...FAMILY,emoji:'🙌',name:'Anyone (up for grabs)'}].map(m=>`<button type="button" class="chip${(m.id?f.value.includes(m.id):!f.value.length)?' on':''}" style="--c:${m.color}" data-f data-v="${m.id}">${m.emoji} ${esc(m.name)}</button>`).join('')}</div>`;
     if(f.type==='days')return `<label>${f.label}</label><div class="chips" data-field="${f.name}">${[1,2,3,4,5,6,0].map(d=>`<button type="button" class="chip${f.value.includes(d)?' on':''}" data-f data-v="${d}">${DN[d]}</button>`).join('')}</div>`;
@@ -914,14 +959,14 @@ function form(title,fields,onSave,onDelete){
     if(f.type==='textarea')return `<label>${f.label}<textarea name="${f.name}" data-f>${esc(f.value)}</textarea></label>`;
     return `<label>${f.label}<input name="${f.name}" type="${f.type||'text'}" value="${esc(f.value)}" data-f ${f.ph?`placeholder="${esc(f.ph)}"`:''} autocomplete="off"></label>`}).join('');
   const M=$('#modal');
-  M.innerHTML=`<form><h3>${esc(title)}</h3>${html}<div class="mbtns">${onDelete?'<button type="button" class="btn red" data-f data-mact="del">Delete</button>':''}<button type="button" class="btn" data-f data-mact="cancel">Cancel</button><button type="submit" class="btn pri" data-f>Save</button></div></form>`;
+  M.innerHTML=`<form><h3>${esc(title)}</h3>${html}<div class="mbtns">${onDelete?'<button type="button" class="btn red" data-f data-mact="del">Delete</button>':''}<button type="button" class="btn" data-f data-mact="cancel">Cancel</button><button type="submit" class="btn pri" data-f>${esc(saveLabel||'Save')}</button></div></form>`;
   M.hidden=false;
   const fm=M.querySelector('form');
   fm.addEventListener('click',e=>{const c=e.target.closest('.chip');if(c){const g=c.parentNode;if(g.hasAttribute('data-single'))g.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===c));else c.classList.toggle('on');
       /* people: Anyone stands alone, and is what's left when nobody is picked */
       if(g.hasAttribute('data-people')){const any=g.querySelector('[data-v=""]'),ps=[...g.children].filter(x=>x!==any);if(c===any)ps.forEach(x=>x.classList.remove('on'));any.classList.toggle('on',!ps.some(x=>x.classList.contains('on')))}}
     const a=e.target.closest('[data-mact]');if(a){if(a.dataset.mact==='del'){if(fm.dataset.sure){close();onDelete()}else{fm.dataset.sure=1;a.textContent='Press again to delete'}}else close()}});
-  fm.addEventListener('submit',e=>{e.preventDefault();const v={};fields.forEach(f=>{
+  fm.addEventListener('submit',e=>{e.preventDefault();const v={};fields.forEach(f=>{if(f.type==='html')return;
       if(['member','pick'].includes(f.type)){const on=fm.querySelector(`[data-field="${f.name}"] .chip.on`);v[f.name]=on?on.dataset.v:f.value}
       else if(f.type==='people')v[f.name]=[...fm.querySelectorAll(`[data-field="${f.name}"] .chip.on`)].map(c=>c.dataset.v).filter(Boolean);
       else if(f.type==='days')v[f.name]=[...fm.querySelectorAll(`[data-field="${f.name}"] .chip.on`)].map(c=>+c.dataset.v);
@@ -946,9 +991,12 @@ const ACT={
   payWeek(b){payOff=Math.max(0,payOff+ +b.dataset.d);render();if(!TOUCH){const f=$(`[data-k="${b.dataset.k}"]`)||$('.pay .pg');f&&f.focus()}},
   task(b){const x=data.tasks.find(t=>t.id===b.dataset.id);if(!x)return;
     x.done=!x.done;x.doneAt=x.done?dkey(new Date()):'';change()},
-  addItem(){form('Add',[{name:'kind',type:'pick',label:'What would you like to add?',value:'task',options:[{v:'task',l:'✅ To do'},{v:'chore',l:'⭐ Chore'},{v:'note',l:'📝 Note'},{v:'meal',l:'🍽 Meal'},{v:'grocery',l:'🛒 Grocery item'},{v:'person',l:'🙂 Person'}]}],
-    v=>{setTimeout(()=>{if(v.kind==='meal')go('meals');else if(v.kind==='chore')ACT.addChore();else if(v.kind==='note')ACT.addNote();else if(v.kind==='person')ACT.addMember();else if(v.kind==='grocery'){if(!cfg.backend){toast('Connect the Google script first');return}if(view!=='shop')go('shop');ACT.grocAdd()}else ACT.addTask({dataset:{m:''}})},0)})},
+  addItem(){form('Add',[{name:'kind',type:'pick',label:'What would you like to add?',value:'task',options:[...(editCals.length?[{v:'event',l:'📅 Event'}]:[]),{v:'task',l:'✅ To do'},{v:'chore',l:'⭐ Chore'},{v:'note',l:'📝 Note'},{v:'meal',l:'🍽 Meal'},{v:'grocery',l:'🛒 Grocery item'},{v:'person',l:'🙂 Person'}]}],
+    v=>{setTimeout(()=>{if(v.kind==='event')ACT.addEvent({dataset:{}});else if(v.kind==='meal')go('meals');else if(v.kind==='chore')ACT.addChore();else if(v.kind==='note')ACT.addNote();else if(v.kind==='person')ACT.addMember();else if(v.kind==='grocery'){if(!cfg.backend){toast('Connect the Google script first');return}if(view!=='shop')go('shop');ACT.grocAdd()}else ACT.addTask({dataset:{m:''}})},0)})},
   go(b){go(b.dataset.v)},
+  addEvent(b){eventForm(null,b.dataset.day,b.dataset.m)},
+  event(b){const e=events[+b.dataset.e];if(e)eventForm(e)},
+  whoAmI(){whoAmI()},
   editMeal(b){const day=b.dataset.day,k=b.dataset.m,lab=MEALS.find(x=>x[0]===k),dd=new Date(day+'T12:00'),cur=mealDay(dd),when=lab[1]+' · '+DNL[dd.getDay()]+' '+dd.getDate();
     const typeOwn=()=>form(when,[{name:'t',label:'What’s for '+lab[1].toLowerCase()+'?',value:(cur[k]||''),ph:'e.g. Tacos'}],v=>setMeal(day,k,v.t,v.t===cur[k]?cur[k+'r']:''),cur[k]&&(()=>setMeal(day,k,'')));
     const pick=()=>pickRecipe(x=>{setMeal(day,k,x.name,x.id);toast(x.name+' for '+lab[1].toLowerCase())},{title:'📖 '+when,typeOwn,near:nearMeals(day,k),k});
@@ -963,7 +1011,7 @@ const ACT={
     cfg.backend=u;cfg.demo=false;saveLocal();lastSync='';syncErr='';dataLoaded=false;evLoaded=false;render();pull().then(()=>{weather();pullEvents()})},
   demo(){cfg.demo=true;saveLocal();data=sample();render();weather()},
   signOut(b){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Press again to sign this screen out';return}
-    cfg.backend='';cfg.demo=false;cfg.useGoogle=false;saveLocal();try{localStorage.removeItem(LS)}catch(e){}data=sample();events=[];calendars=[];baseEv=[];extra={};camsClose();$('#wx').innerHTML='';$('#wxs').innerHTML='';render()},
+    cfg.backend='';cfg.demo=false;cfg.useGoogle=false;saveLocal();try{localStorage.removeItem(LS);localStorage.removeItem(LSB)}catch(e){}base=null;dirty=false;editCals=[];hub='';data=sample();events=[];calendars=[];baseEv=[];extra={};camsClose();$('#wx').innerHTML='';$('#wxs').innerHTML='';render()},
   tripRefresh(){trip.at=0;trip.wx=null;trip.ev=null;render()},
   tripRev(){cfg.tripRev=!cfg.tripRev;saveLocal();render()},
   camMenu(b){const r=b.getBoundingClientRect(),M=$('#modal');modalReturn='camsbtn';
@@ -990,7 +1038,7 @@ const ACT={
   bins(){binsForm()},
   addNote(){noteForm({text:'',member:'',color:NOTE_COLORS[0]})},
   editNote(b){noteForm(data.notes.find(n=>n.id===b.dataset.id))},
-  addMember(){memberForm({name:'',color:COLORS[data.members.length%COLORS.length],emoji:EMOJI[data.members.length%EMOJI.length]})},
+  addMember(b,then){memberForm({name:'',color:COLORS[data.members.length%COLORS.length],emoji:EMOJI[data.members.length%EMOJI.length]},then)},
   editMember(b){memberForm(mem(b.dataset.id))},
   setPlace(){form('Town for weather and sunrise',[{name:'q',label:'Town or city',value:data.place?data.place.name.split(',')[0]:'',ph:'e.g. Hood River'}],v=>{
       if(!v.q){data.place=null;change();weather();return}
@@ -1024,6 +1072,63 @@ function binsForm(){const c=data.chores.find(x=>x.pickup)||{title:'🗑 Bins out
     ...whoFields(c,'Who takes them out (pick one or more)'),{name:'title',label:'Chore name',value:c.title},{name:'pts',type:'pick',label:'Stars',value:c.pts||1,options:[1,2,3,5].map(n=>({v:n,l:n+' ⭐'}))}],
     v=>{if(!v.pickup)return false;const {people,share}=v;delete v.people;delete v.share;setPeople(c,people,share);v.pts=+v.pts;v.pickup=+v.pickup;v.days=[];if(c.id)Object.assign(c,v);else data.chores.push(Object.assign(c,{id:uid()},v));change();toast('Garbage night is set')},
     c.id&&(()=>{data.chores=data.chores.filter(x=>x!==c);change()}))}
+/* ---------- calendar events: added, changed and deleted in Google Calendar by the family's script ---------- */
+function calOwner(name){return who(evWho({title:'',cal:name}))}
+function eventForm(e,day,m){
+  if(!editCals.length){toast('No calendar can be changed from the planner yet');return}
+  const s=e?new Date(e.start):null,en=e?new Date(e.end):null,last=e?(e.allDay?addD(en,-1):en):null,t=d=>pad(d.getHours())+':'+pad(d.getMinutes()),h=new Date();
+  h.setMinutes(0);h.setHours(Math.min(22,h.getHours()+1));
+  const own=id=>id&&editCals.find(c=>calOwner(c.name).id===id),shared=editCals.find(c=>!calOwner(c.name).id),lastUsed=editCals.find(c=>c.id===cfg.evCal);
+  /* from someone's column: their calendar, else the shared one with their name in the title (that is how the columns are filled) */
+  const cal=m!=null?own(m)||shared||editCals[0]:lastUsed||own(cfg.me)||shared||editCals[0],named=!e&&m&&!own(m)&&mem(m);
+  const F=[{name:'title',label:'What’s on?',value:e?e.title:named?named.name+' ':'',ph:'e.g. Dentist'}];
+  if(!e)F.push({name:'cal',type:'pick',label:'Calendar',value:cal.id,options:editCals.map(c=>{const w=calOwner(c.name);return {v:c.id,l:w.emoji+' '+c.name,c:w.color}})});
+  F.push({name:'day',type:'date',label:'Day',value:e?dkey(s):day||dkey(new Date())},
+    {name:'allDay',type:'pick',label:'Time',value:e&&e.allDay?'1':'',options:[{v:'',l:'🕐 At a time'},{v:'1',l:'☀️ All day'}]},
+    {name:'from',type:'time',label:'Starts',value:e&&!e.allDay?t(s):t(h)},{name:'to',type:'time',label:'Ends',value:e&&!e.allDay?t(en):t(new Date(+h+36e5))},
+    {name:'endDay',type:'date',label:'Last day (only if it’s more than one day)',value:e&&dkey(last)!==dkey(s)?dkey(last):''},{name:'loc',label:'Where (optional)',value:e?e.loc||'':''});
+  if(e)F.push({type:'html',html:`<p class="hint" style="margin:0">📅 ${esc(e.cal)}${e.rep?' · This event repeats. Changes here are only for this day.':''}</p>`});
+  const ref=e?{cid:e.cid,id:e.id,at:e.at}:null;
+  form(e?'Edit event':'New event',F,v=>{
+    const b=e?{a:'ev_edit',...ref}:{a:'ev_add',cid:v.cal},endDay=v.endDay||v.day;
+    if(!v.title){toast('Type what’s on');return false}
+    if(!v.day){toast('Pick a day');return false}
+    if(endDay<v.day){toast('The last day is before the first day');return false}
+    Object.assign(b,{title:v.title,loc:v.loc,allDay:v.allDay==='1'});
+    if(b.allDay){b.day=v.day;b.endDay=endDay}
+    else{if(!v.from){toast('Pick a start time');return false}
+      const a=new Date(v.day+'T'+v.from);let z=v.to?new Date(endDay+'T'+v.to):new Date(+a+36e5);
+      if(z<=a&&!v.endDay)z=addD(z,1);                                   /* 10 pm to 1 am ends the next day */
+      if(z<=a){toast('It ends before it starts');return false}
+      b.start=a.toISOString();b.end=z.toISOString()}
+    if(!e){cfg.evCal=v.cal;saveLocal()}
+    sendForm(b,j=>{toast(j.hidden?'Saved in Google Calendar. The privacy filter hides it here.':e?'📅 Changed':'📅 Added: '+v.title);pullEvents()});return false},
+    e&&(()=>{S.post({a:'ev_del',...ref}).then(j=>{toast(j.error||'📅 Deleted');pullEvents()}).catch(()=>toast('Can’t reach Google. Check the calendar before you try again.'))}));
+  const fm=$('#modal form'),times=()=>{const all=fm.querySelector('[data-field=allDay] .chip.on').dataset.v==='1';['from','to'].forEach(n=>fm.elements[n].closest('label').hidden=all)};
+  fm.addEventListener('click',times);times();
+}
+/* post an open form to the script. It stays open, with what was typed, until Google has said yes. */
+function sendForm(body,done){const fm=$('#modal form'),btn=fm.querySelector('[type=submit]'),was=btn.textContent;if(btn.disabled)return;btn.disabled=true;btn.textContent='Saving…';
+  S.post(body).then(j=>{if(j.error)throw Object.assign(new Error(j.error),{said:1});if(document.contains(fm))close();done(j)})
+    .catch(e=>{toast(e.said?e.message:'Can’t reach Google. Check the calendar before you try again.');if(e.said&&/moved or deleted/.test(e.message)){if(document.contains(fm))close();pullEvents()}else{btn.disabled=false;btn.textContent=was}})}
+/* ---------- joining: who is this phone's owner, then (if they like) their own Google Calendar ---------- */
+function welcome(){if(!cfg.welcome||locked()||syncErr||!evLoaded||!$('#modal').hidden)return;cfg.welcome=false;saveLocal();whoAmI(true)}
+function whoAmI(first){
+  const next=m=>{cfg.me=m.id;saveLocal();setTimeout(()=>hub?connectCal(m):toast(`${m.emoji} Hi ${m.name}!`),0)};
+  form(first?'👋 Welcome to the family planner':'🤝 Connect my calendar',[{name:'m',type:'pick',label:'Who are you?',value:mem(cfg.me)?cfg.me:'',options:[...data.members.map(m=>({v:m.id,l:m.emoji+' '+m.name,c:m.color})),{v:'+',l:'＋ I’m not in the list'}]}],
+    v=>{if(!v.m){toast('Pick your name');return false}
+      if(v.m==='+')setTimeout(()=>ACT.addMember(null,next),0);else next(mem(v.m))},null,'Next')}
+function connectCal(m){
+  form(`${m.emoji} ${m.name}, connect your Google Calendar?`,[
+    {type:'html',html:`<ol class="steps"><li>On a computer, open <a href="https://calendar.google.com/calendar/r/settings" target="_blank" rel="noopener">Google Calendar settings</a>. (On a phone, use the browser and ask for the desktop site.)</li>
+      <li>On the left, under “Settings for my calendars”, pick your calendar.</li>
+      <li>Under “Share with specific people or groups”, add <b>${esc(hub)}</b> <button type="button" class="btn" data-f data-copyhub>📋 Copy</button></li>
+      <li>Choose <b>Make changes to events</b> and press Send. Then come back here.</li></ol>
+      <p class="hint" style="margin:0">Everyone with the family link sees this calendar and can change it. Events set to Private stay hidden here. No calendar? Press Cancel: the rest of the planner works without it.</p>`},
+    {name:'id',type:'email',label:'Your calendar’s address (for your main calendar, your Gmail address)',value:'',ph:'name@gmail.com'}],
+    v=>{if(!v.id){toast('Type your calendar’s address');return false}
+      sendForm({a:'cal_join',id:v.id},j=>{data.calMap=data.calMap||{};data.calMap[j.name]=m.id;change();toast('✅ Calendar connected');pullEvents()});return false},null,'Check and connect');
+  $('#modal [data-copyhub]').onclick=async()=>toast(await copyText(hub)?'Copied':'Could not copy. Type the address instead.')}
 /* reorder within the chores of the same person (that's how the chart groups them) */
 function moveChore(c,mv){const L=data.chores,grp=L.filter(x=>x.member===c.member),i=grp.indexOf(c);if(i<0)return;
   const target=mv==='top'?grp[0]:mv==='bottom'?grp[grp.length-1]:mv==='up'?grp[i-1]:grp[i+1];if(!target||target===c)return;
@@ -1072,8 +1177,8 @@ function choreForm(c){form(c.id?'Edit chore':'New chore',[{name:'title',label:'C
   v=>{if(!v.title)return false;const mv=v.move,{people,share}=v;['move','people','share'].forEach(k=>delete v[k]);setPeople(c,people,share);v.pts=+v.pts;v.times=+v.times||1;v.split=v.split==='1';if(c.id)Object.assign(c,v);else data.chores.push(Object.assign(c,{id:uid()},v));if(mv)moveChore(c,mv);change()},c.id&&(()=>{data.chores=data.chores.filter(x=>x!==c);change()}))}
 function noteForm(n){form(n.id?'Edit note':'New note',[{name:'text',type:'textarea',label:'Note',value:n.text},{name:'member',type:'member',label:'From',value:n.member,family:true},{name:'color',type:'pick',label:'Colour',value:n.color,options:NOTE_COLORS.map(c=>({v:c,c,sw:1}))}],
   v=>{if(!v.text)return false;if(n.id)Object.assign(n,v);else data.notes.unshift(Object.assign({id:uid()},v));change()},n.id&&(()=>{data.notes=data.notes.filter(x=>x!==n);change()}))}
-function memberForm(m){form(m.id?'Edit '+m.name:'Add person',[{name:'name',label:'Name',value:m.name},{name:'aka',label:'Nicknames in event titles (comma separated, e.g. Sammy, Sam)',value:m.aka||''},{name:'earns',type:'pick',label:'Earns money for stars (each ⭐ = '+money(starVal())+')',value:earns(m)?'1':'0',options:[{v:'1',l:'💵 Yes'},{v:'0',l:'No'}]},{name:'minPts',type:'number',label:'Stars needed each week before any money is paid (leave empty for none)',value:m.minPts||''},{name:'emoji',type:'pick',label:'Picture',value:m.emoji,options:EMOJI.map(e=>({v:e,l:e}))},{name:'color',type:'pick',label:'Colour',value:m.color,options:COLORS.map(c=>({v:c,c,sw:1}))}],
-  v=>{if(!v.name)return false;if(m.id)Object.assign(m,v);else data.members.push(Object.assign({id:uid()},v));change()},
+function memberForm(m,then){form(m.id?'Edit '+m.name:'Add person',[{name:'name',label:'Name',value:m.name},{name:'aka',label:'Nicknames in event titles (comma separated, e.g. Sammy, Sam)',value:m.aka||''},{name:'earns',type:'pick',label:'Earns money for stars (each ⭐ = '+money(starVal())+')',value:earns(m)?'1':'0',options:[{v:'1',l:'💵 Yes'},{v:'0',l:'No'}]},{name:'minPts',type:'number',label:'Stars needed each week before any money is paid (leave empty for none)',value:m.minPts||''},{name:'emoji',type:'pick',label:'Picture',value:m.emoji,options:EMOJI.map(e=>({v:e,l:e}))},{name:'color',type:'pick',label:'Colour',value:m.color,options:COLORS.map(c=>({v:c,c,sw:1}))}],
+  v=>{if(!v.name)return false;if(m.id)Object.assign(m,v);else data.members.push(m=Object.assign({id:uid()},v));change();if(then)then(m)},
   m.id&&(()=>{const id=m.id;data.members=data.members.filter(x=>x!==m);data.chores=data.chores.filter(c=>{const l=[c.member,...(c.also||[])];if(!l.includes(id))return true;const rest=l.filter(x=>x!==id&&mem(x));if(rest.length)setPeople(c,rest,c.share);return rest.length>0});data.tasks.forEach(t=>{if(t.member===id)t.member=''});data.notes.forEach(n=>{if(n.member===id)n.member=''});change()}))}
 
 document.addEventListener('click',e=>{
@@ -1506,7 +1611,7 @@ document.addEventListener('keydown',e=>{
     if(document.activeElement.classList.contains('tab')&&(dir==='left'||dir==='right')){tabStep(dir);return}
     move(dir);return}
   if(!typing&&/^[1-9]$/.test(k)&&$('#modal').hidden){go(VIEWS[+k-1][0]);return}
-  if(!typing&&(k==='Enter'||e.keyCode===23)){const el=document.activeElement;if(el&&el.matches('[data-f]')&&!el.matches('button')){e.preventDefault()}}
+  if(!typing&&(k==='Enter'||e.keyCode===23)){const el=document.activeElement;if(el&&el.matches('[data-f]')&&!el.matches('button')){e.preventDefault();if(el.dataset.act)el.click()}}
 });
 /* ---------- webcam screensaver: after a while with nobody using it, 4 local cameras show for a bit, then the planner returns ---------- */
 /* two pages of 4, taking turns (DriveBC + BC Ferries still images, refreshed every 30 s) */
@@ -1639,11 +1744,11 @@ function tick(){const d=new Date();$('#clock').textContent=hm(d).replace(/(am|pm
 tick();setInterval(tick,10e3);
 setInterval(()=>{if(view==='today'&&$('#modal').hidden)render()},5*60e3);
 setInterval(pull,60e3);
-setInterval(pullEvents,Math.max(2,cfg.refreshMin)*60e3);
+setInterval(()=>pullEvents().then(welcome),Math.max(2,cfg.refreshMin)*60e3);
 /* keep the TV from treating the page as idle where the browser supports it */
 if(navigator.wakeLock){const wl=()=>navigator.wakeLock.request('screen').catch(()=>{});wl();document.addEventListener('visibilitychange',()=>{if(!document.hidden)wl()})}
 
-render();showSync();weather();try{headerQr()}catch(e){}pull().then(()=>{weather();pullEvents()});
+render();showSync();weather();try{headerQr()}catch(e){}pull().then(()=>{weather();return pullEvents()}).then(welcome);
 })();
 </script>
 </body>
