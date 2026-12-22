@@ -183,7 +183,8 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 /* Webcam screensaver */
 #cams{position:fixed;inset:0;z-index:20;background:#000;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:.4rem;padding:.4rem}
 #cams figure{margin:0;position:relative;overflow:hidden;border-radius:.6rem;background:#0b1119}
-#cams img{width:100%;height:100%;object-fit:cover;display:block}
+#cams img,#cams iframe{width:100%;height:100%;object-fit:cover;display:block;border:0;pointer-events:none}
+#cams .mpt{display:grid;align-content:start;gap:.7rem;padding:1.2rem 1.4rem;color:#eef3f8;font-size:1.25rem}#cams .mpt h2{margin:0;font-size:1.7rem}#cams .mpt small{display:block;color:#93a4b8;font-size:1rem}
 #cams figcaption{position:absolute;left:.6rem;bottom:.6rem;background:rgba(0,0,0,.55);padding:.3rem .7rem;border-radius:.5rem;font-size:1.2rem;font-weight:650}
 #cams figcaption small{font-weight:400;opacity:.75;margin-left:.5rem}
 #cams .clk{position:absolute;right:.6rem;top:.6rem;background:rgba(0,0,0,.55);padding:.25rem .7rem;border-radius:.5rem;font-size:1.4rem;font-weight:700}
@@ -259,18 +260,8 @@ body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #
 .lpair{display:flex;gap:1.2rem;align-items:center;background:var(--panel2);border-radius:1rem;padding:.9rem}.lpair p{margin:.3rem 0 0}
 #lqr{background:#fff;border-radius:.5rem;line-height:0;flex:none}#lqr svg{width:11rem;height:11rem;display:block}
 .lcard input{background:var(--panel2);border:2px solid var(--line);border-radius:.7rem;padding:.7rem .9rem;font-size:1.2rem;color:var(--txt)}
-.trip .twxs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.6rem;margin:.6rem 0}
-.twx{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.6rem .8rem;display:flex;flex-direction:column;gap:.15rem}
-.twx b{font-size:1.15rem}.twx .tnow{font-size:1.8rem;font-weight:750}.twx small{color:var(--mut);font-size:.95rem}.twx small.snowy{color:var(--rain);font-weight:700}
-.tevs{display:flex;flex-direction:column;gap:.3rem;margin-bottom:.6rem}.tevr,.tev0{background:var(--panel);border-radius:.7rem;padding:.45rem .8rem;font-size:1.02rem;color:var(--mut)}
-.tevr{border-left:.3rem solid #ffb020;color:var(--txt)}
-.tsi .box{border:none;background:none;font-size:1.1rem}.tsi.k-deleted .lbl{color:var(--warn)}.tsp .tsl{max-width:70rem}.tsp .tsl .item{margin-bottom:.45rem;background:var(--tint);border:1px solid var(--line);border-left:.3rem solid var(--c);border-radius:.8rem;padding:.55rem .8rem}.rv.tsv .dir{overflow:auto;min-height:0;max-height:60vh}.tevr.maj{border-left-color:#ff6b6b}
-.tcams{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
-.tcams figure{margin:0;position:relative;border-radius:.7rem;overflow:hidden;background:#0b1119;aspect-ratio:4/3}
-.tcams img{width:100%;height:100%;object-fit:cover;display:block}.tcams figure.bad img{opacity:0}.tcams figure.bad::after{content:'Camera not available';position:absolute;inset:0;display:grid;place-items:center;color:var(--mut)}
-.tcams figcaption{position:absolute;left:.4rem;bottom:.4rem;right:.4rem;background:rgba(0,0,0,.6);padding:.25rem .55rem;border-radius:.45rem;font-weight:650;font-size:1rem}
-.tcams figcaption small{display:block;font-weight:400;opacity:.8;font-size:.8rem}.tcams .no{position:absolute;left:.4rem;top:.4rem;background:var(--acc);color:var(--acc-t);font-weight:800;border-radius:999px;padding:0 .5rem;font-size:.9rem}
-@media (max-width:760px){.trip .twxs{grid-template-columns:repeat(2,minmax(0,1fr))}.tcams{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tsi .box{border:none;background:none;font-size:1.1rem}.tsi.k-deleted .lbl{color:var(--warn)}.tsp .tsl{max-width:70rem}.tsp .tsl .item{margin-bottom:.45rem;background:var(--tint);border:1px solid var(--line);border-left:.3rem solid var(--c);border-radius:.8rem;padding:.55rem .8rem}.rv.tsv .dir{overflow:auto;min-height:0;max-height:60vh}
+.mpq{display:grid;gap:1rem;font-size:1.15rem}.mpq p{margin:0}.mpq div{display:flex;gap:1rem;align-items:center;color:var(--mut)}.mpq svg{background:#fff;border-radius:.4rem;width:9rem;height:9rem}.mbtns a.btn{text-decoration:none;color:inherit}
 #modal form{background:var(--panel);border-radius:1.3rem;padding:1.4rem 1.6rem;width:min(44rem,94vw);max-height:92vh;overflow:auto;display:grid;gap:.9rem}
 #modal h3{margin:0;font-size:1.6rem}
 #modal label{display:grid;gap:.3rem;font-size:1.05rem;color:var(--mut)}
@@ -332,9 +323,9 @@ body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #
 :root[data-theme=bento]{--ink:#111111;--bg:#F7F7F5;--panel2:#EEF2F7;--dot:rgba(17,17,17,.14);--acc:#93C5FD;--cta:#FF3B30;--cta-t:#fff;--tabon:#2563EB;--tabon-t:#fff}
 :root[data-theme=diner]{--ink:#1A1412;--bg:#FDF6D8;--panel:#FFFDF7;--tint:#FFFDF7;--panel2:#FBEFC4;--dot:rgba(26,20,18,.15);--acc:#F4C430;--cta:#E63946;--cta-t:#fff;--tabon:#2EC4B6;--tabon-t:#1A1412}
 :root[data-theme=zine] body,:root[data-theme=bento] body,:root[data-theme=diner] body{background-image:radial-gradient(var(--dot) 1.3px,transparent 1.3px);background-size:18px 18px}
-[data-theme=zine] :is(.col,.card,.day,.dy,.hrs,.score div,.mday,.twx,.lcard,.gmenu,#modal form,#toast,nav,.note,.addi,.nxt,.bars),
-[data-theme=bento] :is(.col,.card,.day,.dy,.hrs,.score div,.mday,.twx,.lcard,.gmenu,#modal form,#toast,nav,.note,.addi,.nxt,.bars),
-[data-theme=diner] :is(.col,.card,.day,.dy,.hrs,.score div,.mday,.twx,.lcard,.gmenu,#modal form,#toast,nav,.note,.addi,.nxt,.bars){border:var(--bw) solid var(--ink);box-shadow:var(--shc)}
+[data-theme=zine] :is(.col,.card,.day,.dy,.hrs,.score div,.mday,.lcard,.gmenu,#modal form,#toast,nav,.note,.addi,.nxt,.bars),
+[data-theme=bento] :is(.col,.card,.day,.dy,.hrs,.score div,.mday,.lcard,.gmenu,#modal form,#toast,nav,.note,.addi,.nxt,.bars),
+[data-theme=diner] :is(.col,.card,.day,.dy,.hrs,.score div,.mday,.lcard,.gmenu,#modal form,#toast,nav,.note,.addi,.nxt,.bars){border:var(--bw) solid var(--ink);box-shadow:var(--shc)}
 [data-theme=zine] .col,[data-theme=bento] .col,[data-theme=diner] .col{border-top:.5rem solid var(--c);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 45%,var(--panel)) 0,var(--panel) 5.5rem)}
 [data-theme=zine] .score div,[data-theme=bento] .score div,[data-theme=diner] .score div{border-top:.45rem solid var(--c)}
 [data-theme=zine] :is(.btn,.chip,.cell,.tev,.col .item,.shop .item,.rx .rlist .item,.ev,.card2,.bar,.chart td.name,.emptyc),
@@ -701,7 +692,7 @@ const isSplit=(c,d)=>doneList(c,d).some(g=>g.length>1);
 /* ---------- views ---------- */
 const VIEWS=[['today','Today'],['week','Week'],['meals','Meals'],['chores','Chores'],['tasks','Tasks'],['notes','Notes'],['team','📣 Team'],['shop','🛒 Shop'],['settings','⚙']];
 function tabs(){$('#tabs').innerHTML=VIEWS.filter(v=>v[0]!=='settings').map(([k,l])=>`<button class="tab${view===k?' on':''}" data-f data-k="tab-${k}" data-tab="${k}">${l}</button>`).join('')
-  +`<button class="tab${view==='trip'?' on':''}" data-f data-k="camsbtn" data-act="camMenu">📷 Cams ▾</button><button class="tab gear${view==='settings'?' on':''}" data-f data-k="tab-settings" data-act="gearMenu">⚙ ▾</button>`}
+  +`<button class="tab${view==='mpk'?' on':''}" data-f data-k="camsbtn" data-act="camMenu">📷 Cams · 🚋 MPK ▾</button><button class="tab gear${view==='settings'?' on':''}" data-f data-k="tab-settings" data-act="gearMenu">⚙ ▾</button>`}
 /* ⚙ drop-down: each line opens just that part of Settings */
 const SET_SECS=[['fam','👪 Family members'],['invite','📨 Invite family'],['sync','🔗 Google sync'],['mine','🤝 Connect my calendar'],['cals','📅 Whose calendar is whose'],['ts','📣 TeamSnap teams'],['wx','🌦 Weather town'],['theme','🎨 Theme'],['phone','📱 Phone and remote'],['cams','📷 Webcams'],['bins','🗑 Garbage night'],['fresh','🧹 Start fresh'],['','⚙ All settings']];
 const SEC_OF={'Family members':'fam','Invite family':'invite','Google Calendar and sync':'sync','Connect my calendar':'mine','Whose calendar is whose':'cals','TeamSnap teams':'ts','Weather, sunrise and sunset':'wx','Theme':'theme','Your phone':'phone','Remote control':'phone','Webcams when idle':'cams','Start fresh':'fresh','Exit':'exit'};
@@ -756,10 +747,10 @@ function render(){
         ${editCals.length?`<button class="add" data-f data-k="adde-${p.id}" data-act="addEvent" data-m="${p.id}">+ Add event</button>`:''}
         ${!p.id&&choresOn(t,'').length?`<div class="sec">🙌 Up for grabs</div>${choresOn(t,'').map(c=>choreItem(c,t,'')).join('')}`:''}
         ${p.id?`<div class="sec">Chores · ${dn}/${ch.length} done${ch.length?`<i class="ring" style="--p:${Math.round(dn/ch.length*100)}"></i>`:''}</div>${ch.map(c=>choreItem(c,t,p.id)).join('')||(busyD()?LOADING:'<div class="emptyc">✅ No chores today</div>')}`:''}
-        ${tsToday(p.id)}
+        ${tsToday(p.id)}${p.id||mpkCol()?'':mpkToday()}
         <div class="sec">To do</div>${tk.map(taskItem).join('')||''}
         <button class="add" data-f data-k="addt-${p.id}" data-act="addTask" data-m="${p.id}">+ Add to-do</button>
-      </div></section>`}).join('')}</div>`;
+      </div></section>`}).join('')}${mpkCol()?mpkColumn():''}</div>`;
   }
   else if(view==='week'){
     const ws=addD(weekStart(t),weekOff*7+dayOff),we=+addD(ws,7);ensureRange(ws);const _u=0,col=x=>Math.floor((+sod(x)-+ws)/DAY+.01);
@@ -808,7 +799,7 @@ function render(){
   else if(view==='shop') renderShop(M);
   else if(view==='team') renderTeam(M);
   else if(view==='settings') renderSettings(M);
-  else if(view==='trip') renderTrip(M);
+  else if(view==='mpk') renderMPK(M);
   if(busyD()&&['chores','tasks','notes','meals'].includes(view))M.insertAdjacentHTML('afterbegin',`<div class="emptyc loading" style="margin-bottom:1rem">⏳ Loading your family’s chores, to dos, notes and meals from Google…</div>`);
   const back=fk&&M.parentNode.querySelector(`[data-k="${CSS.escape(fk)}"]`);
   if(back)back.focus({preventScroll:false});else if(!ae||ae===document.body||!document.contains(ae))focusFirst();
@@ -858,7 +849,7 @@ function renderSettings(M){
   <div class="card"><h3>Your phone</h3><p>Scan this (it is also at the top of every screen). Your phone opens the remote: arrows, OK and Back to move around the TV, plus buttons for each screen. Tap “Edit on my phone” there to add and change things right on the phone. ${cfg.backend||gOn()?'Changes show up on the TV within a minute.':'Connect Google first so the phone and TV share the same lists.'}</p><div id="qr"></div></div>
   <div class="card"><h3>Remote control</h3><p>Arrow keys move, OK selects, Back closes a window or returns to the tabs. Number keys 1 to 6 jump to a tab.</p>
     ${data.sample?'<button class="btn red" data-f data-k="clearall" data-act="clearSample">Remove sample chores, to dos and notes</button>':''}</div>
-  <div class="card"><h3>Webcams when idle</h3><p>${camsOn()?`When nobody has used the planner for ${camCfg().idle} minutes, 4 local webcams show for ${camCfg().show} seconds, then the planner comes back. It repeats while idle. Any button returns to the planner.`:'Off.'} ${camList().length} cameras.</p>
+  <div class="card"><h3>Webcams when idle</h3><p>${camsOn()?`When nobody has used the planner for ${camCfg().idle} minutes, local webcams show for ${camCfg().show} seconds, then the planner comes back. It repeats while idle. Any button returns to the planner.`:'Off.'} ${camList().length} cameras.</p>
     <div class="chips"><button class="btn" data-f data-k="camon" data-act="camToggle">${camsOn()?'Turn off':'Turn on'}</button><button class="btn" data-f data-k="camshow" data-act="camShow">Show now</button><button class="btn" data-f data-k="camedit" data-act="camEdit">Edit cameras</button></div></div>
   <div class="card"><h3>Start fresh</h3><p>Delete everything in one list, for example the examples the planner started with. This changes every screen.</p><div class="chips"><button class="btn red" data-f data-k="clrc" data-act="clearKind" data-kind="chores">Delete all chores</button><button class="btn red" data-f data-k="clrt" data-act="clearKind" data-kind="tasks">Delete all to dos</button><button class="btn red" data-f data-k="clrn" data-act="clearKind" data-kind="notes">Delete all notes</button></div></div>
   ${window.FPApp?'<div class="card"><h3>Exit</h3><p>Close the planner and go back to the TV’s home screen. Open it again from the TV’s apps.</p><button class="btn red" data-f data-k="exitapp" data-act="exitApp">Exit Family Planner</button></div>':''}
@@ -869,43 +860,36 @@ function renderSettings(M){
   try{const q=qrcode(0,'L');q.addData(remoteUrl());q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}
 }
 
-/* ---------- road trip page: DriveBC cameras and reports in driving order, Tsawwassen → Hwy 1 → Hope → Coquihalla (Hwy 5) → 97C → Kelowna → Hwy 33 → Big White.
-   ⇄ flips everything to the drive home. Ids from DriveBC's camera list. */
-const TRIP_CAMS=[[718,'Tsawwassen','Hwy 17 · start'],[1123,'Hwy 1 at 216 St','Langley'],[269,'Clearbrook','Hwy 1 · Abbotsford'],[204,'McCallum Rd','Hwy 1 · Abbotsford east'],
-  [1096,'Vedder Canal','Hwy 1 · Chilliwack'],[240,'Bridal Falls','Hwy 1 · east of Chilliwack'],[241,'Hope','Hwy 1 / Hwy 7 junction'],
-  [675,'Box Canyon','Hwy 5 · south of the summit'],[2,'Great Bear Snowshed','Hwy 5 · 980 m'],[379,'Zopkios','Hwy 5 · near the summit'],[685,'Coquihalla Summit','Hwy 5 · 1244 m'],
-  [687,'Britton Creek','Hwy 5'],[657,'Mine Creek','Hwy 5 · toward Merritt'],[287,'Comstock','Hwy 5 · south of Merritt'],[370,'Aspen Grove','97C · Hwy 5A junction'],
-  [867,'Pothole Lake','97C · east of Aspen Grove'],[251,'Pennask Summit','97C · 1728 m'],[637,'Hwy 97 at 97C','West Kelowna'],[147,'WR Bennett Bridge','Hwy 97 · Kelowna'],
-  [249,'McCulloch','Hwy 33 · at Big White Road, 1200 m']];
-const TRIP_WX=[{n:'Tsawwassen',lat:49.01,lon:-123.08},{n:'Chilliwack',lat:49.16,lon:-121.95},{n:'Hope',lat:49.38,lon:-121.44},{n:'Coquihalla Summit',lat:49.6,lon:-121.08},{n:'Merritt',lat:50.11,lon:-120.79},
-  {n:'Pennask Summit',lat:49.93,lon:-120.13},{n:'Kelowna',lat:49.88,lon:-119.49},{n:'Big White',lat:49.72,lon:-118.93}];
-/* is a DriveBC event on our route? The route runs west to east, so longitude gives the driving order */
-function evPt(e){let c=e.geography&&e.geography.coordinates;while(Array.isArray(c)&&Array.isArray(c[0]))c=c[0];return Array.isArray(c)?{lon:+c[0],lat:+c[1]}:null}
-function onRoute(e){const p=evPt(e),rd=(e.roads||[]).map(r=>r.name||'').join(' ');if(!p)return /Highway (5|97C|33)\b/.test(rd);
-  if(/Highway 5(?![0-9A-Z])|Highway 97C/.test(rd))return true;
-  if(/Highway 1(?![0-9A-Z])/.test(rd))return p.lon>-122.75&&p.lon<-121.4&&p.lat<49.45;
-  if(/Highway 17(?![0-9A-Z])/.test(rd))return p.lon<-122.75&&p.lat<49.2;
-  if(/Highway 97(?![0-9A-Z])/.test(rd))return p.lat>49.78&&p.lat<49.95&&p.lon<-119.4;
-  if(/Highway 33/.test(rd))return p.lat>49.6&&p.lat<49.9;return false}
-const trip={wx:null,ev:null,at:0,err:''};
-function loadTrip(force){if(!force&&Date.now()-trip.at<10*60e3)return;trip.at=Date.now();
-  const q='latitude='+TRIP_WX.map(x=>x.lat).join(',')+'&longitude='+TRIP_WX.map(x=>x.lon).join(',');
-  fetch('https://api.open-meteo.com/v1/forecast?'+q+'&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_probability_max&hourly=snowfall&forecast_days=2&timezone=America%2FVancouver')
-    .then(r=>r.json()).then(j=>{trip.wx=Array.isArray(j)?j:[j];if(view==='trip')render()}).catch(()=>{trip.err='Can’t load the mountain forecast right now.';if(view==='trip')render()});
-  /* DriveBC road events (closures, incidents, chain-ups) from the BC Open511 feed */
-  fetch('https://api.open511.gov.bc.ca/events?format=json&status=ACTIVE&bbox=-123.2,48.95,-118.8,50.3&limit=500')
-    .then(r=>r.json()).then(j=>{trip.ev=(j.events||[]).filter(onRoute).sort((a,b)=>((evPt(a)||{}).lon||0)-((evPt(b)||{}).lon||0));if(view==='trip')render()})
-    .catch(()=>{trip.ev='err';if(view==='trip')render()})}
-function renderTrip(M){loadTrip();const rev=!!cfg.tripRev,ord=a=>rev?a.slice().reverse():a;const src=id=>`https://www.drivebc.ca/images/${id}.jpg?t=${Math.floor(Date.now()/3e5)}`;
-  const wx=trip.wx?ord(TRIP_WX.map((p,i)=>[p,i])).map(([p,i])=>{const w=trip.wx[i];if(!w||!w.daily)return '';const d=w.daily,c=w.current||{},h=(w.hourly&&w.hourly.snowfall||[]),now=new Date().getHours(),snow12=Math.round(h.slice(now,now+12).reduce((a,b)=>a+(b||0),0)*10)/10;
-    return `<div class="twx"><b>${esc(p.n)}</b><div class="tnow">${wxIcon(c.weather_code)} ${Math.round(c.temperature_2m)}°</div><small>Today ${Math.round(d.temperature_2m_max[0])}° / ${Math.round(d.temperature_2m_min[0])}° · 💧${d.precipitation_probability_max[0]||0}%</small>
-      <small class="${snow12>=2?'snowy':''}">❄ ${snow12} cm next 12 h · tomorrow ${Math.round(d.snowfall_sum[1]*10)/10} cm</small><small>💨 ${Math.round(c.wind_speed_10m||0)} km/h</small></div>`}).join(''):`<div class="emptyc">${trip.err||'⏳ Loading mountain forecast…'}</div>`;
-  const ev=trip.ev==='err'?'<div class="tev0">Road reports didn’t load here. Check <b>drivebc.ca</b> before you go.</div>':!trip.ev?'<div class="tev0">⏳ Loading DriveBC road reports…</div>'
-    :trip.ev.length?ord(trip.ev).slice(0,10).map(e=>`<div class="tevr ${/MAJOR/.test(e.severity)?'maj':''}"><b>${esc((e.roads||[])[0]?.name||'')}</b> · ${esc(e.event_type==='CONSTRUCTION'?'🚧':'⚠')} ${esc((e.headline||'').replace(/_/g,' ').toLowerCase())} — ${esc(String(e.description||'').slice(0,160))}</div>`).join(''):'<div class="tev0">✅ No DriveBC road events on the route right now.</div>';
-  M.innerHTML=`<div class="trip"><div class="wkbar"><button class="btn" data-f data-k="trback" data-act="go" data-v="today">‹ Back</button><b>🏔 ${rev?'Big White → Kelowna → Coquihalla → Tsawwassen':'Tsawwassen → Coquihalla → Kelowna → Big White'}</b><button class="btn pri" data-f data-k="trrev" data-act="tripRev">⇄ ${rev?'Drive up instead':'Drive home instead'}</button><button class="btn" data-f data-k="trlocal" data-act="camShow">📷 Local cams</button><button class="btn" data-f data-k="trre" data-act="tripRefresh">🔄 Refresh</button></div>
-    <div class="twxs">${wx}</div><div class="tevs">${ev}</div>
-    <div class="tcams">${ord(TRIP_CAMS).map(([id,n,s],i)=>`<figure data-f data-k="tc-${id}" tabindex="-1"><span class="no">${i+1}</span><img src="${src(id)}" alt="" onerror="this.parentNode.classList.add('bad')" onload="this.parentNode.classList.remove('bad')"><figcaption>${esc(n)}<small>${esc(s)}</small></figcaption></figure>`).join('')}</div>
-    <p class="hint">DriveBC cameras update every 15–30 minutes. Forecast: Open-Meteo for each spot along the drive. Always check drivebc.ca before you leave.</p></div>`}
+/* ---------- MPK Wrocław: planned changes and sudden disruptions, fetched by the Google script (neither site lets a web page read it) ---------- */
+const mpk={changes:null,alerts:null,at:0,err:'',busy:false};
+async function loadMPK(force){
+  if(!cfg.backend||mpk.busy||(!force&&Date.now()-mpk.at<10*60e3))return;mpk.busy=true;mpk.at=Date.now();
+  try{const j=await S.get('mpk');mpk.changes=j.changes;mpk.alerts=j.alerts;mpk.err=''}
+  catch(e){const m=String(e.message||e);mpk.err=/unknown action/.test(m)?'Update the Google script (new Code.gs) to see MPK notices.':/permission|authori[sz]/i.test(m)?'In Apps Script, run “authorize” once so the script can read the MPK notices.':'Can’t load MPK notices right now.'}
+  mpk.busy=false;if((view==='mpk'||view==='today')&&$('#modal').hidden)render();
+}
+const mpkNew=h=>(mpk.alerts||[]).filter(x=>x.at&&Date.now()-new Date(x.at)<h*36e5);
+/* not over yet; the ones that have started first */
+const mpkNow=()=>{const t=dkey(new Date());return (mpk.changes||[]).filter(x=>!x.to||x.to>=t).sort((a,b)=>(a.from>t)-(b.from>t))};
+const mpkDay=s=>s?new Date(s+'T12:00').toLocaleDateString(undefined,{day:'numeric',month:'short'}):'';
+const mpkWhen=x=>x.at?new Date(x.at).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'}):(x.from>dkey(new Date())?'From '+mpkDay(x.from)+' to ':'Until ')+mpkDay(x.to);
+function mpkItem(x,k){const L=x.lines||[];return `<button class="item tsi" style="--c:${x.at?'#ff6b6b':'#ffb020'}" data-f data-k="${k}-${x.id}" data-act="mpkOpen" data-id="${esc(x.id)}"><span class="box">${x.at?'⚠️':'🚧'}</span><span class="lbl">${esc(x.title)}<small>${L.length?'🚋 '+esc(L.join(', '))+' · ':''}${esc(mpkWhen(x))}</small></span></button>`}
+function mpkToday(){loadMPK();const l=mpkNew(12).slice(0,3);return l.length?`<div class="sec">🚋 MPK</div>${l.map(x=>mpkItem(x,'mpt')).join('')}`:''}
+/* the MPK column on Today: on unless this screen turned it off. Without it, new disruptions show in the Family column. */
+const mpkCol=()=>!!cfg.backend&&cfg.mpkCol!==false;
+const mpkWait=()=>!cfg.backend?'Connect the Google script (⚙) to see MPK notices.':mpk.err||(mpk.changes===null&&mpk.alerts===null&&mpk.busy?'⏳ Loading…':'');
+function mpkLists(k){const none=t=>`<div class="emptyc">${t}</div>`,w=mpkWait();if(w)return none(esc(w));
+  return `<div class="sec">Disruptions · last 24 hours</div>${mpk.alerts===null?none('The city news didn’t load.'):mpkNew(24).map(x=>mpkItem(x,k+'a')).join('')||none('✅ None reported')}
+    <div class="sec">Changes to lines</div>${mpk.changes===null?none('MPK’s list didn’t load. See mpk.wroc.pl.'):mpkNow().map(x=>mpkItem(x,k+'c')).join('')||none('✅ No changes')}`}
+function mpkColumn(){loadMPK();const n=mpkNew(24).length;return `<section class="col mpkc" style="--c:#ffb020"><h2><span class="em">🚋</span>MPK${n?`<span class="st">⚠️ ${n}</span>`:''}</h2><div class="body">${mpkLists('mt')}</div></section>`}
+function renderMPK(M){loadMPK();
+  M.innerHTML=`<div class="tsp"><div class="wkbar"><button class="btn" data-f data-k="mpback" data-act="go" data-v="today">‹ Back</button><b>🚋 MPK Wrocław</b><button class="btn" data-f data-k="mpcams" data-act="camShow">📷 Local cams</button><button class="btn" data-f data-k="mpre" data-act="mpkRefresh">🔄 Refresh</button>${cfg.backend?`<button class="btn" data-f data-k="mpcol" data-act="mpkColumn">${mpkCol()?'Hide the column on Today':'Show as a column on Today'}</button>`:''}</div>
+    <div class="tsl">${mpkLists('mp')}</div>
+    <p class="hint">Changes come from mpk.wroc.pl and disruptions from wroclaw.pl news, which can be later than #AlertMPK and leave out small delays. For the latest, see @alertmpk on X. Press OK on a notice to read more.</p></div>`}
+function mpkShow(x){if(!x)return;const ra=document.activeElement;modalReturn=ra&&ra.dataset&&ra.dataset.k||'';let q='';if(!TOUCH)try{const c=qrcode(0,'L');c.addData(x.url);c.make();q=c.createSvgTag({cellSize:4,margin:8})}catch(e){}
+  const M=$('#modal'),L=x.lines||[];M.innerHTML=`<form class="rv tsv"><h3>${x.at?'⚠️':'🚧'} ${esc(x.title)}</h3><div class="meta">${L.length?'🚋 '+esc(L.join(', '))+' · ':''}${esc(mpkWhen(x))}</div>
+    <div class="dir mpq" tabindex="-1" data-f data-k="mpv-body">${x.text?`<p>${esc(x.text)}</p>`:''}${q?`<div>${q}<span>📱 Scan to read it all</span></div>`:''}</div><div class="mbtns"><a class="btn" data-f data-k="mpv-open" href="${esc(x.url)}" target="_blank" rel="noopener">Open page</a><button type="button" class="btn pri" data-f data-k="mpv-close">Close</button></div></form>`;
+  M.hidden=false;const f=M.querySelector('form');f.addEventListener('submit',ev=>ev.preventDefault());const b=f.querySelector('[data-k="mpv-close"]');b.addEventListener('click',close);b.focus()}
 /* ---------- TeamSnap: coach messages and schedule changes, read by the Google script from TeamSnap's emails ---------- */
 const ts={items:[],at:0,err:'',busy:false};
 const TS_KIND={msg:['💬','Message'],club:['📢','Association'],new:['🆕','New'],changed:['✏️','Changed'],deleted:['❌','Cancelled'],assign:['🙋','Volunteers'],remind:['⏰','Reminder'],other:['📣','TeamSnap']};
@@ -1012,11 +996,12 @@ const ACT={
   demo(){cfg.demo=true;saveLocal();data=sample();render();weather()},
   signOut(b){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Press again to sign this screen out';return}
     cfg.backend='';cfg.demo=false;cfg.useGoogle=false;saveLocal();try{localStorage.removeItem(LS);localStorage.removeItem(LSB)}catch(e){}base=null;dirty=false;editCals=[];hub='';data=sample();events=[];calendars=[];baseEv=[];extra={};camsClose();$('#wx').innerHTML='';$('#wxs').innerHTML='';render()},
-  tripRefresh(){trip.at=0;trip.wx=null;trip.ev=null;render()},
-  tripRev(){cfg.tripRev=!cfg.tripRev;saveLocal();render()},
+  mpkRefresh(){loadMPK(true);toast('Checking MPK…')},
+  mpkColumn(){cfg.mpkCol=!mpkCol();saveLocal();render();toast(cfg.mpkCol?'MPK column added to Today on this screen':'MPK column hidden on this screen')},
+  mpkOpen(b){mpkShow([...(mpk.alerts||[]),...(mpk.changes||[])].find(x=>x.id===b.dataset.id))},
   camMenu(b){const r=b.getBoundingClientRect(),M=$('#modal');modalReturn='camsbtn';
-    M.className='gm';M.innerHTML=`<div class="gmenu" style="top:${Math.round(r.bottom+6)}px;left:${Math.round(Math.min(r.left,innerWidth-330))}px"><button class="gi" data-f data-k="cm-local" data-cm="local">📷 Local cams (Tsawwassen)</button><button class="gi" data-f data-k="cm-trip" data-cm="trip">🏔 Drive to Big White (Coquihalla)</button></div>`;
-    M.hidden=false;fitMenu(M);M.onclick=e=>{const x=e.target.closest('[data-cm]');if(!x){if(!e.target.closest('.gmenu'))close();return}close();if(x.dataset.cm==='local')camsOpen();else go('trip')};
+    M.className='gm';M.innerHTML=`<div class="gmenu" style="top:${Math.round(r.bottom+6)}px;left:${Math.round(Math.min(r.left,innerWidth-330))}px"><button class="gi" data-f data-k="cm-local" data-cm="local">📷 Local cams (Wrocław)</button><button class="gi" data-f data-k="cm-mpk" data-cm="mpk">🚋 MPK notices</button></div>`;
+    M.hidden=false;fitMenu(M);M.onclick=e=>{const x=e.target.closest('[data-cm]');if(!x){if(!e.target.closest('.gmenu'))close();return}close();if(x.dataset.cm==='local')camsOpen();else go('mpk')};
     M.querySelector('.gi').focus()},
   starValue(){form('Money per star',[{name:'v',type:'number',label:'Dollars for each ⭐ (a 2 ⭐ chore pays double)',value:starVal()}],v=>{const n=Math.max(0,+v.v||0);data.starValue=n;change();toast('⭐ = '+money(n))})},
   setAll(){setSec='';render();focusFirst()},
@@ -1027,7 +1012,7 @@ const ACT={
     if(navigator.share){try{await navigator.share({title:'Our Family Planner',text:'Here’s our family planner (calendar, chores, meals and groceries). Open this link to sign in. It’s just for our family, so please don’t pass it on.',url});return}catch(e){if(e&&e.name==='AbortError')return}}
     toast(await copyText(url)?'Link copied. Paste it into a text or email.':'Scan the code instead');if(view!=='settings'||setSec!=='invite'){setSec='invite';view='settings';render();focusFirst()}},
   async inviteCopy(){toast(await copyText(inviteUrl())?'Link copied. Paste it into a text or email.':'Could not copy. Scan the code instead.')},
-  camEdit(){const c=camCfg();form('Webcams',[{name:'list',type:'textarea',label:'One camera per line: Name | image address (a .jpg that updates)',value:camList().map(x=>x.name+' | '+x.url).join('\n')},{name:'idle',type:'number',label:'Minutes idle before showing',value:c.idle},{name:'show',type:'number',label:'Seconds to show each time',value:c.show}],
+  camEdit(){const c=camCfg();form('Webcams',[{name:'list',type:'textarea',label:'One camera per line: Name | image address (a .jpg that updates, or a webcamera.pl/umiesc address)',value:camList().map(x=>x.name+' | '+x.url).join('\n')},{name:'idle',type:'number',label:'Minutes idle before showing',value:c.idle},{name:'show',type:'number',label:'Seconds to show each time',value:c.show}],
     v=>{data.cams=v.list.split('\n').map(l=>l.split('|')).filter(x=>x.length>1&&/^https:\/\//.test(x[1].trim())).map(x=>({name:x[0].trim(),url:x[1].trim()}));data.camIdle=Math.max(1,+v.idle||10);data.camShow=Math.max(10,+v.show||60);change()})},
   exitApp(){try{window.FPApp.exit()}catch(e){}},
   addTask(b){taskForm({member:b.dataset.m,title:'',due:''})},
@@ -1613,24 +1598,23 @@ document.addEventListener('keydown',e=>{
   if(!typing&&/^[1-9]$/.test(k)&&$('#modal').hidden){go(VIEWS[+k-1][0]);return}
   if(!typing&&(k==='Enter'||e.keyCode===23)){const el=document.activeElement;if(el&&el.matches('[data-f]')&&!el.matches('button')){e.preventDefault();if(el.dataset.act)el.click()}}
 });
-/* ---------- webcam screensaver: after a while with nobody using it, 4 local cameras show for a bit, then the planner returns ---------- */
-/* two pages of 4, taking turns (DriveBC + BC Ferries still images, refreshed every 30 s) */
+/* ---------- webcam screensaver: after a while with nobody using it, local cameras show for a bit, then the planner returns ---------- */
+/* Wrocław. Rynek is webcamera.pl's own free embed (a still picture); the other two are stills from Windy's public webcams, new every few minutes */
 const CAMS_DEFAULT=[
-  {name:'Massey Tunnel (Deas)',url:'https://www.drivebc.ca/images/30.jpg'},
-  {name:'Hwy 17 at 52 St, Tsawwassen',url:'https://www.drivebc.ca/images/718.jpg'},
-  {name:'Tsawwassen ferry terminal',url:'https://ccimg.bcferries.com/cc/support/terminals/cam3_TSA.jpg'},
-  {name:'Mud Bay, Boundary Bay',url:'https://www.drivebc.ca/images/313.jpg'},
-  {name:'Alex Fraser Bridge',url:'https://www.drivebc.ca/images/91.jpg'},
-  {name:'Lions Gate Bridge',url:'https://www.drivebc.ca/images/18.jpg'},
-  {name:'Massey Tunnel south approach',url:'https://www.drivebc.ca/images/31.jpg'},
-  {name:'Tsawwassen ferry berths',url:'https://ccimg.bcferries.com/cc/support/terminals/cam4_TSA.jpg'}];
+  {name:'Rynek',url:'https://imageserver.webcamera.pl/umiesc/wroclaw',by:'webcamera.pl'},
+  {name:'Grabiszyńska, to the centre',url:'https://images-webcams.windy.com/70/1793910870/current/full/1793910870.jpg',by:'windy.com'},
+  {name:'Borek water tower, to Sky Tower',url:'https://images-webcams.windy.com/72/1793910872/current/full/1793910872.jpg',by:'windy.com'}];
+const camEmbed=u=>/^https:\/\/imageserver\.webcamera\.pl\/umiesc\/[\w-]+$/.test(u);
+/* three cameras leave a quarter of the screen: MPK notices go there */
+function camMpk(){if(!cfg.backend||mpk.err||!(mpk.changes||mpk.alerts))return '';const l=[...mpkNew(24),...mpkNow()].slice(0,5);
+  return `<figure class="mpt"><h2>🚋 MPK</h2>${l.map(x=>`<div>${x.at?'⚠️':'🚧'} ${esc(x.title)}<small>${(x.lines||[]).length?esc(x.lines.join(', '))+' · ':''}${esc(mpkWhen(x))}</small></div>`).join('')||'✅ No disruptions or changes'}</figure>`}
 const camList=()=>data.cams&&data.cams.length?data.cams:CAMS_DEFAULT;
 const camsOn=()=>!data.camsOff&&camList().length>0;
 const camCfg=()=>({idle:data.camIdle||10,show:data.camShow||60});
 let idleSince=Date.now(),camPage=0,camTimer=0,camRefresh=0;
-function camsOpen(){if(locked())return;const el=$('#cams'),L=camList(),n=Math.max(1,Math.ceil(L.length/4)),set=L.slice((camPage%n)*4,(camPage%n)*4+4);camPage++;
+function camsOpen(){if(locked())return;loadMPK();const el=$('#cams'),L=camList(),n=Math.max(1,Math.ceil(L.length/4)),set=L.slice((camPage%n)*4,(camPage%n)*4+4);camPage++;
   const src=u=>u+(u.includes('?')?'&':'?')+'t='+Math.floor(Date.now()/3e4);
-  el.innerHTML=set.map(c=>`<figure><img src="${esc(src(c.url))}" data-u="${esc(c.url)}" alt="" onerror="this.parentNode.classList.add('bad')" onload="this.parentNode.classList.remove('bad')"><figcaption>${esc(c.name)}<small>live</small></figcaption></figure>`).join('')+`<div class="clk">${hm(new Date())}</div><div class="cbar">${n>1?'<button data-cam="prev">‹ More</button>':''}<button data-cam="exit" class="cx">✕ Exit cams</button>${n>1?'<button data-cam="next">More ›</button>':''}<span>OK or Back exits · ◀ ▶ more cameras</span></div>`;
+  el.innerHTML=set.map(c=>camEmbed(c.url)?`<figure><iframe src="${esc(c.url)}" sandbox="allow-scripts" tabindex="-1" title="${esc(c.name)}"></iframe></figure>`:`<figure><img src="${esc(src(c.url))}" data-u="${esc(c.url)}" alt="" onerror="this.parentNode.classList.add('bad')" onload="this.parentNode.classList.remove('bad')"><figcaption>${esc(c.name)}<small>${esc(c.by||'live')}</small></figcaption></figure>`).join('')+(set.length===3?camMpk():'')+`<div class="clk">${hm(new Date())}</div><div class="cbar">${n>1?'<button data-cam="prev">‹ More</button>':''}<button data-cam="exit" class="cx">✕ Exit cams</button>${n>1?'<button data-cam="next">More ›</button>':''}<span>OK or Back exits${n>1?' · ◀ ▶ more cameras':''}</span></div>`;
   el.style.gridTemplateRows=set.length>2?'1fr 1fr':'1fr';el.style.gridTemplateColumns=set.length>1?'1fr 1fr':'1fr';
   el.hidden=false;clearInterval(camRefresh);camRefresh=setInterval(()=>{el.querySelectorAll('img').forEach(i=>i.src=src(i.dataset.u));const k=el.querySelector('.clk');if(k)k.textContent=hm(new Date())},30e3);
   clearTimeout(camTimer);camTimer=setTimeout(camsClose,camCfg().show*1000)}

@@ -39,6 +39,7 @@ function doGet(e) {
   if (a === 'events') return json_(events_(Math.min(+e.parameter.days || 14, 60), e.parameter.from));
   if (a === 'load') return json_(load_());
   if (a === 'teamsnap') return json_(teamsnap_(Math.min(+e.parameter.days || 21, 60)));
+  if (a === 'mpk') return json_(mpk_());
   if (a.indexOf('g_') === 0) return json_(groceryGet_(a, e.parameter)); // Groceries.gs
   return json_({ error: 'unknown action' });
 }
@@ -234,5 +235,56 @@ function tsParse_(subject, sender, body) {
   return { kind: kind, team: team, from: kind === 'club' ? '' : sender, title: title, kid: kidM ? kidM[1] : '', text: t.slice(0, 1500) };
 }
 
-/** Run this once from the editor to grant Calendar, Drive and Gmail (TeamSnap emails) access. */
+/* ---------- MPK Wrocław: planned changes from MPK's own list, sudden disruptions from the city's transport news (RSS) ----------
+ * MPK has no feed, and #AlertMPK posts can't be read without an X or Facebook account. The city's newsroom reports the bigger ones.
+ * changes or alerts is null when that source did not answer, so the planner can say so instead of "no disruptions". */
+const MPK_LIST = 'https://mpk.wroc.pl/strefa-pasazera/zaplanuj-podroz/zmiany-w-komunikacji';
+const MPK_NEWS = 'https://www.wroclaw.pl/komunikacja/rss';
+function mpk_() {
+  try {
+    return { changes: mpkSource_('mpkC', MPK_LIST, mpkChanges_), alerts: mpkSource_('mpkA', MPK_NEWS, mpkAlerts_) };
+  } catch (err) { return { error: err.message }; }
+}
+function mpkSource_(key, url, parse) {
+  const cache = CacheService.getScriptCache(), hit = cache.get(key);
+  if (hit) return JSON.parse(hit);
+  let out = null;
+  try {
+    const r = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    if (r.getResponseCode() === 200) out = parse(r.getContentText('UTF-8'));
+  } catch (err) { if (/permission|authori[sz]/i.test(err.message)) throw err; }
+  try { cache.put(key, JSON.stringify(out), 600); } catch (err) {}
+  return out;
+}
+function text_(h) {
+  return String(h || '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"')
+    .replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+}
+function mpkChanges_(html) {
+  const cards = html.split('class="message__card"').slice(1), out = [];
+  cards.forEach(c => {
+    const a = /<a[^>]+href="(https:\/\/mpk\.wroc\.pl\/komunikat\/(\d+)[^"]*)"[^>]*>([\s\S]*?)<\/a>/.exec(c);
+    if (!a) return;
+    const d = (/date__value">([^<]*)</.exec(c) || [])[1] || '', ds = (d.match(/\d\d\.\d\d\.\d{4}/g) || []).map(x => x.split('.').reverse().join('-'));
+    const lines = (c.match(/message__number">[^<]*/g) || []).map(x => text_(x.split('>')[1])).filter(x => /[0-9A-Z]/i.test(x));
+    out.push({ id: 'c' + a[2], title: text_(a[3]), url: a[1], lines: lines, from: ds[0] || '', to: ds[1] || ds[0] || '' });
+  });
+  // The page was read but holds no notice we recognise: MPK may have changed its layout.
+  return out.length || html.indexOf('message__') >= 0 ? out : null;
+}
+const MPK_URGENT = /alertmpk|brak przejazdu|zderzeni|wykolej|awari|wypad|kolizj|potrąc|zablok|wstrzym|skrócon|nie dojeżdża|nie kursuj|korek|korki/i;
+const MPK_OVER = /zakończon|koniec|przywrócon|wraca|wróci/i;
+function mpkAlerts_(xml) {
+  if (xml.indexOf('<rss') < 0) return null;
+  const tag = (x, t) => (new RegExp('<' + t + '>([\\s\\S]*?)</' + t + '>').exec(x) || [])[1] || '';
+  return (xml.match(/<item>[\s\S]*?<\/item>/g) || []).map(x => {
+    const title = text_(tag(x, 'title')), raw = tag(x, 'description'), at = new Date(text_(tag(x, 'pubDate')));
+    // The newsroom puts the same "urgent notice" picture on breaking transport news.
+    return { title: title, url: text_(tag(x, 'link')), text: text_(raw).slice(0, 600), at: isNaN(at) ? '' : at.toISOString(),
+      urgent: !MPK_OVER.test(title) && (MPK_URGENT.test(title) || raw.indexOf('komunikaty-pilne') >= 0) };
+  }).filter(x => x.urgent && /^https:\/\/www\.wroclaw\.pl\//.test(x.url))
+    .map(x => ({ id: 'a' + x.url.split('/').pop().slice(0, 60), title: x.title, url: x.url, text: x.text, at: x.at }));
+}
+
+/** Run this once from the editor to grant Calendar, Drive, Gmail (TeamSnap emails) and web (MPK notices) access. */
 function authorize() { CalendarApp.getAllCalendars(); file_(); GmailApp.search(TEAMSNAP_QUERY, 0, 1); }
