@@ -563,9 +563,9 @@ async function checkScript(u){
   const get=async a=>JSON.parse(await (await fetch(u+(u.includes('?')?'&':'?')+'a='+a)).text());let j;
   try{j=await get('load')}catch(e){return {ok:false,msg:navigator.onLine===false?'This screen is offline.':'Google did not send planner data. In Apps Script, run “authorize” and allow access. Then open Deploy → Manage deployments and set “Who has access” to Anyone.'}}
   if(j.error)return {ok:false,msg:j.error==='bad key'?'The key at the end of the link (after ?k=) is not the same as KEY in the deployed script. Make them the same. If you change KEY, deploy a new version.':'The script said: '+j.error};
-  try{j=await get('mpk')}catch(e){j={error:'permission'}}
+  try{j=await get('mpk')}catch(e){return {ok:true,msg:'⚠ The script works, but it did not finish reading the MPK notices. Wait a minute, then check again.'}}
   if(/unknown action/.test(j.error||''))return {ok:true,old:true,msg:'⚠ This link still runs the old version of the script. In Apps Script, open Deploy → Manage deployments → ✏️ Edit. Set Version to “New version” and press Deploy. The link stays the same.'};
-  if(/permission|authori[sz]/i.test(j.error||''))return {ok:true,msg:'⚠ The script cannot read web pages yet. In Apps Script, run “authorize” and allow access. Then deploy a new version.'};
+  if(/permission|authori[sz]|external_request|uprawnie|autoryzac/i.test(j.error||''))return {ok:true,msg:'⚠ Google has not let the script read web pages. Paste the newest Code.gs, run “authorize” in Apps Script and tick every permission. Then deploy a new version. Google said: '+j.error};
   if(j.error)return {ok:true,msg:'⚠ The script works, but MPK notices do not: '+j.error};
   const no=[j.changes===null&&'mpk.wroc.pl',j.alerts===null&&'wroclaw.pl'].filter(Boolean);
   return {ok:true,msg:no.length?'⚠ The script works, but '+no.join(' and ')+' did not answer it.':'✅ The script works and is up to date.'}}

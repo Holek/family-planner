@@ -245,6 +245,8 @@ function mpk_() {
     return { changes: mpkSource_('mpkC', MPK_LIST, mpkChanges_), alerts: mpkSource_('mpkA', MPK_NEWS, mpkAlerts_) };
   } catch (err) { return { error: err.message }; }
 }
+// Google writes this error in the language of the account, but always names the permission.
+const NO_ACCESS = /permission|authori[sz]|external_request|uprawnie|autoryzac/i;
 function mpkSource_(key, url, parse) {
   const cache = CacheService.getScriptCache(), hit = cache.get(key);
   if (hit) return JSON.parse(hit);
@@ -252,7 +254,7 @@ function mpkSource_(key, url, parse) {
   try {
     const r = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
     if (r.getResponseCode() === 200) out = parse(r.getContentText('UTF-8'));
-  } catch (err) { if (/permission|authori[sz]/i.test(err.message)) throw err; }
+  } catch (err) { if (NO_ACCESS.test(err.message)) throw err; }
   try { cache.put(key, JSON.stringify(out), 600); } catch (err) {}
   return out;
 }
@@ -287,4 +289,14 @@ function mpkAlerts_(xml) {
 }
 
 /** Run this once from the editor to grant Calendar, Drive, Gmail (TeamSnap emails) and web (MPK notices) access. */
-function authorize() { CalendarApp.getAllCalendars(); file_(); GmailApp.search(TEAMSNAP_QUERY, 0, 1); }
+function authorize() {
+  // Google asks for a permission only when the code that runs needs it. So this really reads a web page, before anything else.
+  ScriptApp.requireScopes(ScriptApp.AuthMode.FULL, ['https://www.googleapis.com/auth/script.external_request']);
+  const code = UrlFetchApp.fetch(MPK_NEWS, { muteHttpExceptions: true }).getResponseCode();
+  CacheService.getScriptCache().removeAll(['mpkA', 'mpkC']);
+  Logger.log('Web pages: allowed (wroclaw.pl answered ' + code + ').');
+  CalendarApp.getAllCalendars(); file_();
+  Logger.log('Calendar and Drive: allowed.');
+  GmailApp.search(TEAMSNAP_QUERY, 0, 1);
+  Logger.log('Gmail: allowed. Everything is ready.');
+}
