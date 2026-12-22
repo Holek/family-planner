@@ -161,6 +161,14 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 .score .meter{grid-column:1/-1;display:block;height:.45rem;border-radius:999px;background:var(--panel2);margin-top:.4rem;overflow:hidden}
 .score .meter i{display:block;height:100%;background:var(--c)}
 .score b{color:var(--acct);font-size:1.6rem}
+/* last week's totals, with a button to tick off who has been paid */
+.pay{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .7rem;margin:0 0 .8rem}
+.pay .ph{font-size:1.15rem;font-weight:700;margin-right:.3rem}.pay .ph small{display:block;font-size:.95rem;font-weight:400;color:var(--mut)}
+.pay .pi{border-left:.4rem solid var(--c);text-align:left;font-size:1.15rem;padding:.4rem .9rem}
+.pay span.pi{background:none;cursor:default;box-shadow:none}
+.pay .pi small{display:block;font-size:.95rem;color:var(--mut)}
+.pay .pi b{color:var(--ok)}
+.pay .pi.paid{background:color-mix(in srgb,var(--ok) 20%,var(--panel))}.pay .pi.paid small{color:inherit}
 /* header QR codes */
 #hqr{display:flex;gap:.5rem}
 #hqr{margin:0}
@@ -304,6 +312,7 @@ body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #
  .chwrap table.chart:not(.meals) tr:first-child{position:sticky;top:0;z-index:3;background:var(--bg);padding:.35rem 0;margin-bottom:.4rem}
  .chwrap .chart tr:first-child th{position:static;font-size:.95rem;line-height:1.15;padding:.25rem 0;border-radius:.6rem}
  .chwrap .chart th .dl{display:block}
+ .pay{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}.pay .ph{grid-column:1/-1;margin:0}.pay .pi{font-size:1.05rem;padding:.45rem .6rem}.pay .pg{font-size:1rem}
  .wkbar{gap:.5rem}.wkbar>b{order:-1;flex-basis:100%;font-size:1.2rem}.who{margin-left:0}
 }
 /* ---------- Themes (🎨 in ⚙). Each screen keeps its own; "night" is the original look ---------- */
@@ -613,6 +622,19 @@ const timesOf=c=>Math.max(1,+c.times||1);
 /* stars for one time: the full stars each time, or the stars split across the times */
 const perTime=c=>(c.pts||1)/(c.split&&timesOf(c)>1?timesOf(c):1);
 function stars(mid,ws){let s=0;for(let i=0;i<7;i++){const d=addD(ws,i);data.chores.forEach(c=>{entries(c,d).forEach(x=>{if(x===mid)s+=perTime(c)})})}return Math.round(s*100)/100}
+/* last week's totals and who has been paid: data.paid['<Monday>|<member id>']={amt,st,at}. The amount is kept as it was when paid,
+   so later changes to chores or to the money per star don't rewrite it. payOff steps back to weeks that still need paying. */
+let payOff=0;
+const payKey=(ws,mid)=>dkey(ws)+'|'+mid;
+function payHtml(now){
+  const monday=dkey(now),first=Object.keys(data.choreDone||{}).map(k=>k.slice(0,10)).sort()[0];if(busyD()||!first||first>=monday)return '';
+  const ws=addD(now,-7*(1+payOff)),fmt=d=>d.toLocaleDateString(undefined,{month:'short',day:'numeric'});let owed=0,paid=0;
+  const items=[...data.members].sort((a,b)=>earns(b)-earns(a)).map(m=>{const e=earned(m,ws),p=(data.paid||{})[payKey(ws,m.id)],nm=`${m.emoji} ${esc(m.name)} · ⭐ ${p?p.st:e.st}`;
+    if(p){paid++;return `<button class="btn pi paid" style="--c:${m.color}" data-f data-k="pay-${m.id}" data-act="pay" data-id="${m.id}" data-ws="${dkey(ws)}">${nm} · <b>${money(p.amt)}</b><small>✅ Paid ${fmt(new Date(p.at+'T12:00'))}</small></button>`}
+    if(e.amt>0){owed+=e.amt;return `<button class="btn pi" style="--c:${m.color}" data-f data-k="pay-${m.id}" data-act="pay" data-id="${m.id}" data-ws="${dkey(ws)}">${nm} · <b>${money(e.amt)}</b><small>⬜ Mark paid</small></button>`}
+    return `<span class="btn pi" style="--c:${m.color}">${nm}${e.a?`<small>${e.min&&e.st<e.min?`Needed ${e.min} ⭐, no pay`:'Nothing to pay'}</small>`:''}</span>`}).join('');
+  return `<div class="pay"><div class="ph">${payOff?(payOff+1)+' weeks ago':'Last week'} · ${fmt(ws)} – ${fmt(addD(ws,6))}<small>${owed?money(owed)+' left to pay':paid?'✅ Everyone is paid':'Nothing to pay'}</small></div>${items}
+    ${first<dkey(ws)?'<button class="btn pg" data-f data-k="payprev" data-act="payWeek" data-d="1">‹ Earlier</button>':''}${payOff?'<button class="btn pg" data-f data-k="paynext" data-act="payWeek" data-d="-1">Later ›</button>':''}</div>`}
 const boxIcons=(c,d)=>entries(c,d).map(x=>c.member&&x===c.member?'✓':who(x).emoji).join('');
 
 /* ---------- views ---------- */
@@ -705,6 +727,7 @@ function render(){
     const ws=weekStart(t),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
     const rows=[...data.members,FAMILY].flatMap(m=>data.chores.filter(c=>c.member===m.id).map(c=>({c,m:m.id?m:{...FAMILY,emoji:'🙌',name:'Up for grabs'}})));
     M.innerHTML=`<div class="chwrap"><div class="score">${data.members.map(m=>{const e=earned(m,ws);return `<div style="--c:${m.color}">${m.emoji} ${esc(m.name)} <b>⭐ ${e.st}</b>${e.min?`<span class="pc"> / ${e.min} needed${e.st>=e.min?' ✓':` · ${e.min-e.st} to go`}</span>`:e.p?`<span class="pc"> / ${e.p} so far · ${e.pc}%</span>`:''}${e.a?`<span class="al">${money(e.amt)}${e.min&&e.st<e.min?` · unlocks at ${e.min} ⭐`:' earned'}</span>`:''}<i class="meter"><i style="width:${e.pc}%"></i></i></div>`}).join('')}</div>
+    ${payHtml(ws)}
     <table class="chart"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}"><span class="dl">${DN[d.getDay()]}</span> ${d.getDate()}</th>`).join('')}</tr>
     ${rows.map(({c,m})=>`<tr style="--c:${m.color}"><td class="name"><button class="item" style="padding:0" data-f data-k="ec-${c.id}" data-act="editChore" data-id="${c.id}">${esc(c.title)}</button><small>${m.emoji} ${esc(m.name)} · ${c.pts||1}⭐${timesOf(c)>1?` · ${timesOf(c)}× a day${c.split?' (split)':' each'}`:''}</small></td>${days.map(d=>`<td><button class="cell${dkey(d)===dkey(t)?' today':''}${dueOn(c,d)?'':' na'}${entries(c,d).length?' on':''}${entries(c,d).length>1?' multi':''}" data-f data-k="cc-${c.id}-${d.getDay()}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}">${boxIcons(c,d)}${timesOf(c)>1&&entries(c,d).length<timesOf(c)&&(dueOn(c,d)||entries(c,d).length)?`<small>${entries(c,d).length}/${timesOf(c)}</small>`:''}</button></td>`).join('')}</tr>`).join('')}
     </table><button class="btn pri" style="margin-top:1rem" data-f data-k="addc" data-act="addChore">+ Add chore</button></div>`;
@@ -890,6 +913,10 @@ const ACT={
     if(data.choreDone[k]){delete data.choreDone[k];change();return}
     if(!c.member){form('🙌 Who did it? · '+c.title,[{name:'by',type:'member',label:'They get the '+(c.pts||1)+' ⭐',value:''}],v=>{if(!v.by)return false;data.choreDone[k]=v.by;change();toast(`Nice ${who(v.by).name}! +${c.pts||1} ⭐`)});return}
     data.choreDone[k]=1;toast(`Nice! +${c.pts||1} ⭐`);change()},
+  pay(b){const m=mem(b.dataset.id),ws=new Date(b.dataset.ws+'T00:00'),k=payKey(ws,b.dataset.id),P=data.paid||(data.paid={});if(!m)return;
+    if(P[k]){delete P[k];change();toast(`${m.name} marked as not paid`);return}
+    const e=earned(m,ws);if(!(e.amt>0))return;P[k]={amt:e.amt,st:e.st,at:dkey(new Date())};change();toast(`✅ ${m.name} paid ${money(e.amt)}`)},
+  payWeek(b){payOff=Math.max(0,payOff+ +b.dataset.d);render();if(!TOUCH){const f=$(`[data-k="${b.dataset.k}"]`)||$('.pay .pg');f&&f.focus()}},
   task(b){const x=data.tasks.find(t=>t.id===b.dataset.id);if(!x)return;
     x.done=!x.done;x.doneAt=x.done?dkey(new Date()):'';change()},
   addItem(){form('Add',[{name:'kind',type:'pick',label:'What would you like to add?',value:'task',options:[{v:'task',l:'✅ To do'},{v:'chore',l:'⭐ Chore'},{v:'note',l:'📝 Note'},{v:'meal',l:'🍽 Meal'},{v:'grocery',l:'🛒 Grocery item'},{v:'person',l:'🙂 Person'}]}],
@@ -901,7 +928,7 @@ const ACT={
     if(cur[k+'r'])showRecipe(cur[k+'r'],[{label:'🔄 Change',fn:pick},{label:'✏️ Type instead',fn:typeOwn},{label:'🗑 Clear',fn:()=>setMeal(day,k,'')}]);
     else if(cfg.backend&&(rx.list&&rx.list.length||!rx.err))pick();else typeOwn()},
   clearKind(b){const k=b.dataset.kind;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Press again to delete them all';return}
-    if(k==='chores'){data.chores=[];data.choreDone={}}else data[k]=[];change();toast('Deleted')},
+    if(k==='chores'){data.chores=[];data.choreDone={};data.paid={}}else data[k]=[];change();toast('Deleted')},
   camToggle(){data.camsOff=!data.camsOff;change()},
   camShow(){camsOpen()},
   gearMenu(){gearMenu()},
@@ -1185,7 +1212,7 @@ async function mealsToList(ms){if(!ms.length){toast('All planned meals are alrea
 Object.assign(ACT,{mealsToList(){mealsToList(mealsToBuy(7))}});
 function browseRecipes(){pickRecipe(x=>showRecipe(x.id,[{label:'📅 Plan it',fn:()=>planRecipe(x)}]))}
 Object.assign(ACT,{recipes(){browseRecipes()}});
-function go(v){setSec='';view=v;weekOff=0;dayOff=0;render();const t=document.querySelector(`[data-tab="${v}"]`)||(v==='settings'&&$('[data-k="tab-settings"]'));t&&t.focus()}
+function go(v){setSec='';view=v;payOff=0;weekOff=0;dayOff=0;render();const t=document.querySelector(`[data-tab="${v}"]`)||(v==='settings'&&$('[data-k="tab-settings"]'));t&&t.focus()}
 
 /* ---------- remote control (d-pad spatial navigation) ---------- */
 function focusables(){const scope=$('#modal').hidden?document:$('#modal');return [...scope.querySelectorAll('[data-f]')].filter(el=>{if(el.disabled)return false;const r=el.getBoundingClientRect();return r.width&&r.height})}
@@ -1197,6 +1224,9 @@ function move(dir){
   const cur=document.activeElement,list=focusables();
   if(!cur||!list.includes(cur)){const el=list.find(x=>x.closest('#main'))||list[0];el&&el.focus();return}
   if(dir==='left'&&cur.closest('table.chart td.name'))return; /* the chore name is the left edge of its row */
+  /* Chores: Down from the header stops at last week's pay row before the chart; Left/Right stay in that row */
+  if(dir==='down'&&view==='chores'&&$('#modal').hidden&&!cur.closest('#main')){const h=cur.getBoundingClientRect().bottom,below=list.some(x=>!x.closest('#main')&&x.getBoundingClientRect().top>=h-2),f=!below&&$('.pay [data-f]');if(f){f.focus();return}}
+  const pr=(dir==='left'||dir==='right')&&cur.closest('.pay');if(pr){const L=[...pr.querySelectorAll('[data-f]')],n=L[L.indexOf(cur)+(dir==='right'?1:-1)];if(n)n.focus();return}
   const r=cur.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bs=1e9;
   /* inside the days, Left/Right stay among the days (so the edge slides the week instead of jumping to the header) */
   const grid=(dir==='left'||dir==='right')&&cur.closest('.wk2,table.meals');
