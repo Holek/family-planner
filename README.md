@@ -15,7 +15,7 @@ Built the same way as Snowglass: one static web page (`index.html`), no build st
 | Tasks | Every to do, per person, with due dates |
 | Notes | Sticky notes for the whole family |
 | 📣 Team | TeamSnap messages and schedule changes from the last 30 days, per child (see "TeamSnap messages") |
-| 🛒 Groceries | Your Microsoft To Do grocery list (OK ticks an item off), plus a QR code for dinner ideas from a fridge photo |
+| 🛒 Groceries | Your Microsoft To Do grocery list (OK ticks an item off). For a fridge photo and dinner ideas, scan the “Scan me” code at the top and tap 🛒 Grocery list |
 | ⚙ | Family members, Google connection, which calendar belongs to whom, phone QR code |
 
 Add `?view=week` (or `chores`, `tasks`, `notes`) to the address to start on another tab.
@@ -77,7 +77,7 @@ If you change `Code.gs` later: Deploy > Manage deployments > Edit > Version: New
 
 ## Groceries: To Do list, fridge photo, Paprika recipes
 
-The 🛒 Groceries tab shows your Microsoft To Do grocery list on the TV. On a phone, `groceries.html` (scan the QR code on that tab) lets you photograph the fridge, see what's there, pick recipes from Paprika that use it, and add what's missing to the To Do list, with the recipe name on each item.
+The 🛒 Groceries tab shows your Microsoft To Do grocery list on the TV. On a phone, `groceries.html` (scan the “Scan me” code at the top of the TV, then tap 🛒 Grocery list) lets you photograph the fridge, see what's there, pick recipes from Paprika that use it, and add what's missing to the To Do list, with the recipe name on each item.
 
 Everything goes through your Google script, so passwords and keys stay in your Google account. None of them are in this repo or on the TV.
 
