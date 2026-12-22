@@ -1132,8 +1132,11 @@ function planRecipe(r){
     v=>{setMeal(v.day,v.m,r.name,r.id);toast('Planned for '+(MEALS.find(x=>x[0]===v.m)||[])[1])})
 }
 function setMeal(day,k,text,rid){const ms=data.meals||(data.meals={}),m=ms[day]||(ms[day]={}),was=m[k+'r'];
-  /* a newly picked recipe sends its ingredients to the grocery list (anything already there is skipped) */
-  if(text&&rid&&rid!==was&&cfg.backend&&day>=dkey(new Date()))setTimeout(()=>mealsToList([{day,k,rid,name:text}]),50);
+  /* a newly picked recipe sends its ingredients to the grocery list (anything already there is skipped);
+     then, if it replaced a recipe (or the meal was cleared), ask about the groceries the old one added */
+  if(cfg.backend&&day>=dkey(new Date())&&(was||rid)&&(!text||rid!==was)){
+    const old=was&&{day,k,rid:was,name:m[k],rec:mealRec(day,k,was)};
+    setTimeout(async()=>{if(text&&rid)await mealsToList([{day,k,rid,name:text}]);if(old)await dropMeal(old)},50)}
   if(text){m[k]=text;if(rid)m[k+'r']=rid;else delete m[k+'r']}else{delete m[k];delete m[k+'r']}
   if(!MEALS.some(([x])=>m[x]))delete ms[day];
   const old=dkey(addD(new Date(),-56));Object.keys(ms).forEach(x=>{if(x<old)delete ms[x]});change()}
@@ -1144,17 +1147,60 @@ function mealsToBuy(n){const out=[],sent=data.mealsAdded||{},t=new Date();
 /* Adds every ingredient of these meals to the grocery list, except staples you always have (STAPLES in the script)
    and anything already on the list. With the Claude key the script tidies "1 tbsp grated parmesan per plate" into "parmesan". */
 let mtlBusy=false;
+const mealLab=(x,today)=>{const d=new Date(x.day+'T12:00');return cleanName(x.name)+' ('+(today?'today':DN[d.getDay()])+' '+(MEALS.find(m=>m[0]===x.k)||[,''])[1].toLowerCase()+')'};
 async function mealsToList(ms){if(!ms.length){toast('All planned meals are already on the list');return}if(mtlBusy){toast('Still adding the last meal…');return}
-  mtlBusy=true;const lab=x=>{const d=new Date(x.day+'T12:00');return cleanName(x.name)+' ('+(x.day===dkey(new Date())?'today':DN[d.getDay()])+' '+(MEALS.find(m=>m[0]===x.k)||[,''])[1].toLowerCase()+')'};
+  mtlBusy=true;const lab=x=>mealLab(x,x.day===dkey(new Date()));
   toast('🛒 Adding ingredients for '+(ms.length===1?cleanName(ms[0].name):ms.length+' meals')+'…');
   try{const j=await grocPost({a:'g_restock',images:[],stock:[],meals:ms.map(x=>({id:x.rid,label:x.k}))});
-    const items=[],seen=new Set();
-    ms.forEach(x=>{const m=(j.meals||[]).find(y=>y.id===x.rid);(m&&m.need||[]).forEach(n=>{if(n.have)return;const k=n.item.toLowerCase().trim();if(seen.has(k))return;seen.add(k);items.push({title:n.item,note:'For: '+lab(x)})})});
+    const items=[],seen=new Set(),needs=data.mealNeeds||{};
+    ms.forEach(x=>{const m=(j.meals||[]).find(y=>y.id===x.rid),rec=needs[x.day+'|'+x.k]={rid:x.rid,note:'For: '+lab(x),t:[]};(m&&m.need||[]).forEach(n=>{if(n.have)return;rec.t.push(grocKey(n.item));const k=n.item.toLowerCase().trim();if(seen.has(k))return;seen.add(k);items.push({title:n.item,note:'For: '+lab(x)})})});
     const r=items.length?await grocPost({a:'g_add',items}):{added:[],skipped:[]};
-    const sent=data.mealsAdded||(data.mealsAdded={}),old=dkey(addD(new Date(),-14));ms.forEach(x=>sent[x.day+'|'+x.k]=x.rid);Object.keys(sent).forEach(x=>{if(x<old)delete sent[x]});change();
+    const sent=data.mealsAdded||(data.mealsAdded={}),old=dkey(addD(new Date(),-14));ms.forEach(x=>sent[x.day+'|'+x.k]=x.rid);[sent,needs].forEach(o=>Object.keys(o).forEach(x=>{if(x<old)delete o[x]}));data.mealNeeds=needs;change();
     toast(`🛒 Added ${r.added.length} item${r.added.length===1?'':'s'} to ${groc.list}`+(r.skipped.length?` · ${r.skipped.length} already there`:''));loadGroc()}
   catch(e){const m=String(e.message||e);toast(/unknown action|bad key/.test(m)?'Update the Google script to add meals to the list':'Could not add the ingredients: '+m.slice(0,80))}
   finally{mtlBusy=false;if(view==='shop'||view==='meals')render()}}
+/* ---- a meal was cleared or changed: offer to take the groceries it added off the list ----
+   data.mealNeeds['day|k']={rid,note,t}: the note its To Do items carry, and everything it needs (also what was already on the list) */
+const mealRec=(day,k,rid)=>{const r=(data.mealNeeds||{})[day+'|'+k];return r&&r.rid===rid?r:null};
+/* same idea as norm_ in google/Groceries.gs: "2 large onions" and "3 onions" are the same thing */
+const grocKey=s=>String(s).toLowerCase().replace(/\(.*?\)/g,' ').replace(/^[\d\s.,/½¼¾x×-]+/,'')
+  .replace(/\b(cups?|tbsp|tsp|tablespoons?|teaspoons?|lbs?|pounds?|oz|ounces?|grams?|g|kg|ml|l|packs?|packages?|cans?|bunch(es)?|cloves?|of|fresh|large|small|medium)\b/g,' ')
+  .replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim().replace(/(es|s)$/,'');
+/* items on the list that this meal put there, leaving out anything another planned meal needs too */
+function mealGroc(old){
+  const notes=new Set(['For: '+mealLab(old)]);if(old.day===dkey(new Date()))notes.add('For: '+mealLab(old,true));if(old.rec)notes.add(old.rec.note);
+  const others=new Set(),t=dkey(new Date());
+  Object.keys(data.meals||{}).forEach(d=>{if(d<t)return;MEALS.forEach(([k])=>{const rid=data.meals[d][k+'r'],r=rid&&mealRec(d,k,rid);if(r)r.t.forEach(x=>others.add(x))})});
+  return groc.items.filter(x=>!groc.pend.has(x.id)&&notes.has(String(x.note||'').split('\n')[0].trim())&&!others.has(grocKey(x.title)))}
+async function dropMeal(old){
+  const until=async f=>{while(!f())await new Promise(r=>setTimeout(r,300))};
+  await until(()=>!mtlBusy);old.rec=old.rec||mealRec(old.day,old.k,old.rid);
+  await until(()=>!groc.busy);await loadGroc();
+  if(groc.err){toast('Couldn’t check the grocery list, so nothing was taken off it');return}
+  await until(()=>$('#modal').hidden&&!mtlBusy);
+  /* put back in the meantime? then its groceries are still wanted */
+  if(((data.meals||{})[old.day]||{})[old.k+'r']===old.rid)return;
+  const key=old.day+'|'+old.k;if(mealRec(old.day,old.k,old.rid)||(data.mealsAdded||{})[key]===old.rid){if(data.mealNeeds)delete data.mealNeeds[key];if(data.mealsAdded)delete data.mealsAdded[key];change()}
+  const its=mealGroc(old);if(its.length)askDrop(old,its)}
+function askDrop(old,its){
+  const ra=document.activeElement;modalReturn=ra&&ra.dataset&&ra.dataset.k||'';
+  const M=$('#modal');
+  M.innerHTML=`<form><h3>🛒 Take these off ${esc(groc.list)} too?</h3><p class="hint" style="margin:0">They were added for ${esc(mealLab(old))}. Untick anything you still want.</p>
+    <div class="chips">${its.map((x,i)=>`<button type="button" class="chip on" data-f data-k="drop-${i}" data-i="${i}">${esc(x.title)}</button>`).join('')}</div>
+    <div class="mbtns"><button type="button" class="btn" data-f data-k="drop-keep" data-drop="keep">Keep them all</button><button type="button" class="btn pri" data-f data-k="drop-go" data-drop="go"></button></div></form>`;
+  M.hidden=false;const fm=M.querySelector('form'),go=fm.querySelector('[data-drop="go"]');
+  const upd=()=>{const n=fm.querySelectorAll('.chip.on').length;go.disabled=!n;go.textContent=n?`Remove ${n} item${n===1?'':'s'}`:'Remove'};upd();
+  fm.addEventListener('submit',e=>e.preventDefault());
+  fm.addEventListener('click',e=>{const c=e.target.closest('.chip');if(c){c.classList.toggle('on');upd();return}
+    const b=e.target.closest('[data-drop]');if(!b)return;const pick=[...fm.querySelectorAll('.chip.on')].map(x=>its[+x.dataset.i]);close();if(b.dataset.drop==='go')dropItems(pick)});
+  /* the question can pop up mid-press, so a stray OK keeps the groceries */
+  fm.querySelector('[data-drop="keep"]').focus()}
+/* ticks them off in To Do, so they can still be found under Completed there */
+async function dropItems(list){
+  toast(`🛒 Removing ${list.length} item${list.length===1?'':'s'}…`);list.forEach(x=>groc.pend.add(x.id));if(view==='shop')render();
+  let bad=0;const q=list.slice(),run=async()=>{for(let x;x=q.shift();){try{await grocPost({a:'g_done',id:x.id});groc.items=groc.items.filter(y=>y.id!==x.id)}catch(e){bad++}groc.pend.delete(x.id)}};
+  await Promise.all([run(),run(),run()]);
+  const n=list.length-bad;toast(bad?`Removed ${n}, but ${bad} could not be removed. Tick ${bad===1?'it':'them'} off in 🛒 Groceries`:`🛒 Removed ${n} item${n===1?'':'s'} from ${groc.list}`);if(view==='shop')render()}
 Object.assign(ACT,{mealsToList(){mealsToList(mealsToBuy(7))}});
 function browseRecipes(){pickRecipe(x=>showRecipe(x.id,[{label:'📅 Plan it',fn:()=>planRecipe(x)}]))}
 Object.assign(ACT,{recipes(){browseRecipes()}});
