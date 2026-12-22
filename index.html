@@ -201,15 +201,12 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 .note.addn{background:transparent;border:2px dashed var(--line);color:var(--mut);align-items:center;justify-content:center}
 /* Settings */
 .set{max-width:62rem;display:grid;gap:1rem}
-.shop{display:grid;grid-template-columns:1fr 17rem;gap:1.2rem;align-items:start}
 .shop .glist{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:.6rem;align-content:start}
 .shop .item{background:var(--tint);border:1px solid var(--line);font-size:1.3rem;font-weight:600;padding:.7rem .8rem}
 .shop .item.done .lbl{text-decoration:line-through;opacity:.5}
 .inv{display:flex;gap:1.2rem;align-items:flex-start}.inv #invqr{flex:none;background:#fff;border-radius:.6rem;line-height:0}.inv #invqr svg{width:11rem;height:11rem}@media (max-width:760px){.inv{flex-direction:column}}
-.shop .side{text-align:center}.shop .side p{font-size:1rem}
-.shop .gtop{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin:.2rem 0 .8rem}.shop .gtop h2{margin:0}.shop .gtop .btn{font-weight:700}
-@media (max-width:760px){.shop{grid-template-columns:1fr}.shop .glist{grid-template-columns:1fr}.shop .item{font-size:1.15rem}}
-#gqr svg{background:#fff;padding:.6rem;border-radius:.6rem;width:12rem;height:12rem}
+.shop .gtop{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin:.2rem 0 .8rem}.shop .gtop h2{margin:0}.shop .gtop .btn{font-weight:700}.shop .gtop .hint{margin:0 0 0 auto}.shop .gtop a.btn{text-decoration:none;color:inherit}
+@media (max-width:760px){.shop .glist{grid-template-columns:1fr}.shop .item{font-size:1.15rem}}
 .card{background:var(--panel);border-radius:1.1rem;padding:1rem 1.2rem}
 .card h3{margin:0 0 .7rem;font-size:1.35rem}
 .card p{color:var(--mut);margin:.3rem 0 .7rem;font-size:1.05rem}
@@ -1049,12 +1046,12 @@ function grocUrl(){return location.origin+location.pathname.replace(/[^/]*$/,'')
 function renderShop(M){
   if(!cfg.backend){M.innerHTML='<div class="set"><div class="card"><h3>🛒 Groceries</h3><p>Connect the Google script in ⚙ Settings first. The grocery list comes from Microsoft To Do through it.</p></div></div>';return}
   if(!groc.at&&!groc.err&&!groc.busy)loadGroc();
-  M.innerHTML=`<div class="shop"><div><div class="gtop"><h2>🛒 ${esc(groc.list)}${groc.items.length?` · ${groc.items.length}`:''}</h2><button class="btn pri" data-f data-k="gadd0" data-act="grocAdd">＋ Add to list</button>${(n=>n?`<button class="btn" data-f data-k="gmeals" data-act="mealsToList">🍽 Add ${n} planned meal${n>1?'s':''}</button>`:'')(mealsToBuy(7).length)}</div>
+  /* one QR per screen: on the TV the header code opens the phone remote, which links to groceries.html; a phone links straight to it */
+  const phone=TOUCH||matchMedia('(max-width:760px)').matches;
+  M.innerHTML=`<div class="shop"><div class="gtop"><h2>🛒 ${esc(groc.list)}${groc.items.length?` · ${groc.items.length}`:''}</h2><button class="btn pri" data-f data-k="gadd0" data-act="grocAdd">＋ Add to list</button>${(n=>n?`<button class="btn" data-f data-k="gmeals" data-act="mealsToList">🍽 Add ${n} planned meal${n>1?'s':''}</button>`:'')(mealsToBuy(7).length)}${phone?`<a class="btn" data-f data-k="gphoto" href="${esc(grocUrl())}">📸 Fridge photo & dinner ideas</a>`:'<span class="hint">📸 Fridge photo & dinner ideas: scan the code above</span>'}</div>
     ${groc.err?`<div class="card"><p>${esc(groc.err)}</p></div>`:''}
     <div class="glist">${groc.items.map(x=>`<button class="item${groc.pend.has(x.id)?' done':''}" data-f data-k="g-${esc(x.id)}" data-act="grocDone" data-id="${esc(x.id)}"><span class="box">${groc.pend.has(x.id)?'✓':''}</span><span class="lbl">${esc(x.title)}${x.note?`<small>${esc(x.note.split('\n')[0])}</small>`:''}</span></button>`).join('')||(groc.err?'':groc.at?'<div class="emptyc">🎉 The list is empty</div>':'<div class="emptyc">Loading…</div>')}
-    <button class="add" data-f data-k="gadd" data-act="grocAdd">+ Add item</button><button class="add" data-f data-k="grx" data-act="recipes">📖 Recipes</button></div></div>
-    <div class="card side"><h3>📸 Dinner ideas</h3><p>Scan to add items from your phone, or photograph the fridge and pick Paprika recipes to fill in what's missing.</p><div id="gqr"></div></div></div>`;
-  try{const q=qrcode(0,'M');q.addData(grocUrl());q.make();$('#gqr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}
+    <button class="add" data-f data-k="gadd" data-act="grocAdd">+ Add item</button><button class="add" data-f data-k="grx" data-act="recipes">📖 Recipes</button></div></div>`;
 }
 const grocSplit=t=>String(t||'').split(/[,\n]+/).map(x=>x.trim()).filter(Boolean).slice(0,30);
 async function grocPost(body){const r=await fetch(cfg.backend,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const j=await r.json();if(j.error)throw new Error(j.error);return j}

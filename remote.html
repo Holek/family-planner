@@ -37,6 +37,7 @@ button.on{background:rgba(92,196,255,.25);border-color:var(--focus)}
 .type{display:flex;gap:8px}.type input{flex:1;min-width:0;font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:0 12px;min-height:48px}
 p.mut{margin:6px 0 0;font-size:13px;color:var(--mut)}
 [hidden]{display:none!important}
+.groc{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:0 16px;border-radius:14px;background:var(--panel2);border:1px solid var(--line);color:inherit;text-decoration:none;font-size:16px;font-weight:700}.groc span{font-size:24px}
 /* Add card */
 .seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
 .seg button{min-height:46px;font-size:14px;padding:0 2px;line-height:1.15}
@@ -58,6 +59,7 @@ p.mut{margin:6px 0 0;font-size:13px;color:var(--mut)}
 <body>
 <main id="app">
   <header><b>🏠 Family Planner</b><a class="edit" id="edit" hidden>✏️ Edit on my phone</a><span class="st" id="st"><i></i><span>Connecting to the TV…</span></span></header>
+  <a class="groc" id="groc" hidden>🛒 Grocery list &amp; 📸 fridge photo <span>›</span></a>
   <section class="card add" id="addCard"><h2>＋ Add to the planner</h2>
     <div class="seg" id="kind"><button data-k="task" class="on">✅ To do</button><button data-k="chore">⭐ Chore</button><button data-k="meal">🍽 Meal</button><button data-k="note">📝 Note</button><button data-k="grocery">🛒 Grocery</button></div>
     <label for="aT" id="aTl">What needs doing?</label>
@@ -115,6 +117,7 @@ $('#typeF').addEventListener('submit',e=>{e.preventDefault();const v=$('#typeI')
 /* ---------- Add form: builds the item here and sends it to the TV, which saves it ---------- */
 /* Paprika recipes come straight from the family's Google script (its address is in this page's link) */
 const P=new URLSearchParams(rest),SCRIPT=P.get('s')&&P.get('k')?'https://script.google.com/macros/s/'+P.get('s')+'/exec?k='+encodeURIComponent(P.get('k')):'';
+if(SCRIPT){const g=$('#groc');g.href='groceries.html#b='+encodeURIComponent(SCRIPT);g.hidden=false}
 const RX={list:null,cats:[],cat:'',err:'',rid:''};
 const messy=n=>String(n||'').length>70||/#\w|\s\|\s|\.{3,}|\n/.test(n||'');
 function cleanName(n){let s=String(n||'').replace(/\s+/g,' ').trim();const parts=s.split(/\s\|\s/);if(parts[0].replace(/#\S+/g,'').trim().length>3)s=parts[0];
