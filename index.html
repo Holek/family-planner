@@ -420,8 +420,10 @@ const busyD=()=>!!store()&&!dataLoaded&&!hadLocal,busyE=()=>!!store()&&!evLoaded
 const LOADING='<div class="emptyc loading"><span class="ic spin">⏳</span>Loading…</div>';let cfg=Object.assign({backend:'',refreshMin:10,sampleEvents:false},load(LSC)||{});
 let events=[],calendars=[],view=(new URLSearchParams(location.search).get('view')||'today'),weekOff=0,dayOff=0,dirty=false,lastSync='',syncErr='';
 function load(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
-function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(data));localStorage.setItem(LSC,JSON.stringify(cfg))}catch(e){}}
-function change(){data.sample=false;data.rev=Date.now();dirty=true;saveLocal();render();pushSoon()}
+/* the lists and this screen's settings are saved apart: a sync in one tab must not put back another tab's old settings */
+function saveData(){try{localStorage.setItem(LS,JSON.stringify(data))}catch(e){}}
+function saveLocal(){saveData();try{localStorage.setItem(LSC,JSON.stringify(cfg))}catch(e){}}
+function change(){data.sample=false;data.rev=Date.now();dirty=true;saveData();render();pushSoon()}
 
 /* Google sign-in: paste your OAuth Client ID here (see README), or enter it in ⚙ on each screen */
 const GOOGLE_CLIENT_ID='';
@@ -508,7 +510,7 @@ const store=()=>gOn()?G:cfg.backend?S:null;
 
 let pushT=0;
 function pushSoon(){if(!store())return;clearTimeout(pushT);pushT=setTimeout(push,1500)}
-const errMsg=(e,t)=>e.message==='auth'?'Press OK to reconnect Google':t;
+const errMsg=(e,t)=>e.message==='auth'?'Press OK to reconnect Google':e.message==='bad key'?'The key in the family link is wrong':t;
 /* the version last agreed with the store. Saves are checked against it, so two phones editing at once are merged
    instead of the last one wiping out the other. It belongs to one store: joining another family starts clean. */
 const LSB='fp-base-v1',storeKey=()=>gOn()?'google':cfg.backend||'';
@@ -537,13 +539,13 @@ async function push0(){
       const sent=copy(data),r=await st.save(sent,baseOf()?baseOf().rev||0:null);
       if(r&&r.conflict){
         if(!$('#modal').hidden){clearTimeout(pushT);pushT=setTimeout(push,5000);return}   /* a form is open: merge when it closes */
-        const m=merge3(baseOf()||{},data,r.data);setBase(r.data);data=m;data.rev=Date.now();saveLocal();render();continue}
+        const m=merge3(baseOf()||{},data,r.data);setBase(r.data);data=m;data.rev=Date.now();saveData();render();continue}
       setBase(sent);dirty=data.rev!==sent.rev;if(dirty)pushSoon();break}
     syncErr='';lastSync=new Date()}
   catch(e){syncErr=errMsg(e,'Not saved to Google yet')}
   showSync();
 }
-function adopt(j){data=j;dirty=false;setBase(j);saveLocal();render()}
+function adopt(j){data=j;dirty=false;setBase(j);saveData();render()}
 async function pull(){
   const st=store();if(!st)return;
   if(dirty&&baseOf()){await push();if(dirty)return}
@@ -555,6 +557,23 @@ async function pull(){
   if(!dataLoaded){dataLoaded=true;render()}
   showSync();
 }
+/* ---------- the Google script link: check it, change it, and follow a change made in another tab ---------- */
+let connMsg='';
+async function checkScript(u){
+  const get=async a=>JSON.parse(await (await fetch(u+(u.includes('?')?'&':'?')+'a='+a)).text());let j;
+  try{j=await get('load')}catch(e){return {ok:false,msg:navigator.onLine===false?'This screen is offline.':'Google did not send planner data. In Apps Script, run “authorize” and allow access. Then open Deploy → Manage deployments and set “Who has access” to Anyone.'}}
+  if(j.error)return {ok:false,msg:j.error==='bad key'?'The key at the end of the link (after ?k=) is not the same as KEY in the deployed script. Make them the same. If you change KEY, deploy a new version.':'The script said: '+j.error};
+  try{j=await get('mpk')}catch(e){j={error:'permission'}}
+  if(/unknown action/.test(j.error||''))return {ok:true,old:true,msg:'⚠ This link still runs the old version of the script. In Apps Script, open Deploy → Manage deployments → ✏️ Edit. Set Version to “New version” and press Deploy. The link stays the same.'};
+  if(/permission|authori[sz]/i.test(j.error||''))return {ok:true,msg:'⚠ The script cannot read web pages yet. In Apps Script, run “authorize” and allow access. Then deploy a new version.'};
+  if(j.error)return {ok:true,msg:'⚠ The script works, but MPK notices do not: '+j.error};
+  const no=[j.changes===null&&'mpk.wroc.pl',j.alerts===null&&'wroclaw.pl'].filter(Boolean);
+  return {ok:true,msg:no.length?'⚠ The script works, but '+no.join(' and ')+' did not answer it.':'✅ The script works and is up to date.'}}
+function connect(u){cfg.backend=u;if(u){cfg.useGoogle=false;cfg.demo=false}saveLocal();return reconnect()}
+function reconnect(){lastSync='';syncErr='';mpk.at=0;mpk.err='';mpk.changes=mpk.alerts=null;render();return cfg.backend?pull().then(pullEvents):pullEvents()}
+addEventListener('storage',e=>{if(e.key!==LSC||!e.newValue)return;let c;try{c=JSON.parse(e.newValue)}catch(x){return}
+  if((c.backend||'')===(cfg.backend||'')&&!!c.useGoogle===!!cfg.useGoogle)return;
+  ['backend','useGoogle','clientId','demo'].forEach(k=>{cfg[k]=c[k]});if(cfg.backend||cfg.useGoogle)reconnect();else location.reload()});
 /* all-day events arrive as instants in the script's time zone; snap them to this screen's midnights */
 function snapMid(x){const d=new Date(x);d.setHours(d.getHours()+12,0,0,0);d.setHours(0);return d.toISOString()}
 function fixAllDay(e){if(e.allDay){e.start=snapMid(e.start);e.end=snapMid(e.end)}return e}
@@ -833,7 +852,7 @@ function renderSettings(M){
     ${gOn()?`<p>${gValid()?'Signed in with Google.':'Signed in with Google, but the sign-in needs renewing. Press Sign in again.'} Calendar events come from your Google Calendar, and chores, to dos and notes are kept in your Google Drive, so every screen signed in to the same Google account shares them.</p>
       <div class="chips"><button class="btn pri" data-f data-k="gin" data-act="gSignIn">Sign in again</button><button class="btn" data-f data-k="syncnow" data-act="syncNow">Sync now</button><button class="btn" data-f data-k="gout" data-act="gSignOut">Sign out</button></div>`
     :cfg.backend?`<p>Connected to your Google script. Calendar events, chores, to dos and notes sync between this TV and your phone.</p><p><code>${esc(cfg.backend.replace(/k=[^&]+/,'k=•••'))}</code></p>
-      <div class="chips"><button class="btn" data-f data-k="setb" data-act="setBackend">Change Google script</button><button class="btn" data-f data-k="syncnow" data-act="syncNow">Sync now</button><button class="btn red" data-f data-k="signout" data-act="signOut">Sign this screen out</button></div>`
+      <div class="chips"><button class="btn" data-f data-k="setb" data-act="setBackend">Change Google script</button><button class="btn" data-f data-k="chk" data-act="checkScript">🩺 Check the script</button><button class="btn" data-f data-k="syncnow" data-act="syncNow">Sync now</button><button class="btn red" data-f data-k="signout" data-act="signOut">Sign this screen out</button></div>${connMsg?`<p class="hint" data-conn>${esc(connMsg)}</p>`:''}`
     :`<p>Not connected. Everything is saved on this screen only, and the calendar shows sample events.</p>
       <div class="chips"><button class="btn pri" data-f data-k="setb" data-act="setBackend">Connect Google script</button>${clientId()?'<button class="btn" data-f data-k="gin" data-act="gSignIn">Sign in with Google</button>':''}<button class="btn" data-f data-k="setg" data-act="setClient">${clientId()?'Change':'Set'} Google Client ID</button><button class="btn" data-f data-k="samp" data-act="toggleSample">${cfg.sampleEvents?'Hide':'Show'} sample events</button></div>`}
   </div>
@@ -865,7 +884,7 @@ const mpk={changes:null,alerts:null,at:0,err:'',busy:false};
 async function loadMPK(force){
   if(!cfg.backend||mpk.busy||(!force&&Date.now()-mpk.at<10*60e3))return;mpk.busy=true;mpk.at=Date.now();
   try{const j=await S.get('mpk');mpk.changes=j.changes;mpk.alerts=j.alerts;mpk.err=''}
-  catch(e){const m=String(e.message||e);mpk.err=/unknown action/.test(m)?'Update the Google script (new Code.gs) to see MPK notices.':/permission|authori[sz]/i.test(m)?'In Apps Script, run “authorize” once so the script can read the MPK notices.':'Can’t load MPK notices right now.'}
+  catch(e){const c=await checkScript(cfg.backend);mpk.err=c.msg.startsWith('✅')?'Can’t load MPK notices right now. The planner will try again in a minute.':c.msg;mpk.at=Date.now()-9*60e3}
   mpk.busy=false;if((view==='mpk'||view==='today')&&$('#modal').hidden)render();
 }
 const mpkNew=h=>(mpk.alerts||[]).filter(x=>x.at&&Date.now()-new Date(x.at)<h*36e5);
@@ -1032,15 +1051,23 @@ const ACT={
         data.place={name:[g.name,g.admin1,g.country_code].filter(Boolean).join(', '),lat:g.latitude,lon:g.longitude};change();weather();toast('Weather for '+data.place.name)}).catch(()=>toast('Couldn’t look that up'))})},
   hideWho(b){const h=cfg.hide||(cfg.hide=[]),m=b.dataset.m,i=h.indexOf(m);if(i<0)h.push(m);else h.splice(i,1);saveLocal();render()},
   wk(b){const d=+b.dataset.d;weekOff=d?weekOff+d:0;if(!d)dayOff=0;render()},
-  setBackend(){form('Connect Google script',[{name:'url',label:'Web app address from Apps Script (ends in /exec?k=…)',value:cfg.backend,ph:'https://script.google.com/macros/s/…/exec?k=…'}],v=>{
-      if(v.url&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(v.url)){toast('That doesn’t look like an Apps Script address');return false}
-      cfg.backend=v.url;if(v.url)cfg.useGoogle=false;saveLocal();lastSync='';syncErr='';if(cfg.backend){pull().then(pullEvents)}else pullEvents();render()})},
+  setBackend(){form('Connect Google script',[{name:'url',label:'Web app address from Apps Script (ends in /exec?k=…)',value:cfg.backend,ph:'https://script.google.com/macros/s/…/exec?k=…'},{type:'html',html:'<p class="mgwarn" data-connerr hidden></p>'}],v=>{
+      const fm=$('#modal form'),btn=fm.querySelector('[type=submit]'),err=fm.querySelector('[data-connerr]'),say=t=>{err.textContent='⚠ '+t;err.hidden=false};let u=v.url;
+      if(!u){connMsg='';connect('');return}
+      if(btn.disabled)return false;
+      if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){say('That does not look like an Apps Script address.');return false}
+      if(/\/dev([?#]|$)/.test(u)){say('This is the test link (/dev). Use the web app link that ends in /exec.');return false}
+      /* a new deployment gives a link without the key: keep the family's key */
+      if(!/[?&]k=[^&]/.test(u)){const k=(cfg.backend.match(/[?&]k=([^&]+)/)||[])[1];if(!k){say('Add ?k= and your KEY from the script to the end of the link.');return false}u=u.replace(/[?#].*$/,'')+'?k='+k}
+      btn.disabled=true;btn.textContent='Checking…';
+      checkScript(u).then(c=>{if(!document.contains(fm))return;if(!c.ok){say(c.msg+' The link was not changed.');btn.disabled=false;btn.textContent='Save';return}connMsg=c.msg;close();connect(u)});return false})},
+  checkScript(){connMsg='⏳ Checking…';render();checkScript(cfg.backend).then(c=>{connMsg=c.msg;mpk.at=0;render();loadMPK()})},
   gSignIn(){gAuth(gValid()?'':'consent').then(()=>{render();pull().then(pullEvents)}).catch(e=>toast('Google sign-in didn’t finish: '+e.message))},
   gSignOut(){if(gTok&&window.google&&google.accounts)google.accounts.oauth2.revoke(gTok.t,()=>{});gTok=null;gFileId=null;try{localStorage.removeItem(GT)}catch(e){}cfg.useGoogle=false;saveLocal();calendars=[];syncErr='';render();pullEvents()},
   setClient(){form('Google Client ID',[{name:'id',label:'OAuth Client ID from Google Cloud (ends in .apps.googleusercontent.com)',value:cfg.clientId||'',ph:'1234…apps.googleusercontent.com'}],v=>{
       if(v.id&&!/\.apps\.googleusercontent\.com$/.test(v.id)){toast('That doesn’t look like a Client ID');return false}
       cfg.clientId=v.id;tokenClient=null;saveLocal();render()})},
-  syncNow(){pull().then(pullEvents);toast('Syncing…')},
+  syncNow(){mpk.at=0;pull().then(pullEvents);toast('Syncing…')},
   toggleSample(){cfg.sampleEvents=!cfg.sampleEvents;saveLocal();pullEvents()},
   clearSample(){data.chores=[];data.tasks=[];data.notes=[];data.choreDone={};change();toast('Sample items removed')},
   mapTeam(b){const t=tsTeams()[+b.dataset.i],tm=data.teamMap||(data.teamMap={});form('📣 '+t,[{name:'m',type:'pick',label:'Show this team’s messages for',value:tm[t]!=null?tm[t]:'auto',options:[{v:'auto',l:'Automatic'},...[...data.members,FAMILY].map(m=>({v:m.id,l:m.emoji+' '+m.name}))]}],v=>{if(v.m==='auto')delete tm[t];else tm[t]=v.m;change()})},

@@ -157,7 +157,9 @@ Both show in an MPK column on Today. To turn it off on one screen, open 📷 Cam
 
 MPK posts #AlertMPK on X and Facebook only, and neither can be read without an account. The city news can be later and leaves out small delays. The script checks both places at most every 10 minutes.
 
-After updating `Code.gs`, run **authorize** once in the Apps Script editor (the script now reads web pages), then deploy a new version.
+After updating `Code.gs`, run **authorize** once in the Apps Script editor (the script now reads web pages), then deploy a new version: **Deploy > Manage deployments > ✏️ Edit > Version: New version > Deploy**. Saving the code is not enough, and *New deployment* makes a different link.
+
+If something doesn't load, ⚙ → 🔗 Google sync → **🩺 Check the script** says what is wrong: an old version, a wrong key, or a missing permission.
 
 ## TeamSnap messages
 
