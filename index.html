@@ -260,6 +260,8 @@ body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #
 .lpair{display:flex;gap:1.2rem;align-items:center;background:var(--panel2);border-radius:1rem;padding:.9rem}.lpair p{margin:.3rem 0 0}
 #lqr{background:#fff;border-radius:.5rem;line-height:0;flex:none}#lqr svg{width:11rem;height:11rem;display:block}
 .lcard input{background:var(--panel2);border:2px solid var(--line);border-radius:.7rem;padding:.7rem .9rem;font-size:1.2rem;color:var(--txt)}
+.tsi .lbl{flex:1;min-width:0}.mln{display:flex;gap:.35rem;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;margin-top:.35rem}.mln::-webkit-scrollbar{display:none}.mln.wrap{flex-wrap:wrap;margin:0}
+.mln b{flex:none;font-size:.95rem;font-weight:700;line-height:1.3;white-space:nowrap;padding:.1rem .45rem;border-radius:.5rem;background:var(--panel2);border:1px solid var(--line);color:var(--txt)}
 .tsi .box{border:none;background:none;font-size:1.1rem}.tsi.k-deleted .lbl{color:var(--warn)}.tsp .tsl{max-width:70rem}.tsp .tsl .item{margin-bottom:.45rem;background:var(--tint);border:1px solid var(--line);border-left:.3rem solid var(--c);border-radius:.8rem;padding:.55rem .8rem}.rv.tsv .dir{overflow:auto;min-height:0;max-height:60vh}
 .mpq{display:grid;gap:1rem;font-size:1.15rem}.mpq p{margin:0}.mpq div{display:flex;gap:1rem;align-items:center;color:var(--mut)}.mpq svg{background:#fff;border-radius:.4rem;width:9rem;height:9rem}.mbtns a.btn{text-decoration:none;color:inherit}
 #modal form{background:var(--panel);border-radius:1.3rem;padding:1.4rem 1.6rem;width:min(44rem,94vw);max-height:92vh;overflow:auto;display:grid;gap:.9rem}
@@ -894,7 +896,11 @@ const mpkNow=()=>{const t=dkey(new Date());return (mpk.changes||[]).filter(x=>!x
 const mpkOld=x=>!!x.from&&x.from<dkey(new Date(Date.now()-30*864e5));
 const mpkDay=s=>s?new Date(s+'T12:00').toLocaleDateString(undefined,{day:'numeric',month:'short'}):'';
 const mpkWhen=x=>x.at?new Date(x.at).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'}):(x.from>dkey(new Date())?'From '+mpkDay(x.from)+' to ':'Until ')+mpkDay(x.to);
-function mpkItem(x,k){const L=x.lines||[];return `<button class="item tsi" style="--c:${x.at?'#ff6b6b':'#ffb020'}" data-f data-k="${k}-${x.id}" data-act="mpkOpen" data-id="${esc(x.id)}"><span class="box">${x.at?'⚠️':'🚧'}</span><span class="lbl">${esc(x.title)}<small>${L.length?'🚋 '+esc(L.join(', '))+' · ':''}${esc(mpkWhen(x))}</small></span></button>`}
+/* Wrocław's trams have one or two digits; buses have three digits or a letter. Trams first. The row scrolls sideways when it doesn't fit. */
+const isTram=l=>/^\d{1,2}[A-Z]?$/.test(l);
+function mpkLines(x,wrap){const L=[...(x.lines||[])].sort((a,b)=>isTram(b)-isTram(a)||a.localeCompare(b,undefined,{numeric:true}));
+  return L.length?`<span class="mln${wrap?' wrap':''}">${L.map(l=>`<b>${isTram(l)?'🚋':'🚌'} ${esc(l)}</b>`).join('')}</span>`:''}
+function mpkItem(x,k){return `<button class="item tsi" style="--c:${x.at?'#ff6b6b':'#ffb020'}" data-f data-k="${k}-${x.id}" data-act="mpkOpen" data-id="${esc(x.id)}"><span class="box">${x.at?'⚠️':'🚧'}</span><span class="lbl">${esc(x.title)}${mpkLines(x)}<small>${esc(mpkWhen(x))}</small></span></button>`}
 function mpkToday(){loadMPK();const l=mpkNew(12).slice(0,3);return l.length?`<div class="sec">🚋 MPK</div>${l.map(x=>mpkItem(x,'mpt')).join('')}`:''}
 /* the MPK column on Today: on unless this screen turned it off. Without it, new disruptions show in the Family column. */
 const mpkCol=()=>!!cfg.backend&&cfg.mpkCol!==false;
@@ -911,7 +917,7 @@ function renderMPK(M){loadMPK();
     <div class="tsl">${mpkLists('mp')}</div>
     <p class="hint">Changes come from mpk.wroc.pl (or czynaczas.pl when MPK does not answer), and disruptions from wroclaw.pl news, which can be later than #AlertMPK and leave out small delays. For the latest, see @alertmpk on X. Press OK on a notice to read more.</p></div>`}
 function mpkShow(x){if(!x)return;const ra=document.activeElement;modalReturn=ra&&ra.dataset&&ra.dataset.k||'';let q='';if(!TOUCH)try{const c=qrcode(0,'L');c.addData(x.url);c.make();q=c.createSvgTag({cellSize:4,margin:8})}catch(e){}
-  const M=$('#modal'),L=x.lines||[];M.innerHTML=`<form class="rv tsv"><h3>${x.at?'⚠️':'🚧'} ${esc(x.title)}</h3><div class="meta">${L.length?'🚋 '+esc(L.join(', '))+' · ':''}${esc(mpkWhen(x))}</div>
+  const M=$('#modal');M.innerHTML=`<form class="rv tsv"><h3>${x.at?'⚠️':'🚧'} ${esc(x.title)}</h3><div class="meta">${mpkLines(x,true)}${esc(mpkWhen(x))}</div>
     <div class="dir mpq" tabindex="-1" data-f data-k="mpv-body">${x.text||!x.at?`<p data-mpt>${esc(x.text||'⏳ Loading the full text…')}</p>`:''}${q?`<div>${q}<span>📱 Scan to open it on your phone</span></div>`:''}</div><div class="mbtns"><a class="btn" data-f data-k="mpv-open" href="${esc(x.url)}" target="_blank" rel="noopener">Open page</a><button type="button" class="btn pri" data-f data-k="mpv-close">Close</button></div></form>`;
   M.hidden=false;const f=M.querySelector('form');f.addEventListener('submit',ev=>ev.preventDefault());const b=f.querySelector('[data-k="mpv-close"]');b.addEventListener('click',close);b.focus();
   /* x.text stays empty when the script is older or no source answers: the link and the QR code still work */
@@ -1714,17 +1720,18 @@ function rListen(){try{const es=new EventSource(RELAY+rTopic+'/sse');
   es.onmessage=e=>{try{const m=JSON.parse(e.data).message||'';if(m.startsWith('c:'))rCmd(m.slice(2))}catch(x){}}}catch(e){}}
 rListen();
 
-/* ---------- slow auto-scroll: a day or column with more than fits glides down, rests, then glides back up ---------- */
+/* ---------- slow auto-scroll: a day or column with more than fits glides down, rests, then glides back up. A row of MPK lines does it sideways ---------- */
 const AS=new WeakMap(),AS_SPEED=18,AS_REST=4000;   /* px per second, ms pause at each end */
 let asLast=performance.now(),lastKey=-1e9;
 addEventListener('keydown',()=>{lastKey=performance.now()},true);
 function autoScroll(now){const dt=Math.min(100,now-asLast)/1000;asLast=now;
-  if($('#modal').hidden)document.querySelectorAll('.day .list,.col .body').forEach(el=>{
-    const max=el.scrollHeight-el.clientHeight;if(max<4)return;
+  if($('#modal').hidden)document.querySelectorAll('.day .list,.col .body,.mln').forEach(el=>{
+    const row=el.classList.contains('mln'),P=row?'scrollLeft':'scrollTop',max=row?el.scrollWidth-el.clientWidth:el.scrollHeight-el.clientHeight;if(max<4)return;
     if(now-lastKey<30e3&&el.contains(document.activeElement)){AS.delete(el);return}   /* someone is using the remote here */
-    let st=AS.get(el);if(!st){st={dir:1,wait:now+AS_REST,y:el.scrollTop};AS.set(el,st)}
+    let st=AS.get(el);if(!st){st={dir:1,wait:now+AS_REST,y:el[P]};AS.set(el,st)}
+    if(row&&Math.abs(el[P]-st.y)>2){st.y=el[P];st.wait=now+2*AS_REST}   /* someone swiped the row: leave it where it is for a while */
     if(now<st.wait)return;
-    st.y=Math.max(0,Math.min(max,st.y+st.dir*AS_SPEED*dt*(st.dir<0?2:1)));el.scrollTop=st.y;
+    st.y=Math.max(0,Math.min(max,st.y+st.dir*AS_SPEED*dt*(st.dir<0?2:1)));el[P]=st.y;
     if(st.dir>0&&st.y>=max){st.dir=-1;st.wait=now+AS_REST}else if(st.dir<0&&st.y<=0){st.dir=1;st.wait=now+AS_REST}});
   requestAnimationFrame(autoScroll)}
 requestAnimationFrame(autoScroll);

@@ -150,7 +150,7 @@ Photos are sent to Claude to be read and are not saved anywhere.
 
 **MPK notices** need the Google script. They come from two places:
 
-- *Changes to lines*: MPK's own list at [mpk.wroc.pl](https://mpk.wroc.pl/strefa-pasazera/zaplanuj-podroz/zmiany-w-komunikacji), with line numbers, dates and the full text. If MPK's site doesn't answer, the list comes from [czynaczas.pl](https://czynaczas.pl/wroclaw/komunikaty) and says so. That copy can keep old dates and ended notices. Its address is not a documented public service, so it may stop working.
+- *Changes to lines*: MPK's own list at [mpk.wroc.pl](https://mpk.wroc.pl/strefa-pasazera/zaplanuj-podroz/zmiany-w-komunikacji), with the affected lines (🚋 tram, 🚌 bus), dates and the full text. If MPK's site doesn't answer, the list comes from [czynaczas.pl](https://czynaczas.pl/wroclaw/komunikaty) and says so. That copy can keep old dates and ended notices. Its address is not a documented public service, so it may stop working.
 - *Disruptions*: breaking news in the city's [transport RSS feed](https://www.wroclaw.pl/komunikacja/rss).
 
 Both show in an MPK column on Today. To turn it off on one screen, open 📷 Cams · 🚋 MPK → MPK notices → *Hide the column on Today*. New disruptions then show in the Family column for 12 hours.
