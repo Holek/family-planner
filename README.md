@@ -145,15 +145,14 @@ If you add the Redirect URI after registering: **Authentication**, then **Add a 
 
 Choose one. The planner copies the recipes into `family-planner-recipes.json` in your Drive.
 
-*[RecipeSage](https://recipesage.com), from a file (3 minutes, no password)*
+*[RecipeSage](https://recipesage.com), synced every night (3 minutes)*
+1. Add script properties `RECIPESAGE_EMAIL` and `RECIPESAGE_PASSWORD`. If you sign in to RecipeSage with Google or Apple, set a password there first.
+2. Run `connectRecipeSage`. It signs in, keeps a token, deletes the password from the script properties, copies your recipes and turns on the nightly sync. If a large collection doesn't finish in one run, the script copies the rest by itself.
+
+*RecipeSage, from a file (no password)*
 1. In RecipeSage, open **Settings**, then **Export**, and export as **JSON-LD**. Save the `.json` file in Google Drive.
 2. In the script editor, run `importRecipeSage`. It uses the newest export in your Drive.
 3. Run `installRecipeSync`. When you put a newer export in Drive, the planner reads it the next night.
-
-*RecipeSage, synced every night*
-1. Add script properties `RECIPESAGE_EMAIL` and `RECIPESAGE_PASSWORD`. If you sign in to RecipeSage with Google or Apple, set a password there first.
-2. Run `connectRecipeSage`. It signs in, keeps a token and deletes the password from the script properties.
-3. Run `syncRecipes`, then `installRecipeSync`.
 
 The script only reads recipes, but RecipeSage has no read-only sign-in: whoever has the token can also change or delete recipes and change the account. To limit that, you can try a second RecipeSage account that is friends with yours, share your recipes with friends only, connect the second account, and set `RECIPESAGE_FRIENDS` to `yes`. The nightly sync follows RecipeSage's public API description, but it hasn't been tried with a real account yet. If it fails, use the file.
 
@@ -267,4 +266,5 @@ The app's source is in `tv/app` (build with `tv/app/build.sh`, same method as Sn
 - `google/Code.gs`: the Google Apps Script backend
 - `google/Groceries.gs`: the groceries part of the backend (Google Tasks or Microsoft To Do, Paprika or RecipeSage, Claude)
 - `groceries.html`: the phone page for the grocery list and fridge-photo dinner ideas
+- `test/`: tests for the RecipeSage setup, with Google and RecipeSage simulated. Run them with `node --test test/*.test.js`.
 - `tv/`: install scripts (Windows, Linux and Mac) and the Android TV app (`FamilyPlannerTV.apk`, source in `tv/app`)

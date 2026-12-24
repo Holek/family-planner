@@ -22,7 +22,7 @@
  *   CLAUDE_MODEL       Optional. Default claude-opus-5-5. claude-haiku-5-5 is much cheaper.
  *
  * Then run, from the editor: useGoogleTasks (add the Tasks service first) or connectMicrosoft (open the link it logs),
- * then syncRecipes (Paprika), importRecipeSage (a RecipeSage export file in Drive) or connectRecipeSage, and installRecipeSync.
+ * then connectRecipeSage, which does the rest itself. Or syncRecipes (Paprika) or importRecipeSage (a RecipeSage export file in Drive), and then installRecipeSync.
  * Full steps: README.md, "Groceries".
  */
 const MS_SCOPE = 'offline_access Tasks.ReadWrite';
@@ -504,7 +504,7 @@ function fromSage_(r) {
     dir: sections_(r.instructions).slice(0, 6000), serv: r.yield || '', src: r.url || '' }, (r.recipeLabels || []).map(l => l.label && l.label.title));
 }
 
-/** Nightly sync: add RECIPESAGE_EMAIL and RECIPESAGE_PASSWORD to the script properties, then run this once. It keeps a sign-in token and deletes the password. */
+/** Add RECIPESAGE_EMAIL and RECIPESAGE_PASSWORD to the script properties, then run this once. It keeps a sign-in token, deletes the password, copies the recipes and turns on the nightly sync. */
 function connectRecipeSage() {
   const email = prop_('RECIPESAGE_EMAIL'), pw = prop_('RECIPESAGE_PASSWORD');
   if (!email || !pw) throw new Error('Add RECIPESAGE_EMAIL and RECIPESAGE_PASSWORD in Project Settings > Script properties.');
@@ -515,7 +515,11 @@ function connectRecipeSage() {
   setProp_('RS_TOKEN', j.token);
   PropertiesService.getScriptProperties().deleteProperty('RECIPESAGE_PASSWORD');
   setProp_('RECIPE_APP', 'recipesage');
-  Logger.log('RecipeSage is connected and the password is deleted from the script properties. Now run syncRecipes, then installRecipeSync.');
+  Logger.log('RecipeSage is connected and the password is deleted from the script properties.');
+  installRecipeSync();
+  try { continueRecipeSync(); } catch (err) {
+    throw new Error('RecipeSage is connected, but the first copy failed: ' + String(err.message || err) + '. The planner tries again tonight. To try now, run syncRecipes.');
+  }
 }
 
 /** Run from the editor to forget the sign-in token. The recipes stay, and importRecipeSage still works. */
@@ -564,7 +568,7 @@ function syncRecipeSage_() {
   store.synced = new Date().toISOString(); store.left = Math.max(0, todo.length - done); store.v = STORE_V;
   delete store.stamp; delete store.cats;
   recipesSave_(store);
-  Logger.log('Recipes saved: ' + Object.keys(store.recipes).length + '. Updated now: ' + done + (store.left ? '. Still to fetch: ' + store.left + ' (run syncRecipes again)' : ''));
+  Logger.log('Recipes saved: ' + Object.keys(store.recipes).length + '. Updated now: ' + done + (store.left ? '. Still to fetch in the next run: ' + store.left : ''));
   return store.left;
 }
 
@@ -573,6 +577,14 @@ function installRecipeSync() {
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'syncRecipes').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('syncRecipes').timeBased().everyDays(1).atHour(3).create();
   Logger.log('Recipes will refresh every night.');
+}
+
+/** Copies recipes, and runs itself again 10 minutes later while some are still left. connectRecipeSage starts it. */
+function continueRecipeSync() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'continueRecipeSync').forEach(t => ScriptApp.deleteTrigger(t));
+  if (!syncRecipes()) return;
+  ScriptApp.newTrigger('continueRecipeSync').timeBased().after(10 * 60e3).create();
+  Logger.log('The planner copies the rest by itself, starting in about 10 minutes.');
 }
 
 /* ---------- Claude ---------- */
